@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.config import KST, now_kst, settings
 from app.modules.auth.models import PositionEnum, StatusEnum, User
 from app.modules.chat import realtime
-from app.modules.chat.models import ChatMessage, ChatRoom, ChatRoomMember
+from app.modules.chat.models import ChatMessage, ChatMessageEdit, ChatRoom, ChatRoomMember
 from app.modules.chat.schemas import (
     ChatLastMessage,
     ChatMember,
@@ -81,12 +81,24 @@ def to_message_out(msg: ChatMessage, client_id: Optional[str] = None) -> ChatMes
         is_deleted=deleted,
         created_at=_naive_kst(msg.created_at),
         client_id=client_id,
+        attachment_url=None if deleted else msg.attachment_url,
+        attachment_width=msg.attachment_width,
+        attachment_height=msg.attachment_height,
+        is_edited=msg.edited_at is not None and not deleted,
+        edited_at=_naive_kst(msg.edited_at),
     )
+
+
+def is_super_admin(user: User) -> bool:
+    """슈퍼관리자 = 환경변수 ADMIN_USERNAME 계정 (기본 'admin')"""
+    return user.username == settings.ADMIN_USERNAME
 
 
 def _preview_text(msg: ChatMessage) -> str:
     if msg.deleted_at is not None:
         return "삭제된 메시지입니다."
+    if msg.message_type == "image":
+        return "사진"
     text = msg.content.replace("\n", " ").strip()
     return text[:80]
 
@@ -197,7 +209,7 @@ def _unread_count(db: Session, member: ChatRoomMember, me_id: int) -> int:
         select(func.count(ChatMessage.id)).where(
             ChatMessage.room_id == member.room_id,
             ChatMessage.id > floor,
-            ChatMessage.message_type == "text",
+            ChatMessage.message_type.in_(("text", "image")),
             ChatMessage.deleted_at.is_(None),
             or_(ChatMessage.sender_id.is_(None), ChatMessage.sender_id != me_id),
         )
@@ -281,6 +293,7 @@ def room_detail(db: Session, room_id: int, me: User) -> ChatRoomDetail:
             )
             for m in members
         ],
+        viewer_is_super_admin=is_super_admin(me),
     )
 
 
@@ -496,6 +509,143 @@ def send_message(
     realtime.publish("message:new", targets, room_id=room.id, message=_dump(out))
     _push_new_message(db, room, me, text, targets)
     return out
+
+
+# ── 이미지 전송 ──────────────────────────────────────────────────────────
+IMAGE_MAX_BYTES = 10 * 1024 * 1024
+# 확장자는 사용자 파일명이 아닌 실제 이미지 포맷으로 결정 (위장 파일 차단)
+_IMAGE_FORMATS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "GIF": ".gif"}
+
+
+def _inspect_image(data: bytes) -> tuple[str, int, int]:
+    """Pillow 로 실제 이미지인지 검증 → (확장자, 너비, 높이)"""
+    from io import BytesIO
+
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        with Image.open(BytesIO(data)) as img:
+            fmt = (img.format or "").upper()
+            width, height = img.size
+            img.verify()
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(400, "이미지 파일을 읽을 수 없습니다.")
+    ext = _IMAGE_FORMATS.get(fmt)
+    if not ext:
+        raise HTTPException(400, "jpg, png, webp, gif 이미지만 보낼 수 있습니다.")
+    return ext, width, height
+
+
+def send_image(
+    db: Session, room_id: int, me: User, data: bytes, client_id: Optional[str]
+) -> ChatMessageOut:
+    import uuid
+    from pathlib import Path
+
+    member = get_membership(db, room_id, me.id)
+    room = member.room
+    if not data:
+        raise HTTPException(400, "빈 파일입니다.")
+    if len(data) > IMAGE_MAX_BYTES:
+        raise HTTPException(400, "이미지는 10MB 이하만 보낼 수 있습니다.")
+    ext, width, height = _inspect_image(data)
+
+    rel_dir = Path("chat") / str(room.id)
+    filename = f"{uuid.uuid4().hex}{ext}"
+    save_dir = Path(settings.UPLOAD_DIR) / rel_dir
+    save_dir.mkdir(parents=True, exist_ok=True)
+    (save_dir / filename).write_bytes(data)
+
+    msg = ChatMessage(
+        room_id=room.id,
+        sender_id=me.id,
+        message_type="image",
+        content="",
+        attachment_url=f"/uploads/{rel_dir.as_posix()}/{filename}",
+        attachment_width=width,
+        attachment_height=height,
+    )
+    db.add(msg)
+    db.flush()
+    room.last_message_at = msg.created_at
+    member.last_read_message_id = msg.id
+    db.commit()
+    db.refresh(msg)
+
+    out = to_message_out(msg, client_id=client_id)
+    targets = member_ids(db, room.id)
+    realtime.publish("message:new", targets, room_id=room.id, message=_dump(out))
+    _push_new_message(db, room, me, "사진을 보냈습니다.", targets)
+    return out
+
+
+# ── 메시지 수정 / 수정 이력 ───────────────────────────────────────────────
+def edit_message(
+    db: Session, room_id: int, message_id: int, me: User, content: str
+) -> ChatMessageOut:
+    get_membership(db, room_id, me.id)
+    msg = db.execute(
+        select(ChatMessage)
+        .options(joinedload(ChatMessage.sender))
+        .where(ChatMessage.id == message_id, ChatMessage.room_id == room_id)
+    ).scalar_one_or_none()
+    if msg is None:
+        raise HTTPException(404, "메시지를 찾을 수 없습니다.")
+    if msg.sender_id != me.id:
+        raise HTTPException(403, "내가 보낸 메시지만 수정할 수 있습니다.")
+    if msg.message_type != "text":
+        raise HTTPException(400, "텍스트 메시지만 수정할 수 있습니다.")
+    if msg.deleted_at is not None:
+        raise HTTPException(400, "삭제된 메시지는 수정할 수 없습니다.")
+
+    text = content.strip()
+    if not text:
+        raise HTTPException(400, "메시지를 입력해주세요.")
+    if text == msg.content:
+        return to_message_out(msg)
+
+    # 수정 직전 내용을 이력으로 보관 (해당 내용이 유효했던 시작 시각 = 직전 수정 시각 또는 작성 시각)
+    db.add(
+        ChatMessageEdit(
+            message_id=msg.id,
+            previous_content=msg.content,
+            edited_at=msg.edited_at or msg.created_at,
+        )
+    )
+    msg.content = text
+    msg.edited_at = now_kst()
+    db.commit()
+    db.refresh(msg)
+
+    out = to_message_out(msg)
+    realtime.publish(
+        "message:updated", member_ids(db, room_id), room_id=room_id, message=_dump(out)
+    )
+    return out
+
+
+def message_history(db: Session, room_id: int, message_id: int, me: User):
+    from app.modules.chat.schemas import ChatMessageHistory, ChatMessageVersion
+
+    if not is_super_admin(me):
+        raise HTTPException(403, "수정 이력은 최고 관리자만 볼 수 있습니다.")
+    get_membership(db, room_id, me.id)
+    msg = db.get(ChatMessage, message_id)
+    if not msg or msg.room_id != room_id:
+        raise HTTPException(404, "메시지를 찾을 수 없습니다.")
+
+    versions = [
+        ChatMessageVersion(content=e.previous_content, created_at=_naive_kst(e.edited_at))
+        for e in msg.edits
+    ]
+    versions.append(
+        ChatMessageVersion(
+            content=msg.content,
+            created_at=_naive_kst(msg.edited_at or msg.created_at),
+            is_current=True,
+        )
+    )
+    return ChatMessageHistory(message_id=msg.id, versions=versions)
 
 
 def delete_message(db: Session, room_id: int, message_id: int, me: User) -> None:

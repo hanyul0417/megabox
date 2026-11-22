@@ -26,6 +26,26 @@ class ChatMessageOut(BaseModel):
     is_deleted: bool = False
     created_at: datetime
     client_id: Optional[str] = None
+    attachment_url: Optional[str] = None
+    attachment_width: Optional[int] = None
+    attachment_height: Optional[int] = None
+    is_edited: bool = False
+    edited_at: Optional[datetime] = None
+
+
+class ChatMessageVersion(BaseModel):
+    content: str
+    created_at: datetime  # 이 내용이 작성(또는 수정)된 시각
+    is_current: bool = False
+
+
+class ChatMessageHistory(BaseModel):
+    message_id: int
+    versions: List[ChatMessageVersion]  # 오래된 순 (마지막 = 현재 내용)
+
+
+class ChatMessageUpdate(BaseModel):
+    content: str = Field(..., min_length=1, max_length=2000)
 
 
 class ChatMessagePage(BaseModel):
@@ -59,6 +79,8 @@ class ChatRoomSummary(BaseModel):
 
 class ChatRoomDetail(ChatRoomSummary):
     members: List[ChatMember]
+    # 슈퍼관리자(admin 계정)는 메시지 수정 전 내용을 열람할 수 있다
+    viewer_is_super_admin: bool = False
 
 
 class ChatRoomCreate(BaseModel):

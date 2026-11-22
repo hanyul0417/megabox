@@ -7,7 +7,17 @@ import logging
 from typing import Optional
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -21,8 +31,10 @@ from app.modules.chat.models import ChatRoomMember
 from app.modules.chat.schemas import (
     ChatInvite,
     ChatMessageCreate,
+    ChatMessageHistory,
     ChatMessageOut,
     ChatMessagePage,
+    ChatMessageUpdate,
     ChatNotificationUpdate,
     ChatPinUpdate,
     ChatReadUpdate,
@@ -141,6 +153,46 @@ def send_message(
     me: User = Depends(_chat_user),
 ):
     return services.send_message(db, room_id, me, payload.content, payload.client_id)
+
+
+@router.post("/rooms/{room_id}/images", response_model=ChatMessageOut, summary="이미지 보내기")
+async def send_image(
+    room_id: int,
+    file: UploadFile = File(...),
+    client_id: Optional[str] = Form(default=None, max_length=64),
+    db: Session = Depends(get_db),
+    me: User = Depends(_chat_user),
+):
+    # 최대 크기 + 1 바이트만 읽어 초과 여부 판단 (대용량 업로드로 메모리 고갈 방지)
+    data = await file.read(services.IMAGE_MAX_BYTES + 1)
+    return await asyncio.to_thread(services.send_image, db, room_id, me, data, client_id)
+
+
+@router.patch(
+    "/rooms/{room_id}/messages/{message_id}", response_model=ChatMessageOut, summary="메시지 수정"
+)
+def edit_message(
+    room_id: int,
+    message_id: int,
+    payload: ChatMessageUpdate,
+    db: Session = Depends(get_db),
+    me: User = Depends(_chat_user),
+):
+    return services.edit_message(db, room_id, message_id, me, payload.content)
+
+
+@router.get(
+    "/rooms/{room_id}/messages/{message_id}/history",
+    response_model=ChatMessageHistory,
+    summary="메시지 수정 이력 (최고 관리자 전용)",
+)
+def message_history(
+    room_id: int,
+    message_id: int,
+    db: Session = Depends(get_db),
+    me: User = Depends(_chat_user),
+):
+    return services.message_history(db, room_id, message_id, me)
 
 
 @router.delete("/rooms/{room_id}/messages/{message_id}", summary="메시지 삭제 (보낸 사람)")

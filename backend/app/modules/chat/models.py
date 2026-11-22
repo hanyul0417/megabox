@@ -69,9 +69,33 @@ class ChatMessage(Base):
     sender_id = Column(
         Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    message_type = Column(String(20), nullable=False, default="text", comment="text | system")
+    message_type = Column(String(20), nullable=False, default="text", comment="text | image | system")
     content = Column(Text, nullable=False)
+    attachment_url = Column(String(255), nullable=True, comment="이미지 경로 (/uploads/chat/...)")
+    attachment_width = Column(Integer, nullable=True)
+    attachment_height = Column(Integer, nullable=True)
     created_at = Column(DateTime, nullable=False, default=now_kst)
+    edited_at = Column(DateTime, nullable=True, comment="마지막 수정 시각")
     deleted_at = Column(DateTime, nullable=True)
 
     sender = relationship("User")
+    edits = relationship(
+        "ChatMessageEdit",
+        back_populates="message",
+        cascade="all, delete-orphan",
+        order_by="ChatMessageEdit.id",
+    )
+
+
+class ChatMessageEdit(Base):
+    """메시지 수정 이력 — 수정 직전 내용을 보관 (슈퍼관리자만 열람)"""
+    __tablename__ = "chat_message_edit"
+
+    id = Column(Integer, primary_key=True, index=True)
+    message_id = Column(
+        Integer, ForeignKey("chat_message.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    previous_content = Column(Text, nullable=False)
+    edited_at = Column(DateTime, nullable=False, default=now_kst, comment="이 내용이 바뀐 시각")
+
+    message = relationship("ChatMessage", back_populates="edits")

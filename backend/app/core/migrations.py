@@ -257,6 +257,18 @@ def run_migrations(engine):
                     "WHERE is_global = 1 ORDER BY id LIMIT 1"
                 ))
 
+        # chat_message: 이미지 첨부 + 수정 시각
+        if "chat_message" in inspector.get_table_names():
+            msg_cols = [c["name"] for c in inspector.get_columns("chat_message")]
+            for col, ddl in [
+                ("attachment_url", "VARCHAR(255) NULL COMMENT '이미지 경로'"),
+                ("attachment_width", "INT NULL"),
+                ("attachment_height", "INT NULL"),
+                ("edited_at", "DATETIME NULL COMMENT '마지막 수정 시각'"),
+            ]:
+                if col not in msg_cols:
+                    conn.execute(text(f"ALTER TABLE chat_message ADD COLUMN {col} {ddl}"))
+
         # chat_room_member.pinned_at (채팅방 상단 고정)
         if "chat_room_member" in inspector.get_table_names():
             member_cols = [c["name"] for c in inspector.get_columns("chat_room_member")]

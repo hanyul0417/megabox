@@ -28,7 +28,7 @@ from app.modules.workstatus.models import AttendanceEvent, AttendanceRoundingHis
 from app.modules.payroll.models import Payroll, PayrollBulkEmailLog, PayrollPayDate  # noqa: F401
 from app.modules.notification.models import Notification, PushSubscription  # noqa: F401 — create_all 인식
 from app.modules.message.models import Message  # noqa: F401 — create_all 인식
-from app.modules.chat.models import ChatMessage, ChatRoom, ChatRoomMember  # noqa: F401 — create_all 인식
+from app.modules.chat.models import ChatMessage, ChatMessageEdit, ChatRoom, ChatRoomMember  # noqa: F401 — create_all 인식
 from app.modules.chat.realtime import run_subscriber as run_chat_subscriber
 from app.modules.chat.services import sync_global_members
 from app.modules.schedule.models.fixed_dayoff_models import FixedDayOffRequest  # noqa: F401
@@ -130,4 +130,5 @@ app.include_router(api_router, prefix="/api")
 _upload_dir = Path(settings.UPLOAD_DIR)
 (_upload_dir / "profiles").mkdir(parents=True, exist_ok=True)
 (_upload_dir / "community").mkdir(parents=True, exist_ok=True)
+(_upload_dir / "chat").mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(_upload_dir)), name="uploads")
