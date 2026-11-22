@@ -437,6 +437,35 @@ async def upload_avatar(
     )
 
 
+# ── 유저 프로필 카드 ──────────────────────────────────────────────────────
+@router.get(
+    "/users/{user_id}/card",
+    response_model=schemas.UserCardResponse,
+    summary="유저 프로필 카드 조회 (이름·연락처·생년월일·프로필 이미지)",
+)
+async def user_card(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if is_system(current_user):
+        raise HTTPException(status_code=403, detail="시스템 계정은 조회할 수 없습니다.")
+
+    target = db.get(User, user_id)
+    if not target or target.deleted_at is not None:
+        raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다.")
+
+    return schemas.UserCardResponse(
+        id=target.id,
+        name=target.name,
+        position=target.position.value if target.position else "",
+        gender=target.gender.value if target.gender else None,
+        profile_image=target.profile_image,
+        phone=target.phone,
+        birth_date=target.birth_date,
+    )
+
+
 # ── 재직 스태프 목록 ──────────────────────────────────────────────────────
 @router.get(
     "/staff",

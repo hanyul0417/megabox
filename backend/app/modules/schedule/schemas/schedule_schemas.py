@@ -52,6 +52,8 @@ class ScheduleResponse(BaseModel):
     user_name: str
     user_position: str
     user_hire_date: Optional[date]
+    user_gender: Optional[str] = None
+    user_profile_image: Optional[str] = None
     work_date: date
     start_time: str  # "HH:MM"
     end_time: str    # "HH:MM"

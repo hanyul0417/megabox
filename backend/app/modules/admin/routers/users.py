@@ -1,9 +1,12 @@
+import time
+from pathlib import Path as FsPath
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile, status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_admin
 from app.modules.admin import schemas, services
@@ -176,6 +179,79 @@ def update_user(
     except ValueError as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
+
+
+# ── 관리자: 직원 프로필 이미지 변경/삭제 ──────────────────────────────────
+_AVATAR_ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+_AVATAR_MAX_SIZE = 5 * 1024 * 1024  # 5 MB
+
+
+def _remove_profile_file(filename: Optional[str]) -> None:
+    if not filename:
+        return
+    old_path = FsPath(settings.UPLOAD_DIR) / "profiles" / filename
+    if old_path.exists():
+        old_path.unlink(missing_ok=True)
+
+
+@router.post(
+    "/users/{memberId}/avatar",
+    response_model=schemas.AdminAvatarOut,
+    summary="직원 프로필 이미지 변경 (관리자)",
+)
+async def admin_upload_user_avatar(
+    memberId: int = Path(..., ge=1),
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    target = db.get(User, memberId)
+    if not target or target.deleted_at is not None:
+        raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다.")
+
+    if file.content_type not in _AVATAR_ALLOWED_TYPES:
+        raise HTTPException(status_code=400, detail="jpg, png, webp, gif 파일만 업로드 가능합니다.")
+
+    contents = await file.read()
+    if len(contents) > _AVATAR_MAX_SIZE:
+        raise HTTPException(status_code=400, detail="파일 크기는 5MB 이하만 가능합니다.")
+
+    ext = FsPath(file.filename or "img.jpg").suffix.lower() or ".jpg"
+    filename = f"{target.id}_{int(time.time())}{ext}"
+    save_path = FsPath(settings.UPLOAD_DIR) / "profiles" / filename
+    save_path.parent.mkdir(parents=True, exist_ok=True)
+    save_path.write_bytes(contents)
+
+    old_filename = target.profile_image
+    target.profile_image = filename
+    write_audit_log(db, "ADMIN_USER_AVATAR_UPDATED", actor_id=admin.id, target_user_id=memberId)
+    db.commit()
+    _remove_profile_file(old_filename)
+
+    return schemas.AdminAvatarOut(id=target.id, profile_image=target.profile_image)
+
+
+@router.delete(
+    "/users/{memberId}/avatar",
+    response_model=schemas.AdminAvatarOut,
+    summary="직원 프로필 이미지 삭제 (관리자) — 기본 아이콘으로 복원",
+)
+def admin_delete_user_avatar(
+    memberId: int = Path(..., ge=1),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    target = db.get(User, memberId)
+    if not target or target.deleted_at is not None:
+        raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다.")
+
+    old_filename = target.profile_image
+    target.profile_image = None
+    write_audit_log(db, "ADMIN_USER_AVATAR_DELETED", actor_id=admin.id, target_user_id=memberId)
+    db.commit()
+    _remove_profile_file(old_filename)
+
+    return schemas.AdminAvatarOut(id=target.id, profile_image=None)
 
 
 @router.delete(

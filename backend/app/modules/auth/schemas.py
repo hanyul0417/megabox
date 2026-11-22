@@ -119,6 +119,18 @@ class StaffResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+# ── 프로필 카드 ───────────────────────────────────────────────────────────
+class UserCardResponse(BaseModel):
+    """커뮤니티 등에서 프로필 클릭 시 노출되는 프로필 카드"""
+    id:            int
+    name:          str
+    position:      str
+    gender:        Optional[str] = None
+    profile_image: Optional[str] = None
+    phone:         Optional[str] = None
+    birth_date:    Optional[date] = None
+
+
 # ── 마이페이지 ─────────────────────────────────────────────────────────────
 class MyProfileResponse(BaseModel):
     id:               int

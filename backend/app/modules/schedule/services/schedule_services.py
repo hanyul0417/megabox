@@ -56,6 +56,10 @@ def _build_schedule_response(schedule: Schedule) -> ScheduleResponse:
         user_name=schedule.user.name if schedule.user else "",
         user_position=pos_val,
         user_hire_date=schedule.user.hire_date if schedule.user else None,
+        user_gender=(
+            schedule.user.gender.value if schedule.user and schedule.user.gender else None
+        ),
+        user_profile_image=schedule.user.profile_image if schedule.user else None,
         work_date=schedule.work_date,
         start_time=_fmt_time(schedule.start_time),
         end_time=_fmt_time(schedule.end_time),

@@ -99,6 +99,12 @@ class UserOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AdminAvatarOut(BaseModel):
+    """관리자 프로필 이미지 변경/삭제 응답"""
+    id:            int
+    profile_image: Optional[str] = None
+
+
 class UserDetailOut(UserOut):
     birth_date:     Optional[date]
     ssn:            Optional[str]
