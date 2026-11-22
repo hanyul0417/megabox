@@ -121,7 +121,8 @@ def sync_global_members(db: Session) -> None:
         ).scalars()
     }
     for uid in eligible_ids - current.keys():
-        db.add(ChatRoomMember(room_id=room.id, user_id=uid))
+        # 전체 채팅방은 기본으로 상단 고정 (사용자가 해제 가능)
+        db.add(ChatRoomMember(room_id=room.id, user_id=uid, pinned_at=now_kst()))
     for uid in current.keys() - eligible_ids:
         db.delete(current[uid])
     db.commit()
@@ -137,7 +138,7 @@ def ensure_global_membership(db: Session, user: User) -> None:
     ).first()
     if not exists:
         try:
-            db.add(ChatRoomMember(room_id=room.id, user_id=user.id))
+            db.add(ChatRoomMember(room_id=room.id, user_id=user.id, pinned_at=now_kst()))
             db.commit()
         except IntegrityError:
             db.rollback()  # 동시 요청으로 이미 추가됨
@@ -231,6 +232,7 @@ def build_summary(db: Session, member: ChatRoomMember, me: User) -> ChatRoomSumm
         member_count=len(members),
         unread_count=_unread_count(db, member, me.id),
         notify_enabled=member.notify_enabled,
+        is_pinned=member.pinned_at is not None,
         last_message=(
             ChatLastMessage(
                 id=last.id,
@@ -258,9 +260,9 @@ def list_rooms(db: Session, me: User) -> list[ChatRoomSummary]:
         ).scalars()
     )
     summaries = [build_summary(db, m, me) for m in memberships]
-    # 전체 채팅방 상단 고정 → 최근 대화 순
+    # 고정한 방 → 그 외, 각 그룹 안에서는 최근 대화 순
     summaries.sort(
-        key=lambda s: (not s.is_global, -(s.last_message_at.timestamp() if s.last_message_at else 0))
+        key=lambda s: (not s.is_pinned, -(s.last_message_at.timestamp() if s.last_message_at else 0))
     )
     return summaries
 
@@ -436,6 +438,16 @@ def leave(db: Session, room_id: int, me: User) -> None:
     realtime.publish("room:removed", [me.id], room_id=room_id)
     realtime.publish("room:updated", remaining, room_id=room_id)
     realtime.publish("message:new", remaining, room_id=room_id, message=_dump(to_message_out(sys_msg)))
+
+
+def set_pinned(db: Session, room_id: int, me: User, pinned: bool) -> None:
+    member = get_membership(db, room_id, me.id)
+    if pinned and member.pinned_at is None:
+        member.pinned_at = now_kst()
+    elif not pinned:
+        member.pinned_at = None
+    db.commit()
+    realtime.publish("room:updated", [me.id], room_id=room_id)
 
 
 def set_notification(db: Session, room_id: int, me: User, enabled: bool) -> None:

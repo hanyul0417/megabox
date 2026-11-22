@@ -257,4 +257,18 @@ def run_migrations(engine):
                     "WHERE is_global = 1 ORDER BY id LIMIT 1"
                 ))
 
+        # chat_room_member.pinned_at (채팅방 상단 고정)
+        if "chat_room_member" in inspector.get_table_names():
+            member_cols = [c["name"] for c in inspector.get_columns("chat_room_member")]
+            if "pinned_at" not in member_cols:
+                conn.execute(text(
+                    "ALTER TABLE chat_room_member ADD COLUMN pinned_at DATETIME NULL "
+                    "COMMENT '상단 고정 시각 (NULL=고정 안 함)'"
+                ))
+                # 기존 전체 채팅방 멤버는 기본 고정
+                conn.execute(text(
+                    "UPDATE chat_room_member m JOIN chat_room r ON r.id = m.room_id "
+                    "SET m.pinned_at = NOW() WHERE r.is_global = 1"
+                ))
+
         conn.commit()

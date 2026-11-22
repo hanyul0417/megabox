@@ -51,6 +51,7 @@ class ChatRoomSummary(BaseModel):
     member_count: int
     unread_count: int
     notify_enabled: bool
+    is_pinned: bool = False
     last_message: Optional[ChatLastMessage] = None
     last_message_at: Optional[datetime] = None
     member_preview: List[ChatUser] = []
@@ -75,6 +76,10 @@ class ChatInvite(BaseModel):
 
 class ChatNotificationUpdate(BaseModel):
     enabled: bool
+
+
+class ChatPinUpdate(BaseModel):
+    pinned: bool
 
 
 class ChatMessageCreate(BaseModel):

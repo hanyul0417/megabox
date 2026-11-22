@@ -47,6 +47,7 @@ class ChatRoomMember(Base):
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     notify_enabled = Column(Boolean, nullable=False, default=True, comment="방별 알림 설정")
+    pinned_at = Column(DateTime, nullable=True, comment="상단 고정 시각 (NULL=고정 안 함)")
     last_read_message_id = Column(Integer, nullable=False, default=0, comment="마지막으로 읽은 메시지 ID")
     joined_after_message_id = Column(
         Integer, nullable=False, default=0, comment="입장 시점의 마지막 메시지 ID (이전 대화는 숨김)"

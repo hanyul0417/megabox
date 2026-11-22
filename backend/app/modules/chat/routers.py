@@ -24,6 +24,7 @@ from app.modules.chat.schemas import (
     ChatMessageOut,
     ChatMessagePage,
     ChatNotificationUpdate,
+    ChatPinUpdate,
     ChatReadUpdate,
     ChatRoomCreate,
     ChatRoomDetail,
@@ -104,6 +105,17 @@ def set_notification(
     me: User = Depends(_chat_user),
 ):
     services.set_notification(db, room_id, me, payload.enabled)
+    return services.room_detail(db, room_id, me)
+
+
+@router.patch("/rooms/{room_id}/pin", response_model=ChatRoomDetail, summary="채팅방 상단 고정/해제")
+def set_pin(
+    room_id: int,
+    payload: ChatPinUpdate,
+    db: Session = Depends(get_db),
+    me: User = Depends(_chat_user),
+):
+    services.set_pinned(db, room_id, me, payload.pinned)
     return services.room_detail(db, room_id, me)
 
 
