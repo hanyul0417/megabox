@@ -243,4 +243,18 @@ def run_migrations(engine):
                 text("ALTER TABLE shift_request ADD COLUMN reject_reason TEXT NULL COMMENT '반려 사유'")
             )
 
+        # chat_room.singleton_key (전체 채팅방 중복 생성 방지용 UNIQUE 키)
+        if "chat_room" in inspector.get_table_names():
+            chat_cols = [c["name"] for c in inspector.get_columns("chat_room")]
+            if "singleton_key" not in chat_cols:
+                conn.execute(text(
+                    "ALTER TABLE chat_room ADD COLUMN singleton_key VARCHAR(20) NULL, "
+                    "ADD UNIQUE KEY uq_chat_room_singleton_key (singleton_key)"
+                ))
+                # 기존 전체 채팅방(가장 먼저 생성된 1개)에 키 부여
+                conn.execute(text(
+                    "UPDATE chat_room SET singleton_key = 'global' "
+                    "WHERE is_global = 1 ORDER BY id LIMIT 1"
+                ))
+
         conn.commit()

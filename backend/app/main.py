@@ -28,6 +28,9 @@ from app.modules.workstatus.models import AttendanceEvent, AttendanceRoundingHis
 from app.modules.payroll.models import Payroll, PayrollBulkEmailLog, PayrollPayDate  # noqa: F401
 from app.modules.notification.models import Notification, PushSubscription  # noqa: F401 — create_all 인식
 from app.modules.message.models import Message  # noqa: F401 — create_all 인식
+from app.modules.chat.models import ChatMessage, ChatRoom, ChatRoomMember  # noqa: F401 — create_all 인식
+from app.modules.chat.realtime import run_subscriber as run_chat_subscriber
+from app.modules.chat.services import sync_global_members
 from app.modules.schedule.models.fixed_dayoff_models import FixedDayOffRequest  # noqa: F401
 from app.modules.community.models import Post, Comment, PostLike, CommentLike, CommentMention, PostAttachment  # noqa: F401 — create_all 인식
 
@@ -77,6 +80,19 @@ async def on_startup():
         db.commit()
     finally:
         db.close()
+
+    # 전체 채팅방 보장 + 멤버 동기화 (다중 워커 동시 실행 시 중복 생성은 무해하게 실패 처리)
+    db = SessionLocal()
+    try:
+        sync_global_members(db)
+    except Exception as e:
+        db.rollback()
+        print(f"[chat] 전체 채팅방 동기화 오류: {e}")
+    finally:
+        db.close()
+
+    # 채팅 실시간 이벤트 구독 (워커마다 1개)
+    asyncio.create_task(run_chat_subscriber())
 
     # 소프트 삭제 30일 만료 자동 정리 태스크 시작
     asyncio.create_task(_daily_purge_task())

@@ -23,6 +23,7 @@ routers = [
     ("/wage", "최저시급관리", "app.modules.wage.routers"),
     ("/notifications", "알림", "app.modules.notification.router"),
     ("/message", "쪽지", "app.modules.message.routers"),
+    ("/chat", "채팅", "app.modules.chat.routers"),
 ]
 
 for prefix, tag, module_path in routers:
