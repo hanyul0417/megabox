@@ -3,6 +3,7 @@ import { Calendar, ChartLine, History } from 'lucide-react';
 
 import { payQueries } from '@/entities/pay/api/queries';
 import { normalizePayOverview } from '@/entities/pay/model/payOverview';
+import { getPayDateForMonth } from '@/shared/lib/date';
 
 const PayOverview = () => {
   const year = new Date().getFullYear();
@@ -11,7 +12,7 @@ const PayOverview = () => {
     ...payQueries.payOverview(year, month),
     select: normalizePayOverview,
   });
-  const payDate = `${year}-${month}-10`;
+  const payDate = getPayDateForMonth(year, month);
   const iconSize = 16;
 
   const stats = [

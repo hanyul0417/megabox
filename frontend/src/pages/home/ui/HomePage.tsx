@@ -17,7 +17,7 @@ import { getISOWeek, useWeekScheduleQuery } from '@/features/schedule';
 import { getWeekSchedule } from '@/features/schedule/api/service';
 import { QUERY_KEYS } from '@/shared/api/queryKeys';
 import { ROUTES } from '@/shared/constants/routes';
-import { formatDate } from '@/shared/lib/date';
+import { formatDate, getPayDateForMonth } from '@/shared/lib/date';
 
 // ── 유틸 ──────────────────────────────────────────────────────────────────
 
@@ -134,6 +134,7 @@ const HomePage = () => {
   // 급여 데이터
   const year = today.getFullYear();
   const month = today.getMonth() + 1;
+  const nextPayDate = getPayDateForMonth(year, month);
   const { data: payData = normalizePayOverview() } = useQuery({
     ...payQueries.payOverview(year, month),
     select: normalizePayOverview,
@@ -232,7 +233,7 @@ const HomePage = () => {
           icon={<TrendingUp className="size-4 text-mega-secondary" />}
           label="이번달 실수령액"
           value={`${payData.net_pay.toLocaleString()}원`}
-          sub={`지급예정 · ${year}-${month}-10`}
+          sub={`지급예정 · ${nextPayDate}`}
           accent="bg-mega-secondary/10"
         />
         <StatCard
@@ -286,9 +287,7 @@ const HomePage = () => {
                 {payData.net_pay.toLocaleString()}
                 <span className="ml-1 text-lg font-medium text-white/70">원</span>
               </p>
-              <p className="mb-5 text-xs text-white/55">
-                지급예정일: {year}-{month}-10
-              </p>
+              <p className="mb-5 text-xs text-white/55">지급예정일: {nextPayDate}</p>
 
               <div className="mb-4 h-px bg-white/12" />
               <div className="grid grid-cols-2 gap-4 text-sm">

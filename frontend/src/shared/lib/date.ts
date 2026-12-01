@@ -50,3 +50,22 @@ export const formatCurrentDateTime = (date: Date) => {
     dayOfWeek: `${weekDay}요일`, // 월요일
   };
 };
+
+/** 매월 급여 지급일 (일) */
+export const PAY_DAY = 10;
+
+/**
+ * 해당 월 급여의 지급예정일 (YYYY-MM-DD)
+ * - 급여는 근무한 달의 다음 달 [payDay]일에 지급된다. (오늘 날짜와 무관)
+ * 예) 2026년 11월 급여 → 2026-12-10, 2026년 12월 급여 → 2027-01-10
+ */
+export const getPayDateForMonth = (
+  year: number,
+  month: number,
+  payDay: number = PAY_DAY,
+): string => {
+  const payYear = month === 12 ? year + 1 : year;
+  const payMonth = month === 12 ? 1 : month + 1;
+
+  return `${payYear}-${String(payMonth).padStart(2, '0')}-${String(payDay).padStart(2, '0')}`;
+};

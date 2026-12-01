@@ -11,6 +11,7 @@ import { mapToManagerPayroll } from '@/features/pay/model/manager/mapper';
 import { mapToUserPayroll } from '@/features/pay/model/user/mapper';
 import PeriodSelector from '@/features/pay/ui/PeriodSelector';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { getPayDateForMonth } from '@/shared/lib/date';
 import { useAuthStore } from '@/shared/model/authStore';
 
 export default function PayPage() {
@@ -69,7 +70,15 @@ export default function PayPage() {
         <EmptyBox selectedYear={selectedYear} selectedMonth={selectedMonth} />
       ) : (
         payrollList &&
-        !Array.isArray(payrollList) && <UserPosition data={mapToUserPayroll(payrollList)} />
+        !Array.isArray(payrollList) && (
+          <UserPosition
+            data={{
+              ...mapToUserPayroll(payrollList),
+              // 관리자가 등록한 지급일이 없으면 다음 달 10일로 표시
+              pay_date: payrollList.pay_date ?? getPayDateForMonth(selectedYear, selectedMonth),
+            }}
+          />
+        )
       )}
     </div>
   );
