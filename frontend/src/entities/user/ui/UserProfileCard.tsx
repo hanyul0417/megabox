@@ -56,6 +56,8 @@ export const UserProfileCardDialog = ({
     data?.gender ?? fallbackGender,
   );
   const birthDate = formatBirthDate(data?.birth_date);
+  // 비공개 설정이면 생년월일 행 자체를 숨긴다. 단, 본인 카드에는 값이 내려오므로 그대로 노출.
+  const showBirthDate = data?.show_birth_date !== false || !!data?.birth_date;
   const phone = data?.phone ?? null;
 
   return (
@@ -113,12 +115,14 @@ export const UserProfileCardDialog = ({
                   ) : null
                 }
               />
-              <InfoRow
-                icon={<Cake className="size-4" />}
-                label="생년월일"
-                isLoading={isLoading}
-                value={birthDate ? <span className="tabular-nums">{birthDate}</span> : null}
-              />
+              {showBirthDate && (
+                <InfoRow
+                  icon={<Cake className="size-4" />}
+                  label="생년월일"
+                  isLoading={isLoading}
+                  value={birthDate ? <span className="tabular-nums">{birthDate}</span> : null}
+                />
+              )}
             </>
           )}
         </div>

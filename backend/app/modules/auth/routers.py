@@ -335,6 +335,7 @@ def my_profile(current_user: User = Depends(get_current_user)):
         account_number=current_user.account_number,
         hire_date=current_user.hire_date,
         profile_image=current_user.profile_image,
+        show_birth_date=bool(current_user.show_birth_date),
     )
 
 
@@ -369,6 +370,7 @@ def update_my_profile(
         account_number=current_user.account_number,
         hire_date=current_user.hire_date,
         profile_image=current_user.profile_image,
+        show_birth_date=bool(current_user.show_birth_date),
     )
 
 
@@ -434,6 +436,7 @@ async def upload_avatar(
         account_number=current_user.account_number,
         hire_date=current_user.hire_date,
         profile_image=current_user.profile_image,
+        show_birth_date=bool(current_user.show_birth_date),
     )
 
 
@@ -461,8 +464,14 @@ async def user_card(
         position=target.position.value if target.position else "",
         gender=target.gender.value if target.gender else None,
         profile_image=target.profile_image,
-        phone=target.phone,
-        birth_date=target.birth_date,
+        phone=target.phone,  # 연락처는 항상 노출
+        # 생년월일은 본인이거나 공개 설정한 경우에만 노출
+        birth_date=(
+            target.birth_date
+            if target.show_birth_date or target.id == current_user.id
+            else None
+        ),
+        show_birth_date=bool(target.show_birth_date),
     )
 
 

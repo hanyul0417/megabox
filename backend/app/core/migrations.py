@@ -283,4 +283,12 @@ def run_migrations(engine):
                     "SET m.pinned_at = NOW() WHERE r.is_global = 1"
                 ))
 
+        # users.show_birth_date (프로필 카드 생년월일 공개 여부)
+        user_cols_sbd = [c["name"] for c in inspector.get_columns("users")]
+        if "show_birth_date" not in user_cols_sbd:
+            conn.execute(text(
+                "ALTER TABLE users ADD COLUMN show_birth_date BOOLEAN NOT NULL DEFAULT TRUE "
+                "COMMENT '프로필 카드 생년월일 공개 여부'"
+            ))
+
         conn.commit()

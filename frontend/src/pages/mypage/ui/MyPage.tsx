@@ -1,6 +1,7 @@
 import {
   Bell,
   BellRing,
+  Cake,
   Camera,
   ChevronLeft,
   ChevronRight,
@@ -17,6 +18,7 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
 import {
+  useBirthDateVisibilityMutation,
   useChangePasswordMutation,
   useMyMonthlyAttendanceQuery,
   useMyProfileQuery,
@@ -31,6 +33,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Separator } from '@/shared/components/ui/separator';
+import { Switch } from '@/shared/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { ROUTES } from '@/shared/constants/routes';
 import { getAvatarSrc } from '@/shared/lib/avatar';
@@ -103,6 +106,38 @@ function PushNotificationSection() {
   );
 }
 
+// ── 생년월일 공개 설정 ─────────────────────────────────
+function BirthDateVisibilitySection({ checked }: { checked: boolean }) {
+  const { mutate: setVisibility, isPending } = useBirthDateVisibilityMutation();
+
+  return (
+    <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-gray-50 border border-gray-100">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center justify-center size-9 rounded-lg bg-mega/10 shrink-0">
+          <Cake className="size-4 text-mega" />
+        </div>
+        <div className="min-w-0">
+          <Label htmlFor="show_birth_date" className="text-sm font-semibold text-gray-900">
+            생년월일 공개
+          </Label>
+          <p className="text-xs text-muted-foreground truncate">
+            {checked
+              ? '프로필 카드에서 다른 직원에게 생년월일이 보입니다.'
+              : '프로필 카드에서 생년월일이 숨겨집니다.'}
+          </p>
+        </div>
+      </div>
+      <Switch
+        id="show_birth_date"
+        checked={checked}
+        disabled={isPending}
+        onCheckedChange={(v) => setVisibility(v)}
+        className="shrink-0"
+      />
+    </div>
+  );
+}
+
 // ── 프로필 탭 ─────────────────────────────────────────
 function ProfileTab() {
   const { data: profile, isLoading } = useMyProfileQuery();
@@ -160,7 +195,10 @@ function ProfileTab() {
         </div>
       </div>
 
-      <PushNotificationSection />
+      <div className="space-y-3">
+        <PushNotificationSection />
+        <BirthDateVisibilitySection checked={profile?.show_birth_date ?? true} />
+      </div>
 
       <Separator />
 

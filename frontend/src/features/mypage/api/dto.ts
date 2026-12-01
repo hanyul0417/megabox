@@ -11,6 +11,7 @@ export interface MyProfileDTO {
   account_number?: string | null;
   hire_date?: string | null;
   profile_image?: string | null;
+  show_birth_date?: boolean;
   unavailable_days?: number[] | null;
 }
 
@@ -19,6 +20,7 @@ export interface UpdateMyProfileDTO {
   email?: string;
   bank_name?: string;
   account_number?: string;
+  show_birth_date?: boolean;
 }
 
 export interface ChangePasswordDTO {

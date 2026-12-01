@@ -10,5 +10,6 @@ export interface UserCardDTO {
   gender?: string | null;
   profile_image?: string | null;
   phone?: string | null;
-  birth_date?: string | null; // YYYY-MM-DD
+  birth_date?: string | null; // YYYY-MM-DD (비공개 시 타인에게는 null)
+  show_birth_date?: boolean;
 }

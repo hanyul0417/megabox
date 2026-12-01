@@ -1,4 +1,5 @@
 export {
+  useBirthDateVisibilityMutation,
   useChangePasswordMutation,
   useMyMonthlyAttendanceQuery,
   useMyProfileQuery,

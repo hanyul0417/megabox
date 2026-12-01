@@ -128,7 +128,8 @@ class UserCardResponse(BaseModel):
     gender:        Optional[str] = None
     profile_image: Optional[str] = None
     phone:         Optional[str] = None
-    birth_date:    Optional[date] = None
+    birth_date:    Optional[date] = None  # 비공개 설정 시 타인에게는 None
+    show_birth_date: bool = True
 
 
 # ── 마이페이지 ─────────────────────────────────────────────────────────────
@@ -145,6 +146,7 @@ class MyProfileResponse(BaseModel):
     account_number:   Optional[str] = None
     hire_date:        Optional[date] = None
     profile_image:    Optional[str] = None
+    show_birth_date:  bool = True
     unavailable_days: Optional[List[int]] = None
 
     model_config = {"from_attributes": True}
@@ -155,6 +157,7 @@ class UpdateMyProfileRequest(BaseModel):
     email:          Optional[EmailStr] = None
     bank_name:      Optional[str] = None
     account_number: Optional[str] = None
+    show_birth_date: Optional[bool] = None
 
 
 class ChangePasswordRequest(BaseModel):

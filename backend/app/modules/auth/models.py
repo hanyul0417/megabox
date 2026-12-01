@@ -54,6 +54,7 @@ class User(Base):
     position = Column(Enum(PositionEnum), nullable=False,       comment="직급")
     gender   = Column(Enum(GenderEnum),   nullable=True,        comment="성별")
     birth_date = Column(Date, nullable=True, comment="생년월일")
+    show_birth_date = Column(Boolean, default=True, server_default="1", nullable=False, comment="프로필 카드 생년월일 공개 여부")
 
     ssn            = Column(String(255), nullable=True, comment="주민등록번호(Fernet 암호화)")
     phone          = Column(String(20),  nullable=True, comment="휴대폰번호")
