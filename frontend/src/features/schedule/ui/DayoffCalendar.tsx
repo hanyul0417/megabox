@@ -11,7 +11,8 @@ interface DayoffCalendarProps {
   calendarData: DayOffCalendarData;
   myDayoffs: DayOffResponse[];
   holidays?: Record<string, string>; // YYYY-MM-DD → 공휴일명
-  onDateClick: (dateStr: string) => void;
+  /** 미지정 시 읽기 전용 (관리자 조회용) */
+  onDateClick?: (dateStr: string) => void;
 }
 
 // 일~토 순서
@@ -121,10 +122,11 @@ const DayoffCalendar = ({
           return (
             <div
               key={dateStr}
-              onClick={() => onDateClick(dateStr)}
+              onClick={onDateClick ? () => onDateClick(dateStr) : undefined}
               className={cn(
-                'min-h-[68px] p-1 border-b border-r border-gray-50 cursor-pointer transition-colors',
-                'hover:bg-navy-50/60',
+                'min-h-[68px] p-1 border-b border-r border-gray-50 transition-colors',
+                onDateClick && 'cursor-pointer',
+                onDateClick && 'hover:bg-navy-50/60',
                 isMine && 'bg-ice-soft/60',
                 colIdx === 6 && 'border-r-0', // 토요일 열 오른쪽 border 제거
               )}
@@ -186,10 +188,12 @@ const DayoffCalendar = ({
           <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
           <span className="text-[10px] text-gray-500">검토중</span>
         </div>
-        <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-ice shrink-0" />
-          <span className="text-[10px] text-gray-500">내 휴무</span>
-        </div>
+        {onDateClick && (
+          <div className="flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-ice shrink-0" />
+            <span className="text-[10px] text-gray-500">내 휴무</span>
+          </div>
+        )}
       </div>
     </div>
   );

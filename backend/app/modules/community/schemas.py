@@ -133,6 +133,7 @@ class PostListResponse(BaseModel):
     comments_count: int
     likes_count: int = 0
     liked_by_me: bool = False
+    is_pinned: bool = False
     attachments: List[AttachmentResponse] = Field(default_factory=list)
 
     class Config:
@@ -163,10 +164,24 @@ class PostResponse(BaseModel):
     comments_count: int
     likes_count: int = 0
     liked_by_me: bool = False
+    is_pinned: bool = False
     attachments: List[AttachmentResponse] = Field(default_factory=list)
 
     class Config:
         from_attributes = True
+
+
+class PinnedPostResponse(BaseModel):
+    """
+    고정 게시글 응답 (제목만 노출)
+    """
+
+    id: int
+    category: CategoryEnum
+    title: str
+    author_name: str
+    created_at: datetime
+    pinned_at: datetime
 
 
 class PaginationParams(BaseModel):

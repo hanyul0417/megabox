@@ -57,6 +57,15 @@ def can_delete_post(user, post_author_id: int, category: CategoryEnum) -> bool:
     return False
 
 
+def can_pin_post(user) -> bool:
+    """
+    게시글 상단 고정/해제 권한 — 관리자만
+    """
+    if is_system(user):
+        return False
+    return is_admin(user)
+
+
 def can_write_comment(user):
     """
     댓글 작성 권한

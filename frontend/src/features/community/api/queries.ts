@@ -15,10 +15,14 @@ import {
   unlikePost,
   uploadAttachment,
   deleteAttachment,
+  getPinnedPosts,
+  pinPost,
+  unpinPost,
 } from './service';
 
 import type {
   GetCommunityPostsParams,
+  GetPinnedPostsParams,
   CreatePostRequestDTO,
   CommunityPostDTO,
   CommentsResponseDTO,
@@ -29,6 +33,7 @@ import type {
 export const communityKeys = {
   posts: (params: GetCommunityPostsParams) => ['communityPosts', params] as const,
   post: (id: number) => ['communityPost', id] as const,
+  pinned: (params: GetPinnedPostsParams) => ['communityPinned', params] as const,
   comments: (postId: number, page: number) => ['comments', postId, page] as const,
   categoryCounts: () => ['community', 'category-counts'] as const,
 };
@@ -92,9 +97,32 @@ export function useDeletePostMutation() {
     mutationFn: (id: number) => deletePost(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['communityPosts'] });
+      void queryClient.invalidateQueries({ queryKey: ['communityPinned'] });
       void queryClient.invalidateQueries({
         queryKey: ['community', 'category-counts'],
       });
+    },
+  });
+}
+
+// 🔖 게시글 고정 (관리자)
+export const usePinnedPostsQuery = (params: GetPinnedPostsParams) =>
+  useQuery({
+    queryKey: communityKeys.pinned(params),
+    queryFn: () => getPinnedPosts(params),
+    staleTime: 1000 * 30,
+  });
+
+export function useTogglePinMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, pinned }: { id: number; pinned: boolean }) =>
+      pinned ? unpinPost(id) : pinPost(id),
+    onSuccess: (_data, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: ['communityPinned'] });
+      void queryClient.invalidateQueries({ queryKey: communityKeys.post(id) });
+      void queryClient.invalidateQueries({ queryKey: ['communityPosts'] });
     },
   });
 }

@@ -291,4 +291,12 @@ def run_migrations(engine):
                 "COMMENT '프로필 카드 생년월일 공개 여부'"
             ))
 
+        # community_post.pinned_at (게시글 상단 고정, 관리자 전용)
+        post_cols = [c["name"] for c in inspector.get_columns("community_post")]
+        if "pinned_at" not in post_cols:
+            conn.execute(text(
+                "ALTER TABLE community_post ADD COLUMN pinned_at DATETIME NULL "
+                "COMMENT '상단 고정 시각 (NULL=고정 안 함)'"
+            ))
+
         conn.commit()

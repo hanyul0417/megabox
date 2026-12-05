@@ -4,9 +4,12 @@ import { useNavigate } from 'react-router';
 
 import { useCommunityPostsQuery } from '../api/queries';
 
+import { PinnedPostList } from './PinnedPostList';
 import { PostCard } from './PostCard';
 import { PostEditor } from './PostEditor';
 
+import { useUserQuery } from '@/entities/user/api/queries';
+import { hasAdminAccess } from '@/entities/user/model/role';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib/utils';
@@ -58,6 +61,8 @@ export function PostListPage({
   excludeSystem = false,
 }: PostListPageProps) {
   const navigate = useNavigate();
+  const { data: user } = useUserQuery();
+  const isAdmin = !!user && hasAdminAccess(user.position);
 
   const [page, setPage] = useState(1);
   const [order, setOrder] = useState<OrderType>('latest');
@@ -159,6 +164,15 @@ export function PostListPage({
         )}
         </div>
       </div>
+
+      {/* ── 고정 게시글 (제목만, 최대 5개) ───────────────────────── */}
+      <PinnedPostList
+        category={category}
+        excludeSystem={excludeSystem}
+        showCategory={!fixedCategory}
+        isAdmin={isAdmin}
+        onClickPost={handleCardClick}
+      />
 
       {/* ── 게시글 수 표시 ──────────────────────────────────────── */}
       {!isLoading && (

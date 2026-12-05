@@ -1,4 +1,15 @@
-import { ArrowLeft, Download, FileText, MoreHorizontal, Pencil, Trash2, Pin, ZoomIn, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Download,
+  FileText,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  Pin,
+  PinOff,
+  ZoomIn,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -59,7 +70,11 @@ function ContentRenderer({ content, onOpenLightbox }: { content: string; onOpenL
   );
 }
 
-import { useCommunityPostDetailQuery, useDeletePostMutation } from '../api/queries';
+import {
+  useCommunityPostDetailQuery,
+  useDeletePostMutation,
+  useTogglePinMutation,
+} from '../api/queries';
 import { formatRelativeTime } from '../model/formatData';
 
 import CommentSection from './comment/CommentSection';
@@ -69,6 +84,7 @@ import { PostEditor } from './PostEditor';
 import { useUserQuery } from '@/entities/user/api/queries';
 import { hasAdminAccess, ROLE_STYLES } from '@/entities/user/model/role';
 import { UserProfileTrigger } from '@/entities/user/ui/UserProfileCard';
+import { getErrorMessage } from '@/shared/api/error';
 import { Button } from '@/shared/components/ui/button';
 import { getAvatarSrc, getUploadUrl } from '@/shared/lib/avatar';
 import {
@@ -125,6 +141,7 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
   const { data: user } = useUserQuery();
   const { data: post, isLoading } = useCommunityPostDetailQuery(postId);
   const deleteMutation = useDeletePostMutation();
+  const togglePinMutation = useTogglePinMutation();
 
   if (isLoading) {
     return (
@@ -198,6 +215,18 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
     }
   };
 
+  const isPinned = !!post.is_pinned;
+
+  const handleTogglePin = async () => {
+    try {
+      await togglePinMutation.mutateAsync({ id: post.id, pinned: isPinned });
+      toast.success(isPinned ? '고정이 해제되었습니다.' : '게시글이 상단에 고정되었습니다.');
+    } catch (err) {
+      // 최대 5개 초과 등 서버 메시지 노출
+      toast.error(getErrorMessage(err));
+    }
+  };
+
   return (
     <div className="flex flex-col gap-5">
       {/* 뒤로가기 */}
@@ -236,6 +265,12 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
                 {post.system_generated && (
                   <span className="text-[10px] text-gray-400 bg-gray-50 px-2 py-0.5 rounded-md border border-gray-100">
                     시스템 생성
+                  </span>
+                )}
+                {isPinned && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-mega bg-mega-soft px-2 py-0.5 rounded-md">
+                    <Pin className="size-2.5" />
+                    고정됨
                   </span>
                 )}
                 {isEdited && <span className="text-[11px] text-gray-400">(수정됨)</span>}
@@ -303,6 +338,16 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
                     >
                       <Pencil className="size-3.5" />
                       수정
+                    </DropdownMenuItem>
+                  )}
+                  {isAdmin && (
+                    <DropdownMenuItem
+                      onClick={() => void handleTogglePin()}
+                      disabled={togglePinMutation.isPending}
+                      className="gap-2 cursor-pointer"
+                    >
+                      {isPinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+                      {isPinned ? '고정 해제' : '상단 고정'}
                     </DropdownMenuItem>
                   )}
                   {canDelete && (

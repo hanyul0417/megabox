@@ -43,6 +43,9 @@ class Post(TimeStampedMixin, Base):
     system_generated = Column(
         Boolean, nullable=False, default=False, comment="시스템 자동생성 여부"
     )
+    pinned_at = Column(
+        DateTime, nullable=True, default=None, comment="상단 고정 시각 (NULL=고정 안 함)"
+    )
 
     author = relationship("User", back_populates="posts")
     comments = relationship(

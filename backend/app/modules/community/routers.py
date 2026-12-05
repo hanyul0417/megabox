@@ -16,6 +16,7 @@ from app.modules.community.schemas import (
     OrderBy,
     PaginatedResponse,
     PaginationParams,
+    PinnedPostResponse,
     PostCreate,
     PostListResponse,
     PostResponse,
@@ -151,6 +152,42 @@ def list_posts(
         to_date=to_date,
         exclude_system=exclude_system,
     )
+
+
+# 게시글 고정 API (관리자 전용) -----
+# NOTE: /posts/{post_id} 보다 먼저 선언해야 "pinned"가 post_id로 매칭되지 않음
+@router.get(
+    "/posts/pinned",
+    response_model=list[PinnedPostResponse],
+    summary="고정 게시글 목록 (제목만, 최대 5개)",
+)
+def list_pinned_posts(
+    category: CategoryEnum | None = Query(None, description="카테고리 필터"),
+    exclude_system: bool = Query(False, description="휴무신청·근무교대 제외 여부"),
+    db: Session = Depends(get_db),
+    user=Depends(get_community_user),
+):
+    return services.list_pinned_posts(
+        db=db, category=category, exclude_system=exclude_system
+    )
+
+
+@router.post("/posts/{post_id}/pin", summary="게시글 고정 (관리자)")
+def pin_post(
+    post_id: int,
+    db: Session = Depends(get_db),
+    user=Depends(get_community_user),
+):
+    return services.pin_post(db=db, user=user, post_id=post_id)
+
+
+@router.delete("/posts/{post_id}/pin", summary="게시글 고정 해제 (관리자)")
+def unpin_post(
+    post_id: int,
+    db: Session = Depends(get_db),
+    user=Depends(get_community_user),
+):
+    return services.unpin_post(db=db, user=user, post_id=post_id)
 
 
 @router.get("/posts/{post_id}", response_model=PostResponse, summary="게시글 상세 조회")

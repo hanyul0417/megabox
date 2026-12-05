@@ -11,6 +11,8 @@ import type {
   CreatePostRequestDTO,
   CreatePostResponseDTO,
   GetCommunityPostsParams,
+  GetPinnedPostsParams,
+  PinnedPostDTO,
   UserSearchResultDTO,
 } from './dto';
 
@@ -41,6 +43,23 @@ export const updatePost = (id: number, data: Partial<CreatePostRequestDTO>) =>
 export const deletePost = (id: number) =>
   apiClient.delete<{ success: boolean }>({
     url: `/api/community/posts/${id}`,
+  });
+
+// 🔖 게시글 고정 (관리자)
+export const getPinnedPosts = (params?: GetPinnedPostsParams) =>
+  apiClient.get<PinnedPostDTO[]>({
+    url: '/api/community/posts/pinned',
+    params,
+  });
+
+export const pinPost = (id: number) =>
+  apiClient.post<{ post_id: number; is_pinned: boolean }>({
+    url: `/api/community/posts/${id}/pin`,
+  });
+
+export const unpinPost = (id: number) =>
+  apiClient.delete<{ post_id: number; is_pinned: boolean }>({
+    url: `/api/community/posts/${id}/pin`,
   });
 
 export const getCategoryCounts = () =>

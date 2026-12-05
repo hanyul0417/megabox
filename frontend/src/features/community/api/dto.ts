@@ -70,7 +70,25 @@ export interface CommunityPostDTO {
   comments_count?: number;
   likes_count?: number;
   liked_by_me?: boolean;
+  /** 관리자에 의해 상단 고정된 게시글 여부 */
+  is_pinned?: boolean;
   attachments?: AttachmentDTO[];
+}
+
+// 고정 게시글 DTO (제목만)
+export interface PinnedPostDTO {
+  id: number;
+  category: CommunityPostDTO['category'];
+  title: string;
+  author_name: string;
+  created_at: string;
+  pinned_at: string;
+}
+
+// 고정 게시글 조회 파라미터
+export interface GetPinnedPostsParams {
+  category?: string;
+  exclude_system?: boolean;
 }
 
 // 게시글 목록 DTO

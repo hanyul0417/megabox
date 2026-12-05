@@ -1,13 +1,14 @@
 import { isAxiosError } from 'axios';
 import { format, parse } from 'date-fns';
 import { ko } from 'date-fns/locale';
-import { CalendarDays, CalendarPlus, Clock, Moon, User, X } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Clock, Moon, User, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { ScheduleCreateDTO, ScheduleUpdateDTO } from '../api/dto';
 import type { ScheduleResponse, ScheduleUserOption } from '../model/type';
 
+import { USER_ROLES } from '@/entities/user/model/role';
 import { Button } from '@/shared/components/ui/button';
 import { Calendar } from '@/shared/components/ui/calendar';
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
@@ -29,6 +30,15 @@ import {
 } from '@/shared/components/ui/select';
 import { cn } from '@/shared/lib/utils';
 import TimeInput from '@/shared/ui/TimeInput';
+
+// 직급 필터 (기본: 크루)
+const POSITION_FILTERS = [
+  { value: 'all', label: '전체' },
+  { value: USER_ROLES.CREW, label: '크루' },
+  { value: USER_ROLES.ADMIN, label: '관리자' },
+] as const;
+type PositionFilter = (typeof POSITION_FILTERS)[number]['value'];
+const DEFAULT_POSITION_FILTER: PositionFilter = USER_ROLES.CREW;
 
 const DAY_LABEL_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const; // 월~일 표시 순서
@@ -65,6 +75,7 @@ const ScheduleFormModal = ({
   initialData,
   shiftPresets = [],
 }: ScheduleFormModalProps) => {
+  const [positionFilter, setPositionFilter] = useState<PositionFilter>(DEFAULT_POSITION_FILTER);
   const [userId, setUserId] = useState<string>('');
   const [workDate, setWorkDate] = useState('');
   const [startTime, setStartTime] = useState('');
@@ -82,11 +93,14 @@ const ScheduleFormModal = ({
   useEffect(() => {
     if (open) {
       if (initialData) {
+        // 수정 모드: 기존 직원이 목록에 보이도록 전체로
+        setPositionFilter('all');
         setUserId(String(initialData.user_id));
         setWorkDate(initialData.work_date);
         setStartTime(initialData.start_time);
         setEndTime(initialData.end_time);
       } else {
+        setPositionFilter(DEFAULT_POSITION_FILTER);
         setUserId('');
         setWorkDate('');
         setStartTime('');
@@ -98,7 +112,29 @@ const ScheduleFormModal = ({
 
   const selectedDate = workDate ? parse(workDate, 'yyyy-MM-dd', new Date()) : undefined;
 
+  const filteredEmployees = useMemo(
+    () =>
+      positionFilter === 'all'
+        ? employees
+        : employees.filter((emp) => emp.position === positionFilter),
+    [employees, positionFilter],
+  );
+
+  const handlePositionFilterChange = (value: string) => {
+    const next = value as PositionFilter;
+    setPositionFilter(next);
+    // 선택된 직원이 새 필터에 없으면 선택 해제
+    if (
+      userId &&
+      next !== 'all' &&
+      employees.find((emp) => String(emp.id) === userId)?.position !== next
+    ) {
+      setUserId('');
+    }
+  };
+
   const resetForm = () => {
+    setPositionFilter(DEFAULT_POSITION_FILTER);
     setUserId('');
     setWorkDate('');
     setStartTime('');
@@ -233,6 +269,36 @@ const ScheduleFormModal = ({
 
         {/* Body */}
         <div className="p-6 space-y-5">
+          {/* Position filter */}
+          <div className="space-y-2">
+            <Label
+              htmlFor="schedule-position"
+              className="flex items-center gap-1.5 text-sm font-semibold text-gray-700"
+            >
+              <Users className="size-3.5 text-mega-secondary" />
+              직급 선택
+            </Label>
+            <Select
+              value={positionFilter}
+              onValueChange={handlePositionFilterChange}
+              disabled={isEditMode}
+            >
+              <SelectTrigger
+                id="schedule-position"
+                className="w-full rounded-xl h-11 disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <SelectValue placeholder="직급을 선택하세요" />
+              </SelectTrigger>
+              <SelectContent>
+                {POSITION_FILTERS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* Employee select */}
           <div className="space-y-2">
             <Label
@@ -247,10 +313,16 @@ const ScheduleFormModal = ({
                 id="schedule-user"
                 className="w-full rounded-xl h-11 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <SelectValue placeholder="직원을 선택하세요" />
+                <SelectValue
+                  placeholder={
+                    filteredEmployees.length === 0
+                      ? '해당 직급의 직원이 없습니다'
+                      : '직원을 선택하세요'
+                  }
+                />
               </SelectTrigger>
               <SelectContent>
-                {employees.map((emp) => (
+                {filteredEmployees.map((emp) => (
                   <SelectItem key={emp.id} value={String(emp.id)}>
                     {emp.name}
                     <span className="text-muted-foreground ml-1 text-xs">({emp.position})</span>

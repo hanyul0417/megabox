@@ -24,6 +24,7 @@ from app.modules.community.models import (
 from app.modules.community.permissions import (
     can_delete_comment,
     can_delete_post,
+    can_pin_post,
     can_update_comment,
     can_update_post,
     can_write_comment,
@@ -36,6 +37,7 @@ from app.modules.community.schemas import (
     CommentUpdate,
     MentionedUserInfo,
     PaginatedResponse,
+    PinnedPostResponse,
     PostCreate,
     PostListResponse,
     PostResponse,
@@ -303,6 +305,85 @@ def list_posts(
         )
 
     return paginate(query, page, page_size, lambda p: _build_post_list_response(db, p, user))
+
+
+# 게시글 고정 -----
+MAX_PINNED_POSTS = 5
+
+
+def list_pinned_posts(
+    db: Session,
+    category: CategoryEnum | None = None,
+    exclude_system: bool = False,
+) -> list[PinnedPostResponse]:
+    """
+    고정 게시글 목록 (최근 고정 순, 제목만)
+    - category 지정 시 해당 카테고리의 고정글만
+    - exclude_system 시 휴무신청·근무교대 제외
+    """
+    query = (
+        db.query(Post)
+        .options(joinedload(Post.author))
+        .filter(Post.pinned_at.isnot(None))
+    )
+    if category:
+        query = query.filter(Post.category == category)
+    elif exclude_system:
+        query = query.filter(
+            Post.category.notin_([CategoryEnum.shift, CategoryEnum.dayoff])
+        )
+
+    posts = query.order_by(Post.pinned_at.desc()).limit(MAX_PINNED_POSTS).all()
+    return [
+        PinnedPostResponse(
+            id=p.id,
+            category=p.category,
+            title=p.title,
+            author_name=p.author.name,
+            created_at=p.created_at,
+            pinned_at=p.pinned_at,
+        )
+        for p in posts
+    ]
+
+
+def pin_post(db: Session, user, post_id: int) -> dict:
+    """게시글 고정 (관리자 전용, 최대 5개)"""
+    if not can_pin_post(user):
+        raise HTTPException(403, "게시글 고정은 관리자만 가능합니다.")
+
+    post = db.query(Post).filter(Post.id == post_id).first()
+    if not post:
+        raise HTTPException(404, "게시글이 존재하지 않습니다.")
+
+    if post.pinned_at is None:
+        pinned_count = (
+            db.query(func.count(Post.id)).filter(Post.pinned_at.isnot(None)).scalar()
+        )
+        if pinned_count >= MAX_PINNED_POSTS:
+            raise HTTPException(
+                400, f"고정 게시글은 최대 {MAX_PINNED_POSTS}개까지 가능합니다. 기존 고정을 해제해주세요."
+            )
+        post.pinned_at = datetime.now()
+        db.commit()
+
+    return {"post_id": post.id, "is_pinned": True}
+
+
+def unpin_post(db: Session, user, post_id: int) -> dict:
+    """게시글 고정 해제 (관리자 전용)"""
+    if not can_pin_post(user):
+        raise HTTPException(403, "게시글 고정 해제는 관리자만 가능합니다.")
+
+    post = db.query(Post).filter(Post.id == post_id).first()
+    if not post:
+        raise HTTPException(404, "게시글이 존재하지 않습니다.")
+
+    if post.pinned_at is not None:
+        post.pinned_at = None
+        db.commit()
+
+    return {"post_id": post.id, "is_pinned": False}
 
 
 def update_post(db: Session, user, post_id: int, data: PostUpdate) -> PostResponse:
@@ -758,6 +839,7 @@ def _build_post_list_response(db: Session, post: Post, user=None) -> PostListRes
         created_at=post.created_at,
         updated_at=post.updated_at,
         attachments=_get_attachment_responses(db, post.id),
+        is_pinned=post.pinned_at is not None,
         **common,
     )
 
@@ -779,6 +861,7 @@ def _build_post_response(db: Session, post: Post, user=None) -> PostResponse:
         created_at=post.created_at,
         updated_at=post.updated_at,
         attachments=_get_attachment_responses(db, post.id),
+        is_pinned=post.pinned_at is not None,
         **common,
     )
 

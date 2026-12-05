@@ -71,18 +71,16 @@ export default function ApplyDayoffTab() {
 
   return (
     <div className="space-y-4">
-      {/* 캘린더 (직원만) */}
-      {!isAdmin && (
-        <DayoffCalendar
-          year={calYear}
-          month={calMonth}
-          onMonthChange={handleMonthChange}
-          calendarData={calendarData}
-          myDayoffs={myDayoffs}
-          holidays={holidayMap}
-          onDateClick={handleDateClick}
-        />
-      )}
+      {/* 캘린더 — 직원: 날짜 클릭으로 신청 / 관리자: 전체 휴무 현황 조회 전용 */}
+      <DayoffCalendar
+        year={calYear}
+        month={calMonth}
+        onMonthChange={handleMonthChange}
+        calendarData={calendarData}
+        myDayoffs={isAdmin ? [] : myDayoffs}
+        holidays={holidayMap}
+        onDateClick={isAdmin ? undefined : handleDateClick}
+      />
 
       {/* 신청 내역 */}
       <div>
