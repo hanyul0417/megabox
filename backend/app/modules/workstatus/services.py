@@ -295,8 +295,9 @@ class AttendanceService:
         total_monthly_allowance = Decimal("0.00")
 
         for (iso_y, iso_w), dates in weeks.items():
-            week_start = min(dates)
-            week_end = week_start + timedelta(days=6)
+            # 주 범위는 항상 월요일~일요일 (첫 근무일 기준 아님)
+            week_start = date.fromisocalendar(iso_y, iso_w, 1)
+            week_end = date.fromisocalendar(iso_y, iso_w, 7)
 
             # 주 종료일이 현재 Payroll 월이 아니면 건너뜀
             if week_end.month != payroll.month:
