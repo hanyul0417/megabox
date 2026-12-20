@@ -1,4 +1,4 @@
-import { Megaphone, MessagesSquare, TextAlignStart } from 'lucide-react';
+import { Clapperboard, Megaphone, MessagesSquare, TextAlignStart } from 'lucide-react';
 import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 
@@ -28,6 +28,13 @@ const TABS = [
     categoryKey: '자유게시판',
     color: 'bg-mega',
   },
+  {
+    label: '상영시간표',
+    path: 'showtime',
+    icon: Clapperboard,
+    categoryKey: null,
+    color: 'bg-mega',
+  },
 ] as const;
 
 // ── 메인 컴포넌트 ──────────────────────────────────────────────────────────
@@ -55,7 +62,7 @@ export default function Community() {
         icon={<MessagesSquare className="size-5 text-mega" />}
         iconBg="bg-mega-soft"
         title="게시판"
-        description="공지사항, 자유게시판"
+        description="공지사항, 자유게시판, 상영시간표"
       />
 
       {/* ── 탭 네비게이션 ── */}
@@ -65,7 +72,7 @@ export default function Community() {
           key: tab.path,
           label: tab.label,
           icon: tab.icon,
-          count: categoryCounts[tab.categoryKey] ?? 0,
+          count: tab.categoryKey ? (categoryCounts[tab.categoryKey] ?? 0) : 0,
           countTone: 'neutral' as const,
         }))}
         value={

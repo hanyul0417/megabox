@@ -89,6 +89,8 @@ class Settings(BaseSettings):
 
     # 지점명
     STORE_NAME: str = "안산중앙"
+    # 메가박스 지점 번호 (상영시간표 조회용). 비우면 STORE_NAME 으로 자동 결정
+    MEGABOX_BRCH_NO: Optional[str] = None
 
     # Resend 이메일
     RESEND_API_KEY: Optional[str] = None

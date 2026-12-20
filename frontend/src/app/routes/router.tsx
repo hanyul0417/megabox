@@ -22,6 +22,7 @@ import {
   NoticeDetail,
   ShiftPage,
   ShiftDetailPage,
+  ShowtimePage,
 } from '@/pages/community';
 import CommunityPage from '@/pages/community/ui/CommunityPage';
 import { LoginPage } from '@/pages/login';
@@ -163,6 +164,7 @@ export const router = createBrowserRouter([
               { path: ':id', element: <FreeBoardDetail /> },
             ],
           },
+          { path: 'showtime', element: <ShowtimePage /> },
         ],
       },
     ],
