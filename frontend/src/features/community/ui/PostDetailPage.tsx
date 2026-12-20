@@ -61,9 +61,7 @@ function ContentRenderer({ content, onOpenLightbox }: { content: string; onOpenL
         part.type === 'image' ? (
           <_InlineImage key={i} alt={part.alt} url={part.url} onOpen={onOpenLightbox} />
         ) : (
-          <span key={i} className="whitespace-pre-wrap">
-            {part.text}
-          </span>
+          <RichText key={i} text={part.text} />
         ),
       )}
     </div>
@@ -80,6 +78,7 @@ import { formatRelativeTime } from '../model/formatData';
 import CommentSection from './comment/CommentSection';
 import { LikeButton } from './LikeButton';
 import { PostEditor } from './PostEditor';
+import { RichText } from './RichText';
 
 import { useUserQuery } from '@/entities/user/api/queries';
 import { hasAdminAccess, ROLE_STYLES } from '@/entities/user/model/role';

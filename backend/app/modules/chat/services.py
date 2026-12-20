@@ -132,9 +132,16 @@ def sync_global_members(db: Session) -> None:
             select(ChatRoomMember).where(ChatRoomMember.room_id == room.id)
         ).scalars()
     }
-    for uid in eligible_ids - current.keys():
+    new_ids = eligible_ids - current.keys()
+    after_id = _last_message_id(db, room.id) if new_ids else 0
+    for uid in new_ids:
         # 전체 채팅방은 기본으로 상단 고정 (사용자가 해제 가능)
-        db.add(ChatRoomMember(room_id=room.id, user_id=uid, pinned_at=now_kst()))
+        # 새로 들어온 직원은 입장 시점 이후 대화만 보이도록 한다
+        db.add(
+            ChatRoomMember(
+                room_id=room.id, user_id=uid, pinned_at=now_kst(), joined_after_message_id=after_id
+            )
+        )
     for uid in current.keys() - eligible_ids:
         db.delete(current[uid])
     db.commit()
@@ -150,7 +157,15 @@ def ensure_global_membership(db: Session, user: User) -> None:
     ).first()
     if not exists:
         try:
-            db.add(ChatRoomMember(room_id=room.id, user_id=user.id, pinned_at=now_kst()))
+            # 새로 들어온 직원은 입장 시점 이후 대화만 보이도록 한다
+            db.add(
+                ChatRoomMember(
+                    room_id=room.id,
+                    user_id=user.id,
+                    pinned_at=now_kst(),
+                    joined_after_message_id=_last_message_id(db, room.id),
+                )
+            )
             db.commit()
         except IntegrityError:
             db.rollback()  # 동시 요청으로 이미 추가됨

@@ -1,9 +1,12 @@
 import { FileText, ImageIcon, PenLine, Paperclip, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useCreatePostMutation, useUpdatePostMutation, useDeleteAttachmentMutation } from '../api/queries';
 import { uploadAttachment, uploadInlineImage } from '../api/service';
+import { stripRichText } from '../model/richText';
+
+import { RichTextEditor, type RichTextSeed } from './RichTextEditor';
 
 import type { AttachmentDTO } from '../api/dto';
 
@@ -91,7 +94,8 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
   const isEdit = !!editTarget;
 
   const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');           // 텍스트 전용
+  const [content, setContent] = useState('');           // 텍스트 전용 (서식 태그 포함)
+  const [editorSeed, setEditorSeed] = useState<RichTextSeed>({ value: '' });
   const [category, setCategory] = useState<Category>(fixedCategory ?? '자유게시판');
   const [inlineImages, setInlineImages] = useState<InlineImage[]>([]);   // 인라인 이미지
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);   // 문서 첨부
@@ -100,7 +104,6 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const { mutateAsync: createPost, isPending: isCreating } = useCreatePostMutation();
   const { mutateAsync: updatePost, isPending: isUpdating } = useUpdatePostMutation();
@@ -115,11 +118,13 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
       setTitle(editTarget.title);
       const { text, imageUrls } = parseContentForEdit(editTarget.content);
       setContent(text);
+      setEditorSeed({ value: text });
       setInlineImages(imageUrls.map((url) => ({ id: `${Date.now()}-${Math.random()}`, url })));
       setExistingAttachments(editTarget.attachments?.filter((a) => !a.is_image) ?? []);
     } else {
       setTitle('');
       setContent('');
+      setEditorSeed({ value: '' });
       setCategory(fixedCategory ?? '자유게시판');
       setInlineImages([]);
       setExistingAttachments([]);
@@ -153,27 +158,12 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
     setInlineImages((prev) => prev.filter((img) => img.id !== id));
   };
 
-  // Ctrl+V 붙여넣기
-  const handleContentPaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const imageItem = Array.from(e.clipboardData.items).find((item) =>
-      item.type.startsWith('image/'),
-    );
-    if (!imageItem) return;
-    e.preventDefault();
-    const file = imageItem.getAsFile();
-    if (file) await addInlineImage(file);
+  // 붙여넣기·드래그로 들어온 이미지
+  const handleEditorImages = async (files: File[]) => {
+    for (const file of files) await addInlineImage(file);
   };
 
-  // textarea 드래그&드롭 (이미지만)
-  const handleTextareaDrop = async (e: React.DragEvent<HTMLTextAreaElement>) => {
-    const imageFiles = Array.from(e.dataTransfer.files).filter((f) =>
-      f.type.startsWith('image/'),
-    );
-    if (imageFiles.length === 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-    for (const file of imageFiles) await addInlineImage(file);
-  };
+  const handleContentChange = useCallback((value: string) => setContent(value), []);
 
   // 이미지 삽입 버튼
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -324,20 +314,13 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
             </div>
 
             <div className="relative">
-              <textarea
-                ref={textareaRef}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                onPaste={(e) => { void handleContentPaste(e); }}
-                onDrop={(e) => { void handleTextareaDrop(e); }}
-                onDragOver={(e) => {
-                  if (Array.from(e.dataTransfer.types).includes('Files')) e.preventDefault();
-                }}
-                placeholder={'내용을 입력하세요'}
-                rows={7}
+              <RichTextEditor
+                seed={editorSeed}
+                onChange={handleContentChange}
+                onImageFiles={(files) => { void handleEditorImages(files); }}
+                placeholder="내용을 입력하세요"
+                isEmpty={!stripRichText(content).trim()}
                 disabled={isUploading}
-                className={`w-full resize-none rounded-xl border border-input bg-transparent px-3 py-2.5 text-sm leading-relaxed placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-mega-secondary/30 focus:border-mega-secondary/50 transition-all ${isUploading ? 'opacity-60 cursor-not-allowed' : ''
-                  }`}
               />
               {isUploading && (
                 <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-white/70">
@@ -348,7 +331,7 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
                 </div>
               )}
             </div>
-            <div className="flex justify-end text-[11px] text-gray-400">{content.length}자</div>
+            <div className="flex justify-end text-[11px] text-gray-400">{stripRichText(content).length}자</div>
           </div>
 
           {/* 인라인 이미지 썸네일 그리드 */}

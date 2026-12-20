@@ -2,6 +2,7 @@ import { Heart, MessageSquare, Pin, ImageIcon } from 'lucide-react';
 import { memo } from 'react';
 
 import { formatRelativeTime } from '../model/formatData';
+import { stripRichText } from '../model/richText';
 
 import type { CommunityPostDTO } from '../api/dto';
 
@@ -13,7 +14,7 @@ import { cn } from '@/shared/lib/utils';
 // 마크다운 이미지 구문 제거 (카드 미리보기용)
 const STRIP_IMAGE_RE = /!\[([^\]]*)\]\(([^)]+)\)/g;
 function stripMarkdownImages(text: string): string {
-  return text.replace(STRIP_IMAGE_RE, '').replace(/\n{3,}/g, '\n\n').trim();
+  return stripRichText(text).replace(STRIP_IMAGE_RE, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 // 본문에서 첫 번째 인라인 이미지 URL 추출

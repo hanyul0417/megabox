@@ -1,6 +1,7 @@
 import { Calendar, MessageSquare, User } from 'lucide-react';
 
 import { formatRelativeTime } from '../../model/formatData';
+import { stripRichText } from '../../model/richText';
 
 import type { BoardPost } from '../../model/boardType';
 
@@ -8,7 +9,7 @@ import { Card, CardHeader, CardContent, CardFooter } from '@/shared/components/u
 
 const _STRIP_RE = /!\[([^\]]*)\]\(([^)]+)\)/g;
 function stripMarkdown(text: string): string {
-  return text.replace(_STRIP_RE, '').replace(/\n{3,}/g, '\n\n').trim();
+  return stripRichText(text).replace(_STRIP_RE, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 interface BoardCardProps<T extends BoardPost> {

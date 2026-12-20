@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useDeletePostMutation } from '../../api/queries';
 import { formatRelativeTime } from '../../model/formatData';
 import CommentSection from '../comment/CommentSection';
+import { RichText } from '../RichText';
 
 import type { AttachmentDTO, CommunityPostDTO } from '../../api/dto';
 
@@ -100,9 +101,7 @@ function ContentRenderer({ content }: { content: string }) {
         part.type === 'image' ? (
           <InlineImage key={i} alt={part.alt} url={part.url} />
         ) : (
-          <span key={i} className="whitespace-pre-wrap">
-            {part.text}
-          </span>
+          <RichText key={i} text={part.text} />
         ),
       )}
     </div>
