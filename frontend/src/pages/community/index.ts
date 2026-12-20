@@ -7,4 +7,3 @@ export { default as DayoffPage } from './ui/dayoff/DayoffPage';
 export { default as DayoffDetailPage } from './ui/dayoff/DayoffDetailPage';
 export { default as FreeboardPage } from './ui/freeboard/FreeboardPage';
 export { default as FreeBoardDetail } from './ui/freeboard/FreeboardDetail';
-export { default as ShowtimePage } from './ui/showtime/ShowtimePage';

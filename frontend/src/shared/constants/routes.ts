@@ -12,5 +12,6 @@ export const ROUTES = {
   SCHEDULE: '/schedule',
   MYPAGE: '/mypage',
   CHAT: '/chat',
+  SHOWTIME: '/showtime',
   NOT_FOUND: '*',
 } as const;

@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  Clapperboard,
   ClipboardCheck,
   House,
   MessagesSquare,
@@ -57,6 +58,13 @@ export const NAV_ITEMS: NavItemConfig[] = [
     label: '게시판',
     path: ROUTES.COMMUNITY,
     icon: Newspaper,
+    requiredRoles: [USER_ROLES.ADMIN, USER_ROLES.LEADER, USER_ROLES.CREW, USER_ROLES.CLEANER],
+  },
+  {
+    key: 'showtime',
+    label: '상영시간표',
+    path: ROUTES.SHOWTIME,
+    icon: Clapperboard,
     requiredRoles: [USER_ROLES.ADMIN, USER_ROLES.LEADER, USER_ROLES.CREW, USER_ROLES.CLEANER],
   },
   {

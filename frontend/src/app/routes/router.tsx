@@ -22,13 +22,13 @@ import {
   NoticeDetail,
   ShiftPage,
   ShiftDetailPage,
-  ShowtimePage,
 } from '@/pages/community';
 import CommunityPage from '@/pages/community/ui/CommunityPage';
 import { LoginPage } from '@/pages/login';
 import { MyPage } from '@/pages/mypage';
 import PayPage from '@/pages/payroll/PayPage';
 import { SchedulePage } from '@/pages/schedule';
+import { ShowtimePage } from '@/pages/showtime';
 import { WorkStatusPage } from '@/pages/work-status';
 
 export const router = createBrowserRouter([
@@ -101,6 +101,10 @@ export const router = createBrowserRouter([
         element: <MyPage />,
       },
       {
+        path: ROUTES.SHOWTIME,
+        element: <ShowtimePage />,
+      },
+      {
         path: ROUTES.CHAT,
         element: <ChatPage />,
       },
@@ -164,7 +168,6 @@ export const router = createBrowserRouter([
               { path: ':id', element: <FreeBoardDetail /> },
             ],
           },
-          { path: 'showtime', element: <ShowtimePage /> },
         ],
       },
     ],

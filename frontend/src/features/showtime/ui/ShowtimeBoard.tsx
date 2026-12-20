@@ -122,7 +122,7 @@ function NowSummary({ shows, nowMinutes }: { shows: ShowItemDTO[]; nowMinutes: n
 export function ShowtimeBoard() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>(() =>
-    localStorage.getItem(VIEW_STORAGE_KEY) === 'movie' ? 'movie' : 'screen',
+    localStorage.getItem(VIEW_STORAGE_KEY) === 'screen' ? 'screen' : 'movie',
   );
   const { data, isLoading, isError, isFetching, refetch } = useShowtimesQuery(selectedDate);
   const now = useNowMinutes();
@@ -221,8 +221,8 @@ export function ShowtimeBoard() {
         <div className="flex rounded-lg border border-gray-200 bg-white p-0.5">
           {(
             [
-              { key: 'screen', label: '상영관별', Icon: MonitorPlay },
               { key: 'movie', label: '영화별', Icon: LayoutList },
+              { key: 'screen', label: '상영관별', Icon: MonitorPlay },
             ] as const
           ).map(({ key, label, Icon }) => (
             <button
