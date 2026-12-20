@@ -1,10 +1,4 @@
-import {
-  AlertTriangle,
-  Clapperboard,
-  LayoutList,
-  MonitorPlay,
-  RefreshCw,
-} from 'lucide-react';
+import { AlertTriangle, Clapperboard, LayoutList, MonitorPlay, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useShowtimesQuery } from '../api/queries';
