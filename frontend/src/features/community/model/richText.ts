@@ -31,7 +31,11 @@ export type RichNode =
   | { type: 'format'; format: RichFormat; children: RichNode[] }
   | { type: 'color'; color: string; children: RichNode[] };
 
-type Frame = { node: Extract<RichNode, { children: RichNode[] }> | null; children: RichNode[]; tag: string };
+type Frame = {
+  node: Extract<RichNode, { children: RichNode[] }> | null;
+  children: RichNode[];
+  tag: string;
+};
 
 const TAG_RE = /\[(\/?)(b|i|u|s|color)(?:=(#[0-9a-fA-F]{6}))?\]/g;
 
@@ -133,7 +137,21 @@ export function richTextToHtml(input: string): string {
   return render(parseRichText(input));
 }
 
-const BLOCK_TAGS = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE']);
+const BLOCK_TAGS = new Set([
+  'DIV',
+  'P',
+  'LI',
+  'UL',
+  'OL',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'BLOCKQUOTE',
+  'PRE',
+]);
 
 function normalizeColor(raw: string | null | undefined): string | null {
   if (!raw) return null;
@@ -144,7 +162,10 @@ function normalizeColor(raw: string | null | undefined): string | null {
   }
   const rgb = value.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
   if (rgb) {
-    return `#${rgb.slice(1, 4).map((v) => Number(v).toString(16).padStart(2, '0')).join('')}`;
+    return `#${rgb
+      .slice(1, 4)
+      .map((v) => Number(v).toString(16).padStart(2, '0'))
+      .join('')}`;
   }
   return null;
 }
@@ -171,7 +192,8 @@ function applyElementStyle(el: HTMLElement, parent: StyleState): StyleState {
   if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') formats.add('s');
   const weight = style.fontWeight;
   if (weight === 'bold' || weight === 'bolder' || Number(weight) >= 600) formats.add('b');
-  if (weight === 'normal' || (weight && Number(weight) > 0 && Number(weight) < 600)) formats.delete('b');
+  if (weight === 'normal' || (weight && Number(weight) > 0 && Number(weight) < 600))
+    formats.delete('b');
   if (style.fontStyle === 'italic') formats.add('i');
   if (style.fontStyle === 'normal') formats.delete('i');
   const deco = `${style.textDecoration} ${style.textDecorationLine}`;
@@ -196,7 +218,7 @@ function collectRuns(root: HTMLElement): Run[] {
 
   const walk = (node: Node, state: StyleState) => {
     if (node.nodeType === Node.TEXT_NODE) {
-      const text = (node.textContent ?? '').replace(/ /g, ' ').replace(/​/g, '');
+      const text = (node.textContent ?? '').replace(/\u00a0/g, ' ').replace(/\u200b/g, '');
       if (!text) return;
       if (needBreak && !atLineStart()) pushBreak();
       needBreak = false;

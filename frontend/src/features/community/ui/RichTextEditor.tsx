@@ -19,6 +19,9 @@ interface RichTextEditorProps {
   disabled?: boolean;
 }
 
+// document.execCommand / queryCommandState 는 표준상 deprecated 표시가 있지만
+// 대체 API 가 없고 모든 주요 브라우저(모바일 포함)가 지원하므로 그대로 사용한다.
+
 // 본문 기본 글자색 — 팔레트에 없으므로 저장 시 "색 없음"으로 처리된다
 const DEFAULT_COLOR = '#374151';
 
@@ -183,7 +186,10 @@ export function RichTextEditor({
           >
             <span className="flex flex-col items-center leading-none">
               <span className="text-sm font-semibold">가</span>
-              <span className="mt-0.5 h-1 w-4 rounded-full" style={{ backgroundColor: currentColor }} />
+              <span
+                className="mt-0.5 h-1 w-4 rounded-full"
+                style={{ backgroundColor: currentColor }}
+              />
             </span>
             <ChevronDown className="size-3" />
           </button>
@@ -191,7 +197,11 @@ export function RichTextEditor({
           {colorOpen && (
             <>
               {/* 바깥 클릭 시 닫기 */}
-              <div className="fixed inset-0 z-10" onMouseDown={keepFocus} onClick={() => setColorOpen(false)} />
+              <div
+                className="fixed inset-0 z-10"
+                onMouseDown={keepFocus}
+                onClick={() => setColorOpen(false)}
+              />
               <div className="absolute left-0 top-full z-20 mt-1 flex gap-1.5 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
                 <button
                   type="button"
