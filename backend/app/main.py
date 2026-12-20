@@ -27,7 +27,6 @@ from app.modules.admin.services import purge_expired_deleted_users
 from app.modules.workstatus.models import AttendanceEvent, AttendanceRoundingHistory  # noqa: F401 — create_all 인식
 from app.modules.payroll.models import Payroll, PayrollBulkEmailLog, PayrollPayDate  # noqa: F401
 from app.modules.notification.models import Notification, PushSubscription  # noqa: F401 — create_all 인식
-from app.modules.message.models import Message  # noqa: F401 — create_all 인식
 from app.modules.chat.models import ChatMessage, ChatMessageEdit, ChatRoom, ChatRoomMember  # noqa: F401 — create_all 인식
 from app.modules.chat.realtime import run_subscriber as run_chat_subscriber
 from app.modules.chat.services import sync_global_members

@@ -450,3 +450,11 @@ class AdminBroadcastCreate(BaseModel):
 
 class AdminBroadcastResponse(BaseModel):
     recipient_count: int
+
+
+class BroadcastContact(BaseModel):
+    """알림 수신자 선택용 직원"""
+
+    id: int
+    name: str
+    position: str

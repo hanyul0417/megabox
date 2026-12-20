@@ -299,4 +299,9 @@ def run_migrations(engine):
                 "COMMENT '상단 고정 시각 (NULL=고정 안 함)'"
             ))
 
+        # 쪽지(message) 기능 제거 — 채팅으로 대체. 테이블과 쪽지 알림을 삭제한다
+        if inspector.has_table("messages"):
+            conn.execute(text("DROP TABLE messages"))
+            conn.execute(text("DELETE FROM notifications WHERE link = '/messages'"))
+
         conn.commit()

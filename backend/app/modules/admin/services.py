@@ -668,11 +668,30 @@ def update_dayoff_setting(
 
 
 # ── 관리자 알림 발송 ──────────────────────────────────────────────────────
+def get_broadcast_contacts(db: Session, admin: User) -> list[schemas.BroadcastContact]:
+    """알림 수신자로 고를 수 있는 재직 직원 목록 (시스템·미화·본인 제외)"""
+    users = (
+        db.query(User)
+        .filter(
+            User.status == StatusEnum.approved,
+            User.is_active == True,  # noqa: E712
+            User.position != PositionEnum.system,
+            User.position != PositionEnum.cleaner,
+            User.id != admin.id,
+        )
+        .order_by(User.position, func.isnull(User.hire_date), User.hire_date)
+        .all()
+    )
+    return [
+        schemas.BroadcastContact(id=u.id, name=u.name, position=u.position.value) for u in users
+    ]
+
+
 def send_admin_broadcast(
     db: Session, admin: User, data: schemas.AdminBroadcastCreate
 ) -> int:
     """
-    관리자 전용 알림 발송 (쪽지가 아닌 순수 알림)
+    관리자 전용 알림 발송
     - target=all: 전체 직원에게 발송
     - target=user: 선택한 한 명에게만 발송
     둘 다 클릭해도 이동하는 링크는 없음.

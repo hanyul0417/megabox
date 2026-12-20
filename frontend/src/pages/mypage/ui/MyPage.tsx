@@ -83,7 +83,7 @@ function PushNotificationSection() {
               ? '알림이 켜져 있습니다.'
               : permission === 'denied'
                 ? '알림이 차단되어 있습니다. 기기 설정에서 허용해주세요.'
-                : '댓글, 쪽지 등의 알림을 폰으로 받아보세요.'}
+                : '댓글, 채팅 등의 알림을 폰으로 받아보세요.'}
           </p>
         </div>
       </div>

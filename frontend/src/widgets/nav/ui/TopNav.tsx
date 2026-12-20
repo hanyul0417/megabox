@@ -9,7 +9,6 @@ import { EMPTY_SHORTCUTS, useShortcutStore } from '../model/shortcutStore';
 import { useUserQuery } from '@/entities/user/api/queries';
 import { useLogoutMutation } from '@/features/login/api/queries';
 import { useChatUnreadQuery } from '@/features/chat';
-import { useUnreadCountQuery } from '@/features/message';
 import { useMyProfileQuery } from '@/features/mypage';
 import { NotificationBell } from '@/features/notification';
 import logo from '@/shared/assets/logo/Logo_white.png';
@@ -165,7 +164,6 @@ const TopNav = () => {
   const { data: user } = useUserQuery();
   const { data: profile } = useMyProfileQuery();
   const { mutate: logout } = useLogoutMutation();
-  const { data: messageUnread } = useUnreadCountQuery();
   const { data: chatUnread } = useChatUnreadQuery();
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const [shortcutPopoverOpen, setShortcutPopoverOpen] = useState(false);
@@ -221,12 +219,7 @@ const TopNav = () => {
           {filteredNavItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item);
-            const unreadBadge =
-              item.key === 'messages'
-                ? (messageUnread?.count ?? 0)
-                : item.key === 'chat'
-                  ? (chatUnread?.count ?? 0)
-                  : undefined;
+            const unreadBadge = item.key === 'chat' ? (chatUnread?.count ?? 0) : undefined;
 
             return (
               <button

@@ -2,7 +2,6 @@ import {
   CalendarDays,
   ClipboardCheck,
   House,
-  MessageCircle,
   MessagesSquare,
   Newspaper,
   Receipt,
@@ -65,13 +64,6 @@ export const NAV_ITEMS: NavItemConfig[] = [
     label: '채팅',
     path: ROUTES.CHAT,
     icon: MessagesSquare,
-    requiredRoles: [USER_ROLES.ADMIN, USER_ROLES.LEADER, USER_ROLES.CREW, USER_ROLES.CLEANER],
-  },
-  {
-    key: 'messages',
-    label: '메시지',
-    path: ROUTES.MESSAGES,
-    icon: MessageCircle,
     requiredRoles: [USER_ROLES.ADMIN, USER_ROLES.LEADER, USER_ROLES.CREW, USER_ROLES.CLEANER],
   },
   {

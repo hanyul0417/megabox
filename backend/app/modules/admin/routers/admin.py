@@ -13,6 +13,7 @@ from app.modules.admin.models import ChecklistCheck, ChecklistItem, InsuranceRat
 from app.modules.admin.schemas import (
     AdminBroadcastCreate,
     AdminBroadcastResponse,
+    BroadcastContact,
     ChecklistItemCreate,
     ChecklistItemOut,
     ChecklistItemUpdate,
@@ -679,10 +680,22 @@ def toggle_checklist_check(
 # ════════════════════════════════════════════════════════
 # 관리자 알림 발송
 # ════════════════════════════════════════════════════════
+@broadcast_router.get(
+    "/broadcast/contacts",
+    response_model=list[BroadcastContact],
+    summary="알림 수신자 선택용 직원 목록",
+)
+def get_broadcast_contacts(
+    db: Session = Depends(get_db),
+    admin=Depends(get_current_admin),
+):
+    return services.get_broadcast_contacts(db, admin)
+
+
 @broadcast_router.post(
     "/broadcast",
     response_model=AdminBroadcastResponse,
-    summary="관리자 알림 발송 (전체 공지 또는 개인 쪽지)",
+    summary="관리자 알림 발송 (전체 또는 개인)",
 )
 def send_broadcast(
     data: AdminBroadcastCreate,

@@ -251,9 +251,9 @@ export const deleteKioskNotice = (id: number) =>
 export const sendAdminBroadcast = (data: AdminBroadcastRequestDTO) =>
   apiClient.post<AdminBroadcastResponseDTO>({ url: '/api/admin/broadcast', data });
 
-// 수신자 선택용 직원 목록 (쪽지 수신 가능 대상과 동일)
+// 수신자 선택용 직원 목록
 export const getBroadcastContacts = () =>
-  apiClient.get<BroadcastContactDTO[]>({ url: '/api/message/users/contacts' });
+  apiClient.get<BroadcastContactDTO[]>({ url: '/api/admin/broadcast/contacts' });
 
 // 관리자: 직원 프로필 이미지 변경/삭제
 // interceptors.ts의 multipart/form-data 변환 로직 활용 (data 객체 → FormData 자동 변환)

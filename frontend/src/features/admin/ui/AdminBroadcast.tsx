@@ -201,7 +201,7 @@ const AdminBroadcast = () => {
         </Button>
 
         <p className="text-xs text-muted-foreground">
-          * 쪽지가 아닌 알림입니다. 클릭해도 이동하지 않으며, 알림 목록에서만 확인할 수 있습니다.
+          * 클릭해도 이동하지 않으며, 알림 목록에서만 확인할 수 있습니다.
         </p>
       </div>
     </>

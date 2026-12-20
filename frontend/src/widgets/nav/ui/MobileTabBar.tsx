@@ -5,7 +5,6 @@ import { NAV_ITEMS, type NavItemConfig } from '../model/nav.config';
 
 import { useUserQuery } from '@/entities/user/api/queries';
 import { useChatUnreadQuery } from '@/features/chat';
-import { useUnreadCountQuery } from '@/features/message';
 import { cn } from '@/shared/lib/utils';
 
 /** 하단 탭에 노출할 메뉴 (나머지는 '전체' 드로어에서 접근) */
@@ -21,7 +20,6 @@ const MobileTabBar = ({ onMenuClick, menuOpen = false }: MobileTabBarProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { data: user } = useUserQuery();
-  const { data: messageUnread } = useUnreadCountQuery();
   const { data: chatUnread } = useChatUnreadQuery();
   const chatUnreadCount = chatUnread?.count ?? 0;
 
@@ -34,7 +32,6 @@ const MobileTabBar = ({ onMenuClick, menuOpen = false }: MobileTabBarProps) => {
     item.exact ? location.pathname === item.path : location.pathname.startsWith(item.path);
 
   const anyTabActive = tabs.some(isActive);
-  const hasUnread = (messageUnread?.count ?? 0) > 0;
 
   const itemClass = (active: boolean) =>
     cn(
@@ -80,15 +77,12 @@ const MobileTabBar = ({ onMenuClick, menuOpen = false }: MobileTabBarProps) => {
         <button
           type="button"
           onClick={onMenuClick}
-          aria-label={hasUnread ? '전체 메뉴 (읽지 않은 메시지 있음)' : '전체 메뉴'}
+          aria-label="전체 메뉴"
           aria-expanded={menuOpen}
           className={itemClass(menuOpen || !anyTabActive)}
         >
           <span className="relative">
             <LayoutGrid className="size-[22px]" strokeWidth={1.9} />
-            {hasUnread && (
-              <span className="absolute -top-0.5 -right-1 size-2 rounded-full bg-red-500 ring-2 ring-white" />
-            )}
           </span>
           <span>전체</span>
         </button>
