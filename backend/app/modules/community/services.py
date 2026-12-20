@@ -64,6 +64,14 @@ _MENTION_RE = re.compile(r'@([\w가-힣]+)', re.UNICODE)
 # 본문 인라인 이미지 URL 파싱 정규식
 _INLINE_IMAGE_RE = re.compile(r'!\[[^\]]*\]\(/uploads/community/inline/([^)]+)\)')
 
+# 본문 서식 태그 ([b] [i] [u] [s] [color=#xxxxxx]) — 검색 시 제거하고 비교 (MySQL 8 REGEXP_REPLACE)
+_RICH_TAG_SQL_PATTERN = r"\[/?(b|i|u|s|color)(=#[0-9a-fA-F]{6})?\]"
+
+
+def _plain_content():
+    """서식 태그를 뺀 본문 — '[b]안[/b]녕' 도 '안녕' 으로 검색되도록"""
+    return func.regexp_replace(Post.content, _RICH_TAG_SQL_PATTERN, "")
+
 # 카테고리 -> 프론트 라우트 경로
 _CATEGORY_PATH = {
     CategoryEnum.notice: "notice",
@@ -269,13 +277,13 @@ def list_posts(
         if search_scope == "all":
             query = query.join(Post.author).filter(
                 (Post.title.ilike(search_pattern))
-                | (Post.content.ilike(search_pattern))
+                | (_plain_content().ilike(search_pattern))
                 | (User.name.ilike(search_pattern))
             )
         elif search_scope == "title":
             query = query.filter(Post.title.ilike(search_pattern))
         elif search_scope == "content":
-            query = query.filter(Post.content.ilike(search_pattern))
+            query = query.filter(_plain_content().ilike(search_pattern))
         elif search_scope == "author":
             query = query.join(Post.author).filter(User.name.ilike(search_pattern))
 
