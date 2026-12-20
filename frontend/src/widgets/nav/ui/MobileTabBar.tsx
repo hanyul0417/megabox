@@ -8,7 +8,7 @@ import { useChatUnreadQuery } from '@/features/chat';
 import { cn } from '@/shared/lib/utils';
 
 /** 하단 탭에 노출할 메뉴 (나머지는 '전체' 드로어에서 접근) */
-const TAB_KEYS = ['dashboard', 'schedule', 'pay', 'chat', 'community'] as const;
+const TAB_KEYS = ['dashboard', 'schedule', 'chat', 'community', 'showtime'] as const;
 
 interface MobileTabBarProps {
   onMenuClick: () => void;

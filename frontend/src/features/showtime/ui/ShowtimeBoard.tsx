@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   Clapperboard,
-  ExternalLink,
   LayoutList,
   MonitorPlay,
   RefreshCw,
@@ -9,13 +8,12 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 
 import { useShowtimesQuery } from '../api/queries';
-import { formatDateShort, showStatus, todayKey, toMinutes } from '../model/time';
+import { formatDateShort, todayKey } from '../model/time';
 
 import { MovieView } from './MovieView';
 import { ScreenView } from './ScreenView';
-import { Clock } from './ShowCards';
 
-import type { ShowItemDTO, ShowtimeDateDTO } from '../api/dto';
+import type { ShowtimeDateDTO } from '../api/dto';
 
 import { cn } from '@/shared/lib/utils';
 
@@ -62,60 +60,6 @@ function DateChip({
       </span>
       <span className="text-sm font-bold tabular-nums">{formatDateShort(date.date)}</span>
     </button>
-  );
-}
-
-/** 오늘 시간표 상단 요약 — 지금 상영 중인 관, 다음 시작·종료 */
-function NowSummary({ shows, nowMinutes }: { shows: ShowItemDTO[]; nowMinutes: number }) {
-  const playing = shows.filter((s) => showStatus(s, nowMinutes) === 'playing');
-  const nextStart = shows
-    .filter((s) => toMinutes(s.start) > nowMinutes)
-    .sort((a, b) => toMinutes(a.start) - toMinutes(b.start))[0];
-  const nextEnd = [...playing].sort((a, b) => toMinutes(a.end) - toMinutes(b.end))[0];
-  const screenLabel = (s: ShowItemDTO) => s.screen_name.split(/[[\s]/)[0];
-
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      <div className="rounded-xl border border-gray-200 bg-white px-3 py-2.5">
-        <p className="text-[11px] text-gray-500">지금 상영중</p>
-        <p className="mt-0.5 text-lg font-bold text-mega-secondary">
-          {playing.length}
-          <span className="ml-0.5 text-xs font-medium text-gray-500">개 관</span>
-        </p>
-      </div>
-      <div className="rounded-xl border border-gray-200 bg-white px-3 py-2.5">
-        <p className="text-[11px] text-gray-500">다음 시작</p>
-        {nextStart ? (
-          <>
-            <Clock
-              value={nextStart.start}
-              className="mt-0.5 block text-lg font-bold text-gray-900 tabular-nums"
-            />
-            <p className="truncate text-[11px] text-gray-500">
-              {screenLabel(nextStart)} · {nextStart.movie_name}
-            </p>
-          </>
-        ) : (
-          <p className="mt-1 text-sm text-gray-400">없음</p>
-        )}
-      </div>
-      <div className="rounded-xl border border-gray-200 bg-white px-3 py-2.5">
-        <p className="text-[11px] text-gray-500">다음 종료</p>
-        {nextEnd ? (
-          <>
-            <Clock
-              value={nextEnd.end}
-              className="mt-0.5 block text-lg font-bold text-gray-900 tabular-nums"
-            />
-            <p className="truncate text-[11px] text-gray-500">
-              {screenLabel(nextEnd)} · {nextEnd.movie_name}
-            </p>
-          </>
-        ) : (
-          <p className="mt-1 text-sm text-gray-400">없음</p>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -172,15 +116,6 @@ export function ShowtimeBoard() {
           <span className="truncate text-sm font-semibold text-gray-800">
             메가박스 {data.branch_name}
           </span>
-          <a
-            href={`https://www.megabox.co.kr/theater/time?brchNo=${data.branch_no}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-gray-400 hover:text-gray-600"
-          >
-            원본
-            <ExternalLink className="size-3" />
-          </a>
         </div>
         <button
           type="button"
@@ -212,8 +147,6 @@ export function ShowtimeBoard() {
           />
         ))}
       </div>
-
-      {isToday && shows.length > 0 && <NowSummary shows={shows} nowMinutes={now.minutes} />}
 
       {/* 보기 전환 */}
       <div className="flex items-center justify-between">

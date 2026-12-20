@@ -10,7 +10,7 @@ export default function ShowtimePage() {
         icon={<Clapperboard className="size-5 text-mega" />}
         iconBg="bg-mega-soft"
         title="상영시간표"
-        description="우리 지점 영화 상영 일정과 잔여 좌석"
+        description="상영시간표를 확인할 수 있습니다."
       />
       <ShowtimeBoard />
     </div>
