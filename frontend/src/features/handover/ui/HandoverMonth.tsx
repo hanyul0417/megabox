@@ -64,7 +64,7 @@ const HandoverMonth = ({ month, days, notesByDate, onSelect, getColor }: Handove
                 <span
                   key={note.id}
                   style={getColor(note.author_id)}
-                  className={cn('size-2 rounded-full', note.completed_at && 'opacity-40')}
+                  className="size-2 rounded-full"
                 />
               ))}
             </span>
@@ -74,10 +74,7 @@ const HandoverMonth = ({ month, days, notesByDate, onSelect, getColor }: Handove
                 <span
                   key={note.id}
                   style={getColor(note.author_id)}
-                  className={cn(
-                    'rounded-md px-1.5 py-1 text-[11px] leading-snug font-medium',
-                    note.completed_at && 'line-through opacity-50',
-                  )}
+                  className="rounded-md px-1.5 py-1 text-[11px] leading-snug font-medium"
                 >
                   {/* 안쪽에서 줄을 제한해야 여백에 다음 줄이 비치지 않는다 */}
                   <span className="break-anywhere line-clamp-2 whitespace-pre-line">

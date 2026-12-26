@@ -18,6 +18,7 @@ import AuthorLegend from './AuthorLegend';
 import HandoverForm from './HandoverForm';
 import HandoverMonth from './HandoverMonth';
 import HandoverWeek from './HandoverWeek';
+import MyColorButton from './MyColorButton';
 
 import { Button } from '@/shared/components/ui/button';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
@@ -107,8 +108,6 @@ const HandoverBoard = () => {
     );
   };
 
-  const legendProps = { admins, getColor, myId };
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -129,23 +128,25 @@ const HandoverBoard = () => {
             오늘
           </Button>
         </div>
-        <SegmentedTabs
-          aria-label="보기 방식"
-          className="w-full sm:w-56"
-          items={VIEWS}
-          value={view}
-          onChange={(next) => goTo(next, anchor)}
-        />
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <MyColorButton admins={admins} myId={myId} />
+          <SegmentedTabs
+            aria-label="보기 방식"
+            className="flex-1 sm:w-56 sm:flex-none"
+            items={VIEWS}
+            value={view}
+            onChange={(next) => goTo(next, anchor)}
+          />
+        </div>
       </div>
 
       {view === 'month' ? (
         <>
-          <AuthorLegend {...legendProps} />
+          <AuthorLegend admins={admins} getColor={getColor} />
           {renderContent()}
         </>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <AuthorLegend {...legendProps} className="lg:hidden" />
           {!isFormOpen && (
             <Button className="lg:hidden" onClick={() => setIsFormOpen(true)}>
               <Pencil className="size-4" />
@@ -175,10 +176,6 @@ const HandoverBoard = () => {
                 setIsFormOpen(false);
                 goToDay(date);
               }}
-            />
-            <AuthorLegend
-              {...legendProps}
-              className="hidden border-t border-gray-100 pt-4 lg:flex"
             />
           </aside>
           <div className="min-w-0">{renderContent()}</div>

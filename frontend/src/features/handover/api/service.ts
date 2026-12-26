@@ -25,9 +25,6 @@ export const updateHandover = (id: number, data: HandoverNoteRequestDTO) =>
 
 export const deleteHandover = (id: number) => apiClient.delete<void>({ url: `${BASE}/${id}` });
 
-export const setHandoverCompleted = ({ id, completed }: { id: number; completed: boolean }) =>
-  apiClient.put<void>({ url: `${BASE}/${id}/complete`, data: { completed } });
-
 export const setHandoverRead = ({ id, read }: { id: number; read: boolean }) =>
   apiClient.put<void>({ url: `${BASE}/${id}/read`, data: { read } });
 

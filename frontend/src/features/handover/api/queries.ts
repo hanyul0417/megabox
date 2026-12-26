@@ -8,7 +8,6 @@ import {
   deleteHandoverComment,
   getHandoverAdmins,
   getHandovers,
-  setHandoverCompleted,
   setHandoverRead,
   setMyHandoverColor,
   updateHandover,
@@ -76,8 +75,6 @@ export const useSaveHandoverMutation = (id?: number) =>
 
 export const useDeleteHandoverMutation = () =>
   useHandoverMutation(deleteHandover, '인수인계를 삭제했습니다.');
-
-export const useCompleteHandoverMutation = () => useHandoverMutation(setHandoverCompleted);
 
 export const useReadHandoverMutation = () => useHandoverMutation(setHandoverRead);
 

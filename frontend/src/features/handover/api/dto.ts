@@ -23,8 +23,6 @@ export interface HandoverNoteDTO {
   author_name: string;
   content: string;
   is_important: boolean;
-  completed_at: string | null;
-  completed_by_name: string | null;
   created_at: string;
   edited_at: string | null;
   read_user_ids: number[];

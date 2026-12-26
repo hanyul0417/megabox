@@ -47,11 +47,9 @@ export const formatDay = (date: Date) => format(date, 'M월 d일 EEEE', { locale
 export const getWeekdayColor = (date: Date) =>
   date.getDay() === 0 ? 'text-red-500' : date.getDay() === 6 ? 'text-blue-500' : 'text-gray-500';
 
-/** 아직 처리할 중요 글이 맨 위, 나머지는 최신순 */
-const compareNotes = (a: HandoverNoteDTO, b: HandoverNoteDTO) => {
-  const urgent = (note: HandoverNoteDTO) => Number(note.is_important && !note.completed_at);
-  return urgent(b) - urgent(a) || b.id - a.id;
-};
+/** 중요 글이 맨 위, 나머지는 최신순 */
+const compareNotes = (a: HandoverNoteDTO, b: HandoverNoteDTO) =>
+  Number(b.is_important) - Number(a.is_important) || b.id - a.id;
 
 export const groupByDate = (notes: HandoverNoteDTO[]): Map<string, HandoverNoteDTO[]> => {
   const groups = new Map<string, HandoverNoteDTO[]>();

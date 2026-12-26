@@ -35,9 +35,9 @@ it('잘못된 날짜는 null', () => {
   expect(parseKey(null)).toBeNull();
 });
 
-it('처리할 중요 글을 먼저, 나머지는 최신순으로 묶는다', () => {
-  const note = (id: number, is_important = false, completed_at: string | null = null) =>
-    ({ id, is_important, completed_at, handover_date: '2026-12-26' }) as HandoverNoteDTO;
-  const groups = groupByDate([note(1, true), note(2, true, '2026-12-26T10:00:00'), note(3)]);
+it('중요 글을 먼저, 나머지는 최신순으로 묶는다', () => {
+  const note = (id: number, is_important = false) =>
+    ({ id, is_important, handover_date: '2026-12-26' }) as HandoverNoteDTO;
+  const groups = groupByDate([note(1, true), note(2), note(3)]);
   expect(groups.get('2026-12-26')?.map((n) => n.id)).toEqual([1, 3, 2]);
 });

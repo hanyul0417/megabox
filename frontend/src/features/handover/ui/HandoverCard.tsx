@@ -1,11 +1,7 @@
-import { Check, CircleCheck, Eye, MessageSquare, Pencil, Trash2 } from 'lucide-react';
+import { Check, Eye, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import {
-  useCompleteHandoverMutation,
-  useDeleteHandoverMutation,
-  useReadHandoverMutation,
-} from '../api/queries';
+import { useDeleteHandoverMutation, useReadHandoverMutation } from '../api/queries';
 
 import AuthorAvatar from './AuthorAvatar';
 import CommentForm from './CommentForm';
@@ -34,11 +30,9 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
   const [isCommenting, setIsCommenting] = useState(false);
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
   const readMutation = useReadHandoverMutation();
-  const completeMutation = useCompleteHandoverMutation();
   const deleteMutation = useDeleteHandoverMutation();
 
   const isMine = note.author_id === myId;
-  const isCompleted = note.completed_at !== null;
   const isRead = myId !== undefined && note.read_user_ids.includes(myId);
   // 글쓴이는 확인 대상에서 뺀다
   const readers = admins.filter((admin) => admin.id !== note.author_id);
@@ -103,12 +97,7 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
         </div>
       </header>
 
-      <p
-        className={cn(
-          'break-anywhere mt-3 text-[15px] leading-relaxed whitespace-pre-wrap',
-          isCompleted ? 'text-gray-400' : 'text-gray-800',
-        )}
-      >
+      <p className="break-anywhere mt-3 text-[15px] leading-relaxed whitespace-pre-wrap text-gray-800">
         {note.content}
       </p>
 
@@ -118,12 +107,6 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
           확인 {readNames.length}/{readers.length}
           {readNames.length > 0 && ` · ${readNames.join(', ')}`}
         </span>
-        {isCompleted && (
-          <span className="flex items-center gap-1 font-medium text-success">
-            <CircleCheck className="size-3.5 shrink-0" />
-            {note.completed_by_name}님이 완료 처리
-          </span>
-        )}
       </p>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -139,15 +122,6 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
             {isRead ? '확인함' : '확인'}
           </Button>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => completeMutation.mutate({ id: note.id, completed: !isCompleted })}
-          disabled={completeMutation.isPending}
-        >
-          <CircleCheck className="size-4" />
-          {isCompleted ? '완료 취소' : '처리 완료'}
-        </Button>
         <Button variant="ghost" size="sm" onClick={() => setIsCommenting(true)}>
           <MessageSquare className="size-4" />
           댓글{note.comments.length > 0 && ` ${note.comments.length}`}
