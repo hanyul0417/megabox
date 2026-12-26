@@ -6,7 +6,6 @@ import {
   MessagesSquare,
   Newspaper,
   Receipt,
-  Settings2,
 } from 'lucide-react';
 
 import type { LucideIcon } from 'lucide-react';
@@ -73,12 +72,5 @@ export const NAV_ITEMS: NavItemConfig[] = [
     path: ROUTES.CHAT,
     icon: MessagesSquare,
     requiredRoles: [USER_ROLES.ADMIN, USER_ROLES.LEADER, USER_ROLES.CREW, USER_ROLES.CLEANER],
-  },
-  {
-    key: 'admin',
-    label: '관리',
-    path: ROUTES.ADMIN,
-    icon: Settings2,
-    requiredRoles: [USER_ROLES.ADMIN],
   },
 ];

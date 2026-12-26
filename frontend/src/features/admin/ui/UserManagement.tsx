@@ -286,15 +286,8 @@ const UserManagement = () => {
 
   return (
     <>
-      {/* 헤더 */}
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex gap-2">
-          <Users className="size-5 text-mega-secondary mt-0.5" />
-          <div>
-            <h2 className="text-base font-semibold">직원 관리</h2>
-            <p className="text-sm text-muted-foreground">직원 계정을 생성하고 정보를 관리합니다.</p>
-          </div>
-        </div>
+      {/* 액션 */}
+      <div className="mb-5 flex flex-wrap justify-end gap-2 empty:hidden">
         {activeTab === 'active' && (
           <div className="flex flex-wrap items-center gap-2">
             {currentDefaultWage && (

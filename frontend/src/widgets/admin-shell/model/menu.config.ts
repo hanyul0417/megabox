@@ -1,0 +1,220 @@
+import {
+  BellRing,
+  CalendarClock,
+  CalendarDays,
+  CalendarOff,
+  CircleDollarSign,
+  ClipboardCheck,
+  Clock,
+  LayoutDashboard,
+  Layers,
+  ListChecks,
+  Megaphone,
+  Shirt,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserCheck,
+  Users,
+  Wallet,
+} from 'lucide-react';
+
+import type { LucideIcon } from 'lucide-react';
+
+import { ADMIN_ROUTES } from '@/shared/constants/routes';
+
+/** 사이드바에 처리 대기 건수를 표시하는 메뉴 */
+export type AdminBadgeKey = 'signups' | 'requests';
+
+interface AdminMenuItemShape {
+  key: string;
+  label: string;
+  path: string;
+  /** 페이지 제목 아래에 표시되는 설명 */
+  description: string;
+  icon: LucideIcon;
+  badge?: AdminBadgeKey;
+  /** 'plain' 이면 흰 배경 패널 없이 화면을 그대로 렌더링한다 */
+  surface?: 'panel' | 'plain';
+}
+
+interface AdminMenuGroupShape {
+  key: string;
+  /** 없으면 그룹 제목을 표시하지 않는다 */
+  label?: string;
+  items: readonly AdminMenuItemShape[];
+}
+
+/**
+ * 관리자 화면 메뉴 — 사이드바, 라우트, 페이지 제목이 모두 이 설정에서 만들어진다.
+ *
+ * 새 화면을 추가하려면
+ *  1. shared/constants/routes.ts 의 ADMIN_ROUTES 에 경로 추가
+ *  2. 여기에 메뉴 항목 추가
+ *  3. app/routes/adminRoutes.tsx 의 ADMIN_SCREENS 에 화면 연결 (빠뜨리면 타입 에러)
+ */
+export const ADMIN_MENU = [
+  {
+    key: 'overview',
+    items: [
+      {
+        key: 'dashboard',
+        label: '대시보드',
+        path: ADMIN_ROUTES.DASHBOARD,
+        description: '이번 달 급여 현황과 승인 대기 항목을 확인합니다.',
+        icon: LayoutDashboard,
+        surface: 'plain',
+      },
+    ],
+  },
+  {
+    key: 'approvals',
+    label: '승인',
+    items: [
+      {
+        key: 'signups',
+        label: '가입 승인',
+        path: ADMIN_ROUTES.SIGNUPS,
+        description: '승인 전까지 신청자는 서비스를 이용할 수 없습니다.',
+        icon: UserCheck,
+        badge: 'signups',
+      },
+      {
+        key: 'requests',
+        label: '휴무·교대 승인',
+        path: ADMIN_ROUTES.REQUESTS,
+        description: '휴무, 근무교대, 고정휴무 신청을 처리합니다.',
+        icon: ClipboardCheck,
+        badge: 'requests',
+      },
+    ],
+  },
+  {
+    key: 'staff',
+    label: '직원',
+    items: [
+      {
+        key: 'users',
+        label: '직원 관리',
+        path: ADMIN_ROUTES.USERS,
+        description: '직원 계정을 생성하고 정보를 관리합니다.',
+        icon: Users,
+      },
+      {
+        key: 'attendance',
+        label: '근태 관리',
+        path: ADMIN_ROUTES.ATTENDANCE,
+        description: '월별 출퇴근 기록을 확인하고 수정합니다.',
+        icon: Clock,
+        surface: 'plain',
+      },
+      {
+        key: 'payroll',
+        label: '급여 관리',
+        path: ADMIN_ROUTES.PAYROLL,
+        description: '직원별 급여 이력을 조회합니다.',
+        icon: Wallet,
+      },
+      {
+        key: 'uniforms',
+        label: '유니폼 관리',
+        path: ADMIN_ROUTES.UNIFORMS,
+        description: '유니폼 지급 현황과 재고를 관리합니다.',
+        icon: Shirt,
+      },
+      {
+        key: 'fixed-dayoffs',
+        label: '고정 휴무',
+        path: ADMIN_ROUTES.FIXED_DAYOFFS,
+        description: '직원별 고정 휴무 요일을 관리합니다.',
+        icon: CalendarOff,
+      },
+    ],
+  },
+  {
+    key: 'pay-standards',
+    label: '급여 기준',
+    items: [
+      {
+        key: 'holidays',
+        label: '공휴일',
+        path: ADMIN_ROUTES.HOLIDAYS,
+        description: '공휴일을 등록하면 급여 계산 시 자동으로 반영됩니다.',
+        icon: CalendarDays,
+      },
+      {
+        key: 'insurance',
+        label: '4대보험 요율',
+        path: ADMIN_ROUTES.INSURANCE,
+        description:
+          '건강보험, 장기요양보험, 고용보험, 국민연금 요율을 설정합니다. 급여 계산에 자동으로 반영됩니다.',
+        icon: ShieldCheck,
+      },
+      {
+        key: 'minimum-wage',
+        label: '최저시급',
+        path: ADMIN_ROUTES.MINIMUM_WAGE,
+        description: '최저임금위원회 기준으로 연도별 최저시급을 불러와 등록합니다.',
+        icon: CircleDollarSign,
+      },
+      {
+        key: 'pay-dates',
+        label: '급여 지급일',
+        path: ADMIN_ROUTES.PAY_DATES,
+        description:
+          '월별 급여 지급일을 자동 계산하거나 직접 설정합니다. 주말·공휴일은 직전 평일로 자동 조정됩니다.',
+        icon: CalendarClock,
+      },
+    ],
+  },
+  {
+    key: 'operations',
+    label: '운영',
+    items: [
+      {
+        key: 'shift-presets',
+        label: '시프트 프리셋',
+        path: ADMIN_ROUTES.SHIFT_PRESETS,
+        description: '스케줄 생성 시 표시되는 빠른 선택 버튼을 관리합니다.',
+        icon: Layers,
+      },
+      {
+        key: 'work-rules',
+        label: '기본 설정',
+        path: ADMIN_ROUTES.WORK_RULES,
+        description: '휴무 한도, 소정근로시간, 연차수당 지급 방식을 설정합니다.',
+        icon: SlidersHorizontal,
+      },
+      {
+        key: 'kiosk-notices',
+        label: '키오스크 공지',
+        path: ADMIN_ROUTES.KIOSK_NOTICES,
+        description: '근태 화면에 표시할 공지사항을 관리합니다. 게시 기간 안에서만 표시됩니다.',
+        icon: Megaphone,
+      },
+      {
+        key: 'kiosk-checklist',
+        label: '체크리스트',
+        path: ADMIN_ROUTES.KIOSK_CHECKLIST,
+        description: '키오스크 화면에 표시할 요일별 체크 항목을 관리합니다.',
+        icon: ListChecks,
+      },
+      {
+        key: 'broadcast',
+        label: '알림 발송',
+        path: ADMIN_ROUTES.BROADCAST,
+        description: '전체 직원 또는 특정 직원에게 알림을 보냅니다.',
+        icon: BellRing,
+      },
+    ],
+  },
+] as const satisfies readonly AdminMenuGroupShape[];
+
+export type AdminMenuKey = (typeof ADMIN_MENU)[number]['items'][number]['key'];
+
+export interface AdminMenuItem extends AdminMenuItemShape {
+  key: AdminMenuKey;
+}
+
+export const ADMIN_MENU_ITEMS: readonly AdminMenuItem[] = ADMIN_MENU.flatMap(
+  (group): readonly AdminMenuItem[] => group.items,
+);

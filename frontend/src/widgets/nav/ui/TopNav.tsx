@@ -1,14 +1,13 @@
-import { AlertTriangle, Check, ChevronDown, LogOut, Plus, User, X, Zap } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { AlertTriangle, ArrowLeftRight, ChevronDown, LogOut, User, X } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { NAV_ITEMS, type NavItemConfig } from '../model/nav.config';
-import { MAX_SHORTCUTS, SHORTCUT_GROUPS } from '../model/shortcut.config';
-import { EMPTY_SHORTCUTS, useShortcutStore } from '../model/shortcutStore';
 
 import { useUserQuery } from '@/entities/user/api/queries';
-import { useLogoutMutation } from '@/features/login/api/queries';
+import { hasAdminAccess } from '@/entities/user/model/role';
 import { useChatUnreadQuery } from '@/features/chat';
+import { useLogoutMutation } from '@/features/login/api/queries';
 import { useMyProfileQuery } from '@/features/mypage';
 import { NotificationBell } from '@/features/notification';
 import logo from '@/shared/assets/logo/Logo_white.png';
@@ -28,133 +27,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { ROUTES } from '@/shared/constants/routes';
 import { getAvatarSrc } from '@/shared/lib/avatar';
 import { cn } from '@/shared/lib/utils';
-
-// ── 바로가기 Popover 내용 ──────────────────────────────────────────────────────
-
-interface ShortcutPopoverProps {
-  userId: string;
-  onClose: () => void;
-}
-
-function ShortcutPopover({ userId, onClose }: ShortcutPopoverProps) {
-  const shortcuts = useShortcutStore((s) => s.shortcutsByUser[userId] ?? EMPTY_SHORTCUTS);
-  const { toggleShortcut } = useShortcutStore();
-  const isFull = shortcuts.length >= MAX_SHORTCUTS;
-
-  return (
-    <div className="w-64 p-2">
-      <div className="flex items-center justify-between px-2 py-1.5 mb-1">
-        <p className="text-xs font-semibold text-gray-700">바로가기 등록</p>
-        <span className="text-[10px] text-gray-400">
-          {shortcuts.length}/{MAX_SHORTCUTS}
-        </span>
-      </div>
-
-      {SHORTCUT_GROUPS.map((group) => (
-        <div key={group.label} className="mb-2">
-          <p className="px-2 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-            {group.label}
-          </p>
-          {group.items.map((dest) => {
-            const added = shortcuts.some((s) => s.id === dest.id);
-            const disabled = isFull && !added;
-            return (
-              <button
-                key={dest.id}
-                onClick={() => {
-                  toggleShortcut(userId, { id: dest.id, label: dest.label, path: dest.path });
-                  if (!added) onClose();
-                }}
-                disabled={disabled}
-                className={cn(
-                  'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm transition-colors',
-                  added
-                    ? 'text-mega bg-mega-light hover:bg-ice-soft'
-                    : disabled
-                      ? 'text-gray-300 cursor-not-allowed'
-                      : 'text-gray-700 hover:bg-gray-100',
-                )}
-              >
-                <span>{dest.label}</span>
-                {added && <Check className="size-3.5 text-mega" />}
-              </button>
-            );
-          })}
-        </div>
-      ))}
-
-      {isFull && (
-        <p className="px-2 pt-1 text-[10px] text-amber-500">
-          최대 {MAX_SHORTCUTS}개까지 등록할 수 있습니다.
-        </p>
-      )}
-    </div>
-  );
-}
-
-// ── 바로가기 버튼 ─────────────────────────────────────────────────────────────
-
-interface ShortcutButtonProps {
-  id: string;
-  label: string;
-  path: string;
-  userId: string;
-}
-
-function ShortcutButton({ id, label, path, userId }: ShortcutButtonProps) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { removeShortcut } = useShortcutStore();
-
-  const isActive = (() => {
-    const url = new URL(path, window.location.origin);
-    return (
-      location.pathname === url.pathname &&
-      location.search === url.search
-    );
-  })();
-
-  return (
-    <div className="relative group/sc">
-      <button
-        onClick={() => void navigate(path)}
-        className={cn(
-          'relative flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150',
-          isActive
-            ? 'text-white bg-white/10'
-            : 'text-white/70 hover:text-white hover:bg-white/8',
-        )}
-      >
-        <Zap className="size-3 shrink-0 opacity-70" />
-        <span>{label}</span>
-        {isActive && (
-          <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-ice rounded-full" />
-        )}
-      </button>
-
-      {/* 호버 시 삭제 버튼 */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          removeShortcut(userId, id);
-        }}
-        className={cn(
-          'absolute -top-1 -right-1 size-4 rounded-full bg-red-500 text-white',
-          'items-center justify-center z-10',
-          'hidden group-hover/sc:flex',
-          'transition-all duration-100',
-        )}
-        title="바로가기 삭제"
-      >
-        <X className="size-2.5" />
-      </button>
-    </div>
-  );
-}
 
 // ── 메인 ─────────────────────────────────────────────────────────────────────
 
@@ -166,16 +41,8 @@ const TopNav = () => {
   const { mutate: logout } = useLogoutMutation();
   const { data: chatUnread } = useChatUnreadQuery();
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
-  const [shortcutPopoverOpen, setShortcutPopoverOpen] = useState(false);
 
-  const userId = user?.id?.toString() ?? '';
-  const isAdmin = user?.position === '관리자';
-  const shortcuts = useShortcutStore((s) => s.shortcutsByUser[userId] ?? EMPTY_SHORTCUTS);
-  const { loadShortcuts } = useShortcutStore();
-
-  useEffect(() => {
-    if (userId) loadShortcuts(userId);
-  }, [userId]);
+  const isAdmin = !!user && hasAdminAccess(user.position);
 
   const avatarImageUrl = getAvatarSrc(profile?.profile_image, profile?.gender);
 
@@ -186,14 +53,12 @@ const TopNav = () => {
     return location.pathname.startsWith(item.path);
   };
 
-  const allVisibleItems = NAV_ITEMS.filter((item) => {
+  const visibleItems = NAV_ITEMS.filter((item) => {
     if (!item.requiredRoles) return true;
     if (!user) return false;
     return item.requiredRoles.includes(user.position);
   });
 
-  const filteredNavItems = allVisibleItems.filter((item) => item.key !== 'admin');
-  const adminNavItem = allVisibleItems.find((item) => item.key === 'admin');
 
   const handleLogout = () => {
     logout();
@@ -216,7 +81,7 @@ const TopNav = () => {
 
         {/* 메인 Nav */}
         <nav className="flex items-center gap-0.5">
-          {filteredNavItems.map((item) => {
+          {visibleItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item);
             const unreadBadge = item.key === 'chat' ? (chatUnread?.count ?? 0) : undefined;
@@ -252,68 +117,15 @@ const TopNav = () => {
         {/* Spacer */}
         <div className="flex-1" />
 
-        {/* 관리 메뉴 + 바로가기 */}
-        {adminNavItem && (
-          <div className="flex items-center border-l border-white/10 pl-4 mr-1 gap-0.5">
-            {/* 관리 버튼 */}
-            <button
-              onClick={() => void navigate(adminNavItem.path)}
-              className={cn(
-                'relative flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-150',
-                isActive(adminNavItem)
-                  ? 'text-white bg-white/10'
-                  : 'text-white/70 hover:text-white hover:bg-white/8',
-              )}
-            >
-              <adminNavItem.icon
-                className={cn('size-4 shrink-0', isActive(adminNavItem) ? 'opacity-100' : 'opacity-70')}
-              />
-              <span>{adminNavItem.label}</span>
-              {isActive(adminNavItem) && (
-                <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-ice rounded-full" />
-              )}
-            </button>
-
-            {/* 바로가기 버튼들 */}
-            {isAdmin && shortcuts.map((sc) => (
-              <ShortcutButton
-                key={sc.id}
-                id={sc.id}
-                label={sc.label}
-                path={sc.path}
-                userId={userId}
-              />
-            ))}
-
-            {/* 바로가기 추가 버튼 */}
-            {isAdmin && (
-              <Popover open={shortcutPopoverOpen} onOpenChange={setShortcutPopoverOpen}>
-                <PopoverTrigger asChild>
-                  <button
-                    className={cn(
-                      'flex items-center justify-center size-7 rounded-lg transition-all duration-150',
-                      shortcutPopoverOpen
-                        ? 'bg-white/15 text-white'
-                        : 'text-white/35 hover:text-white/80 hover:bg-white/8',
-                    )}
-                    title="바로가기 추가"
-                  >
-                    <Plus className="size-3.5" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="end"
-                  sideOffset={10}
-                  className="p-0 rounded-xl shadow-2xl border border-gray-100 overflow-hidden max-h-[480px] overflow-y-auto"
-                >
-                  <ShortcutPopover
-                    userId={userId}
-                    onClose={() => setShortcutPopoverOpen(false)}
-                  />
-                </PopoverContent>
-              </Popover>
-            )}
-          </div>
+        {/* 관리자 화면 전환 */}
+        {isAdmin && (
+          <Link
+            to={ROUTES.ADMIN}
+            className="mr-1 flex items-center gap-1.5 rounded-lg border border-white/20 px-3 py-1.5 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          >
+            <ArrowLeftRight className="size-4" />
+            관리자 화면
+          </Link>
         )}
 
         {/* 우측 영역 */}

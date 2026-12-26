@@ -1,4 +1,4 @@
-import { CalendarDays, Download, Plus } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -115,17 +115,8 @@ const HolidayManagement = () => {
 
   return (
     <>
-      {/* 헤더 */}
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex gap-2">
-          <CalendarDays className="size-5 text-mega-secondary mt-0.5" />
-          <div>
-            <h2 className="text-base font-semibold">공휴일 관리</h2>
-            <p className="text-sm text-muted-foreground">
-              공휴일을 등록하면 급여 계산 시 자동으로 반영됩니다.
-            </p>
-          </div>
-        </div>
+      {/* 액션 */}
+      <div className="mb-5 flex flex-wrap justify-end gap-2 empty:hidden">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={handleSync} disabled={syncMutation.isPending}>
             {syncMutation.isPending ? (

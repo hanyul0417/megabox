@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   DollarSign,
-  LayoutDashboard,
   Users,
   X,
   XCircle,
@@ -39,7 +38,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
-import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/shared/components/ui/sheet';
 import { Textarea } from '@/shared/components/ui/textarea';
@@ -1269,13 +1267,6 @@ const AdminDashboardPage = () => {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
-      <PageHeader
-        icon={<LayoutDashboard className="size-5 text-mega" />}
-        iconBg="bg-mega-soft"
-        title="관리자 대시보드"
-        description="급여 현황과 승인 대기 항목을 한눈에 확인하세요"
-      />
-
       {/* 메인 탭 */}
       <SegmentedTabs
         aria-label="대시보드 보기"

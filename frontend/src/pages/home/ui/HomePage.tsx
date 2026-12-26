@@ -12,6 +12,7 @@ import { payQueries } from '@/entities/pay/api/queries';
 import { normalizePayOverview } from '@/entities/pay/model/payOverview';
 import { postQueries } from '@/entities/post/api/queries';
 import { useUserQuery } from '@/entities/user/api/queries';
+import { hasAdminAccess } from '@/entities/user/model/role';
 import { ScheduleList, UserCalendar } from '@/features/home';
 import { getISOWeek, useWeekScheduleQuery } from '@/features/schedule';
 import { getWeekSchedule } from '@/features/schedule/api/service';
@@ -121,6 +122,8 @@ function PostItem({ post }: { post: PostDTO }) {
 
 const HomePage = () => {
   const { data: user } = useUserQuery();
+  // 관리자는 본인 급여가 없으므로 급여·근무 카드를 숨긴다
+  const showMyPay = !!user && !hasAdminAccess(user.position);
 
   // 탭을 오래 열어둬도 지난주로 고정되지 않도록 렌더 시점 기준으로 계산
   const today = new Date();
@@ -228,31 +231,33 @@ const HomePage = () => {
       </div>
 
       {/* ── 통계 카드 그리드 ───────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        <StatCard
-          icon={<TrendingUp className="size-4 text-mega-secondary" />}
-          label="이번달 실수령액"
-          value={`${payData.net_pay.toLocaleString()}원`}
-          sub={`지급예정 · ${nextPayDate}`}
-          accent="bg-mega-secondary/10"
-        />
-        <StatCard
-          icon={<Calendar className="size-4 text-blue-500" />}
-          label="이번달 근무일"
-          value={`${payData.total_work_days}일`}
-          sub={`총 ${payData.total_work_hours}시간`}
-          accent="bg-blue-50"
-        />
-        <div className="min-[360px]:col-span-2 lg:col-span-1">
+      {showMyPay && (
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           <StatCard
-            icon={<Clock className="size-4 text-orange-500" />}
-            label="이번주 스케줄"
-            value={`${mySchedules.length}건`}
-            sub={mySchedules.length > 0 ? `${mySchedules[0].work_date} ~` : '등록된 일정 없음'}
-            accent="bg-orange-50"
+            icon={<TrendingUp className="size-4 text-mega-secondary" />}
+            label="이번달 실수령액"
+            value={`${payData.net_pay.toLocaleString()}원`}
+            sub={`지급예정 · ${nextPayDate}`}
+            accent="bg-mega-secondary/10"
           />
+          <StatCard
+            icon={<Calendar className="size-4 text-blue-500" />}
+            label="이번달 근무일"
+            value={`${payData.total_work_days}일`}
+            sub={`총 ${payData.total_work_hours}시간`}
+            accent="bg-blue-50"
+          />
+          <div className="min-[360px]:col-span-2 lg:col-span-1">
+            <StatCard
+              icon={<Clock className="size-4 text-orange-500" />}
+              label="이번주 스케줄"
+              value={`${mySchedules.length}건`}
+              sub={mySchedules.length > 0 ? `${mySchedules[0].work_date} ~` : '등록된 일정 없음'}
+              accent="bg-orange-50"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── 메인 콘텐츠 그리드 ────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-5">
@@ -269,43 +274,45 @@ const HomePage = () => {
         {/* 급여 + 커뮤니티 */}
         <div className="flex min-w-0 flex-col gap-5 sm:gap-6 lg:col-span-3">
           {/* 급여 카드 */}
-          <div className="relative overflow-hidden rounded-2xl bg-mega p-5 text-white sm:p-6">
-            <div className="pointer-events-none absolute -right-20 -bottom-24 size-64 rounded-full bg-mega-secondary/50 blur-3xl" />
-            <div className="relative">
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-white/75">
-                  {year}년 {month}월 급여
-                </span>
-                <Link
-                  to={ROUTES.PAY}
-                  className="-mr-2 flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-white/65 transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  상세보기 <ArrowRight className="size-3" />
-                </Link>
-              </div>
-              <p className="mb-1 whitespace-nowrap text-[28px] font-bold leading-tight tracking-tight tabular-nums sm:text-3xl">
-                {payData.net_pay.toLocaleString()}
-                <span className="ml-1 text-lg font-medium text-white/70">원</span>
-              </p>
-              <p className="mb-5 text-xs text-white/55">지급예정일: {nextPayDate}</p>
-
-              <div className="mb-4 h-px bg-white/12" />
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div className="min-w-0">
-                  <p className="mb-1 text-xs text-white/55">총 급여</p>
-                  <p className="whitespace-nowrap font-semibold tabular-nums">
-                    {payData.gross_pay.toLocaleString()}원
-                  </p>
+          {showMyPay && (
+            <div className="relative overflow-hidden rounded-2xl bg-mega p-5 text-white sm:p-6">
+              <div className="pointer-events-none absolute -right-20 -bottom-24 size-64 rounded-full bg-mega-secondary/50 blur-3xl" />
+              <div className="relative">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-white/75">
+                    {year}년 {month}월 급여
+                  </span>
+                  <Link
+                    to={ROUTES.PAY}
+                    className="-mr-2 flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-white/65 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    상세보기 <ArrowRight className="size-3" />
+                  </Link>
                 </div>
-                <div className="min-w-0">
-                  <p className="mb-1 text-xs text-white/55">공제 합계</p>
-                  <p className="whitespace-nowrap font-semibold tabular-nums text-red-300">
-                    {payData.total_deduction.toLocaleString()}원
-                  </p>
+                <p className="mb-1 whitespace-nowrap text-[28px] font-bold leading-tight tracking-tight tabular-nums sm:text-3xl">
+                  {payData.net_pay.toLocaleString()}
+                  <span className="ml-1 text-lg font-medium text-white/70">원</span>
+                </p>
+                <p className="mb-5 text-xs text-white/55">지급예정일: {nextPayDate}</p>
+
+                <div className="mb-4 h-px bg-white/12" />
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div className="min-w-0">
+                    <p className="mb-1 text-xs text-white/55">총 급여</p>
+                    <p className="whitespace-nowrap font-semibold tabular-nums">
+                      {payData.gross_pay.toLocaleString()}원
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="mb-1 text-xs text-white/55">공제 합계</p>
+                    <p className="whitespace-nowrap font-semibold tabular-nums text-red-300">
+                      {payData.total_deduction.toLocaleString()}원
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* 커뮤니티 카드 */}
           <div className="flex-1 rounded-2xl border border-gray-200/70 bg-white p-4 shadow-sm sm:p-5">

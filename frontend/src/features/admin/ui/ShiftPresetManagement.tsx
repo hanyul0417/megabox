@@ -266,13 +266,7 @@ const ShiftPresetManagement = () => {
     <div className="space-y-5">
       {/* 헤더 */}
       <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-base font-semibold text-gray-800">시프트 빠른 선택 프리셋</h3>
-          <p className="text-sm text-gray-500 mt-0.5">
-            스케줄 생성 시 표시되는 빠른 선택 버튼을 관리합니다.
-            <span className="ml-1 text-amber-600 font-medium">최대 {MAX_PRESETS}개</span>
-          </p>
-        </div>
+        <p className="text-sm text-gray-500">최대 {MAX_PRESETS}개까지 등록할 수 있습니다.</p>
         <Button
           onClick={openAdd}
           disabled={presets.length >= MAX_PRESETS}

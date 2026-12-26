@@ -153,17 +153,8 @@ const KioskChecklistManagement = () => {
 
   return (
     <>
-      {/* 헤더 */}
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex gap-2">
-          <CheckSquare className="size-5 text-mega-secondary mt-0.5" />
-          <div>
-            <h2 className="text-base font-semibold">요일별 체크리스트</h2>
-            <p className="text-sm text-muted-foreground">
-              키오스크 화면에 표시할 요일별 체크 항목을 관리합니다. 요일당 최대 {MAX_PER_DAY}개.
-            </p>
-          </div>
-        </div>
+      {/* 액션 */}
+      <div className="mb-5 flex flex-wrap justify-end gap-2 empty:hidden">
         <Button
           onClick={() => setIsCreateOpen(true)}
           disabled={!canAdd}

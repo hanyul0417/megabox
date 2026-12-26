@@ -23,9 +23,11 @@ export const useLoginMutation = () => {
       void queryClient.invalidateQueries({ queryKey: ['me'] });
       toast.success('로그인 성공!');
 
-      // 시스템 계정은 work-status로 분기
+      // 시스템 계정은 work-status, 관리자는 관리자 화면으로 분기
       if (data.user.is_system) {
         void navigate(ROUTES.WORK_STATUS);
+      } else if (data.user.is_admin) {
+        void navigate(ROUTES.ADMIN);
       } else {
         void navigate(ROUTES.ROOT);
       }

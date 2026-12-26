@@ -1,4 +1,4 @@
-import { CalendarClock, Pencil, RotateCcw, Trash2, Wand2 } from 'lucide-react';
+import { Pencil, RotateCcw, Trash2, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -123,20 +123,6 @@ const PayDateManagement = () => {
 
   return (
     <div>
-      {/* 헤더 */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex gap-2">
-          <CalendarClock className="size-5 text-mega-secondary mt-0.5" />
-          <div>
-            <h2 className="text-base font-semibold">급여 지급일 관리</h2>
-            <p className="text-sm text-muted-foreground">
-              월별 급여 지급일을 자동 계산하거나 수동으로 설정합니다. 주말·공휴일은 직전 평일로
-              자동 조정됩니다.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* 설정 바 */}
       <div className="flex flex-wrap items-center gap-3 mb-6 p-4 rounded-xl border border-gray-200 bg-gray-50">
         <div className="flex items-center gap-2">

@@ -2,7 +2,7 @@ import { Navigate } from 'react-router';
 
 import { ROUTES } from '../../shared/constants/routes';
 
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 
 import { useUserQuery } from '@/entities/user/api/queries';
 import { Loading } from '@/pages/404';
@@ -12,16 +12,24 @@ interface AuthRouteProps extends PropsWithChildren {
   isPublic?: boolean;
   requireAdmin?: boolean;
   allowSystem?: boolean;
+  /** 유저 정보를 불러오는 동안 보여줄 화면 */
+  fallback?: ReactNode;
 }
 
-export const AuthRoute = ({ isPublic, requireAdmin, allowSystem, children }: AuthRouteProps) => {
+export const AuthRoute = ({
+  isPublic,
+  requireAdmin,
+  allowSystem,
+  fallback = <Loading />,
+  children,
+}: AuthRouteProps) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const accessToken = useAuthStore((s) => s.accessToken);
   const { data: user, isLoading } = useUserQuery();
 
   // 토큰은 있으나 user 아직 로딩 중
   if (accessToken && isLoading) {
-    return <Loading />;
+    return <>{fallback}</>;
   }
 
   // 비인증 → 로그인 페이지
@@ -34,7 +42,7 @@ export const AuthRoute = ({ isPublic, requireAdmin, allowSystem, children }: Aut
     if (user.is_system) {
       return <Navigate to={ROUTES.WORK_STATUS} replace />;
     }
-    return <Navigate to={ROUTES.ROOT} replace />;
+    return <Navigate to={user.is_admin ? ROUTES.ADMIN : ROUTES.ROOT} replace />;
   }
 
   // 인증된 상태에서 권한 검사

@@ -209,17 +209,8 @@ const KioskNoticeManagement = () => {
 
   return (
     <>
-      {/* 헤더 */}
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex gap-2">
-          <Megaphone className="size-5 text-mega-secondary mt-0.5" />
-          <div>
-            <h2 className="text-base font-semibold">키오스크 공지사항</h2>
-            <p className="text-sm text-muted-foreground">
-              근태 화면에 표시될 공지사항을 관리합니다. 최대 {MAX_NOTICES}개, 게시 기간 내 자동 표시됩니다.
-            </p>
-          </div>
-        </div>
+      {/* 액션 */}
+      <div className="mb-5 flex flex-wrap justify-end gap-2 empty:hidden">
         <Button
           onClick={() => setIsCreateOpen(true)}
           disabled={!canAdd}

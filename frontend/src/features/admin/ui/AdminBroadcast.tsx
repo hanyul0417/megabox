@@ -1,4 +1,4 @@
-import { Megaphone, Send, User, Users } from 'lucide-react';
+import { Send, User, Users } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -104,17 +104,6 @@ const AdminBroadcast = () => {
 
   return (
     <>
-      {/* 헤더 */}
-      <div className="flex gap-2 mb-5">
-        <Megaphone className="size-5 text-mega-secondary mt-0.5" />
-        <div>
-          <h2 className="text-base font-semibold">알림 발송</h2>
-          <p className="text-sm text-muted-foreground">
-            전체 직원 또는 특정 직원에게 알림을 보냅니다.
-          </p>
-        </div>
-      </div>
-
       <div className="space-y-5 max-w-xl">
         {/* 대상 선택 */}
         <div className="space-y-1.5">

@@ -5,11 +5,10 @@ import { Layout } from '../layouts/Layout';
 import PublicLayout from '../layouts/PublicLayout';
 import SystemLayOut from '../layouts/SystemLayOut';
 
+import { adminRoute } from './adminRoutes';
 import { AuthRoute } from './AuthRoute';
-import HomeRoute from './HomeRoute';
 
 import { NotFoundPage } from '@/pages/404';
-import { AdminPage } from '@/pages/admin';
 import { ApplyPage, ApplyDayoffTab, ApplyFixedDayoffTab, ApplyShiftTab } from '@/pages/apply';
 import { ChatPage } from '@/pages/chat';
 import {
@@ -24,6 +23,7 @@ import {
   ShiftDetailPage,
 } from '@/pages/community';
 import CommunityPage from '@/pages/community/ui/CommunityPage';
+import { HomePage } from '@/pages/home';
 import { LoginPage } from '@/pages/login';
 import { MyPage } from '@/pages/mypage';
 import PayPage from '@/pages/payroll/PayPage';
@@ -67,6 +67,9 @@ export const router = createBrowserRouter([
     ],
   },
 
+  // 관리자 화면 - 별도 레이아웃·테마 (adminRoutes.tsx)
+  adminRoute,
+
   // Private routes - 크루/관리자만 접근 (시스템 계정 차단)
   {
     path: ROUTES.ROOT,
@@ -78,7 +81,7 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <HomeRoute />,
+        element: <HomePage />,
       },
       {
         path: ROUTES.PAY,
@@ -87,14 +90,6 @@ export const router = createBrowserRouter([
       {
         path: ROUTES.SCHEDULE,
         element: <SchedulePage />,
-      },
-      {
-        path: ROUTES.ADMIN,
-        element: (
-          <AuthRoute requireAdmin>
-            <AdminPage />
-          </AuthRoute>
-        ),
       },
       {
         path: ROUTES.MYPAGE,

@@ -1,4 +1,4 @@
-import { CircleDollarSign, Download, RefreshCw } from 'lucide-react';
+import { Download, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -61,17 +61,8 @@ const DefaultWageManagement = () => {
 
   return (
     <div>
-      {/* 헤더 */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex gap-2">
-          <CircleDollarSign className="size-5 text-mega-secondary mt-0.5" />
-          <div>
-            <h2 className="text-base font-semibold">최저시급 관리</h2>
-            <p className="text-sm text-muted-foreground">
-              최저임금위원회 기준으로 연도별 최저시급을 불러와 등록합니다.
-            </p>
-          </div>
-        </div>
+      {/* 액션 */}
+      <div className="mb-5 flex flex-wrap justify-end gap-2 empty:hidden">
         <Button
           variant="outline"
           onClick={() => setConfirmSyncAllOpen(true)}

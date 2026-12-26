@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -139,18 +139,6 @@ const InsuranceRateManagement = () => {
 
   return (
     <div>
-      {/* 헤더 */}
-      <div className="flex gap-2 mb-1">
-        <ShieldCheck className="size-5 text-mega-secondary" />
-        <div>
-          <h2 className="text-base font-semibold">4대 보험 요율 관리</h2>
-          <p className="text-sm text-muted-foreground mb-6">
-            건강보험, 장기요양보험, 고용보험, 국민연금의 요율을 설정합니다. 설정된 요율은 급여
-            계산에 자동으로 반영됩니다.
-          </p>
-        </div>
-      </div>
-
       {/* 연도 선택 */}
       <div className="flex items-center gap-3 mb-6">
         <span className="text-sm font-medium">적용 연도</span>

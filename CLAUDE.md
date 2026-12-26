@@ -148,13 +148,14 @@ src/
 
 ### 라우팅 & 레이아웃
 
-`app/routes/router.tsx`에서 세 가지 레이아웃으로 분기:
+`app/routes/router.tsx`에서 네 가지 레이아웃으로 분기:
 
 | 유형    | 경로                                               | 조건               |
 | ------- | -------------------------------------------------- | ------------------ |
 | Public  | `/login`                                           | 미인증 사용자 전용 |
 | System  | `/work-status`                                     | system 계정 전용   |
-| Private | `/`, `/pay`, `/schedule`, `/admin`, `/community/*` | 일반 인증 사용자   |
+| Admin   | `/admin/*`                                         | 관리자 전용        |
+| Private | `/`, `/pay`, `/schedule`, `/community/*`           | 일반 인증 사용자   |
 
 `<AuthRoute isPublic={} allowSystem={} requireAdmin={}>` 컴포넌트로 제어.
 
@@ -163,6 +164,17 @@ src/
 - 데스크탑: `bg-[#1a0f3c]` 다크 사이드바 240px 고정 (`fixed`) + `lg:pl-[240px]` 콘텐츠 오프셋
 - 모바일: sticky top 헤더 (`MobileHeader`) + slide-in drawer (`SideNav`)
 - `SystemLayOut`은 `/work-status` 전용 — `<Outlet />` 만 렌더링 (WorkStatusPanel이 자체 full-screen 처리)
+
+### 관리자 화면 (`/admin/*`)
+
+크루 화면과 분리된 레이아웃·테마를 쓴다. 관리자는 로그인하면 `/admin`으로 이동하고, 두 화면은 전환 버튼으로 오간다.
+
+- 메뉴: `widgets/admin-shell/model/menu.config.ts` — 사이드바, 라우트, 페이지 제목이 모두 여기서 만들어진다
+- 라우트: `app/routes/adminRoutes.tsx` — 메뉴 키와 화면 컴포넌트 연결 (화면별 lazy loading)
+- 색상: `app/global/admin-theme.css` — `<html data-app="admin">`일 때 디자인 토큰을 덮어쓴다. 컴포넌트는 크루 화면과 같은 클래스(`bg-mega` 등)를 쓴다
+- 이름: `widgets/admin-shell/model/brand.ts`
+
+**화면 추가**: `ADMIN_ROUTES`(`shared/constants/routes.ts`)에 경로 → `ADMIN_MENU`에 항목 → `ADMIN_SCREENS`에 컴포넌트. 제목과 설명은 메뉴 설정에서 렌더링되므로 화면 컴포넌트에 넣지 않는다.
 
 ### 키오스크 근태 API (`/api/workstatus/`)
 

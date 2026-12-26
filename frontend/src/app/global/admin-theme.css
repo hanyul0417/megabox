@@ -1,0 +1,102 @@
+/* ============================================================
+ * 관리자 화면(/admin) 테마 — PINE & LIME
+ *
+ * AdminTheme 컴포넌트가 <html data-app="admin"> 을 켜면 적용된다.
+ * 컴포넌트는 크루 화면과 같은 클래스(bg-mega, text-gray-500 …)를 쓰고,
+ * 여기서 토큰 값만 바꾼다. <html> 에 걸기 때문에 body 로 포털되는
+ * 다이얼로그·드롭다운·토스트에도 같은 색이 적용된다.
+ *
+ * 관리자 화면 색을 바꾸고 싶으면 이 파일만 수정하면 된다.
+ * ============================================================ */
+html[data-app='admin'] {
+  /* 브랜드: Pine */
+  --color-mega: #1d4d3c;
+  --color-mega-hover: #276450;
+  --color-mega-active: #143a2d;
+  --color-mega-secondary: #2c6e56;
+  --color-mega-light: #e2ede7;
+  --color-mega-soft: #edf4f0;
+  --color-nav-bg: #16382c;
+
+  /* 포인트: Lime */
+  --color-ice: #c5e85a;
+  --color-ice-soft: #eef7d2;
+
+  /* 표면 */
+  --color-app-bg: #f6f6f1;
+  --color-surface-secondary: #fafaf7;
+  --color-border-strong: #d2d3ca;
+  --color-border-subtle: #f0f0ea;
+
+  /* 중성색: Warm Stone */
+  --color-gray-50: #f9f9f6;
+  --color-gray-100: #f0f0ea;
+  --color-gray-200: #e4e4dc;
+  --color-gray-300: #d2d3ca;
+  --color-gray-400: #9b9d91;
+  --color-gray-500: #696c61;
+  --color-gray-600: #55584e;
+  --color-gray-700: #40433b;
+  --color-gray-800: #2c2f29;
+  --color-gray-900: #1c1f1a;
+  --color-gray-950: #121410;
+  --color-slate-50: #f9f9f6;
+  --color-slate-100: #f0f0ea;
+  --color-slate-200: #e4e4dc;
+  --color-slate-300: #d2d3ca;
+  --color-slate-400: #9b9d91;
+  --color-slate-500: #696c61;
+  --color-slate-600: #55584e;
+  --color-slate-700: #40433b;
+  --color-slate-800: #2c2f29;
+  --color-slate-900: #1c1f1a;
+  --color-slate-950: #121410;
+
+  /* navy-* 클래스도 Pine 스케일로 */
+  --color-navy-50: #edf4f0;
+  --color-navy-100: #dceae2;
+  --color-navy-200: #bfd8cb;
+  --color-navy-300: #97beaa;
+  --color-navy-400: #679e85;
+  --color-navy-500: #42846a;
+  --color-navy-600: #2c6e56;
+  --color-navy-700: #235845;
+  --color-navy-800: #1d4d3c;
+  --color-navy-900: #143a2d;
+  --color-navy-950: #0b221a;
+
+  /* 모서리: 크루 화면보다 조금 더 각지게 */
+  --radius: 0.5rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+
+  /* shadcn 토큰 */
+  --foreground: #1c1f1a;
+  --card-foreground: #1c1f1a;
+  --popover-foreground: #1c1f1a;
+  --primary: #1d4d3c;
+  --secondary: #f0f0ea;
+  --secondary-foreground: #2c2f29;
+  --muted: #f0f0ea;
+  --muted-foreground: #696c61;
+  --accent: #edf4f0;
+  --accent-foreground: #1d4d3c;
+  --border: #e4e4dc;
+  --input: #d2d3ca;
+  --ring: #2c6e56;
+  --chart-1: #1d4d3c;
+  --chart-2: #42846a;
+  --chart-3: #97beaa;
+  --chart-4: #c5e85a;
+  --chart-5: #b5b7ab;
+
+  /* 관리자 사이드바 */
+  --sidebar: #ecece5;
+  --sidebar-foreground: #40433b;
+  --sidebar-primary: #1d4d3c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e0e1d8;
+  --sidebar-accent-foreground: #1c1f1a;
+  --sidebar-border: #dcddd3;
+  --sidebar-ring: #2c6e56;
+}
