@@ -19,6 +19,7 @@ export const ROUTES = {
 /** 관리자 화면(/admin) 경로 */
 export const ADMIN_ROUTES = {
   DASHBOARD: '/admin',
+  SHARED_FILES: '/admin/common/files',
   SIGNUPS: '/admin/cs/approvals/signups',
   REQUESTS: '/admin/cs/approvals/requests',
   USERS: '/admin/cs/staff/users',

@@ -28,7 +28,8 @@ interface AdminMenuSectionShape<Item = AdminMenuItemShape> {
   key: string;
   label: string;
   icon: LucideIcon;
-  /** 비어 있으면 사이드바에 빈 폴더로 표시된다 */
+  /** 폴더 없이 업무 바로 아래에 두는 화면 */
+  items: readonly Item[];
   folders: readonly AdminMenuFolderShape<Item>[];
 }
 
@@ -48,16 +49,30 @@ const DASHBOARD = {
  *
  * 새 화면을 추가하려면
  *  1. shared/constants/routes.ts 의 ADMIN_ROUTES 에 경로 추가
- *  2. 여기 알맞은 업무의 folders 에 항목 추가 (매점·공용은 아직 비어 있음)
+ *  2. 여기 알맞은 업무의 folders (폴더 없이 두려면 items) 에 항목 추가
  *  3. app/routes/adminRoutes.tsx 의 ADMIN_SCREENS 에 화면 연결 (빠뜨리면 타입 에러)
  */
 const SECTIONS = [
-  { key: 'common', label: '공용', icon: FolderOpen, folders: [] },
-  { key: 'concession', label: '매점', icon: Popcorn, folders: [] },
+  {
+    key: 'common',
+    label: '공용',
+    icon: FolderOpen,
+    items: [
+      {
+        key: 'shared-files',
+        label: '자료실',
+        path: ADMIN_ROUTES.SHARED_FILES,
+        description: '파일을 설명과 함께 저장합니다. 관리자만 볼 수 있습니다.',
+      },
+    ],
+    folders: [],
+  },
+  { key: 'concession', label: '매점', icon: Popcorn, items: [], folders: [] },
   {
     key: 'cs',
     label: 'CS관리',
     icon: Headset,
+    items: [],
     folders: [
       {
         key: 'approvals',
@@ -190,6 +205,7 @@ const SECTIONS = [
 
 export type AdminMenuKey =
   | typeof DASHBOARD.key
+  | (typeof SECTIONS)[number]['items'][number]['key']
   | (typeof SECTIONS)[number]['folders'][number]['items'][number]['key'];
 
 export interface AdminMenuItem extends AdminMenuItemShape {
@@ -202,8 +218,14 @@ export type AdminMenuSection = AdminMenuSectionShape<AdminMenuItem>;
 export const ADMIN_DASHBOARD = DASHBOARD;
 export const ADMIN_MENU: readonly AdminMenuSection[] = SECTIONS;
 
+/** 업무에 속한 모든 화면 (폴더 안 포함) */
+export const getSectionItems = (section: AdminMenuSection): AdminMenuItem[] => [
+  ...section.items,
+  ...section.folders.flatMap((folder) => folder.items),
+];
+
 /** 폴더 구조를 펼친 전체 화면 목록 */
 export const ADMIN_MENU_ITEMS: readonly AdminMenuItem[] = [
   DASHBOARD,
-  ...ADMIN_MENU.flatMap((section) => section.folders.flatMap((folder) => folder.items)),
+  ...ADMIN_MENU.flatMap(getSectionItems),
 ];

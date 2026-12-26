@@ -18,6 +18,8 @@ import { ADMIN_MENU_ITEMS, type AdminMenuKey } from '@/widgets/admin-shell';
 const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = {
   dashboard: lazy(() => import('@/pages/admin-dashboard/ui/AdminDashboardPage')),
 
+  'shared-files': lazy(() => import('@/features/shared-files/ui/SharedFileManagement')),
+
   signups: lazy(() =>
     import('@/features/admin/ui/PendingUsersTab').then((m) => ({ default: m.PendingUsersTab })),
   ),

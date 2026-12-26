@@ -78,6 +78,11 @@
     broadcastContacts: () => [...QUERY_KEYS.admin.base, 'broadcast-contacts'] as const,
   },
 
+  sharedFiles: {
+    base: ['shared-files'] as const,
+    list: () => [...QUERY_KEYS.sharedFiles.base, 'list'] as const,
+  },
+
   mypage: {
     base: ['mypage'] as const,
     profile: () => [...QUERY_KEYS.mypage.base, 'profile'] as const,

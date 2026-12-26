@@ -8,6 +8,7 @@ import {
   type AdminBadgeKey,
   type AdminMenuFolder,
   type AdminMenuItem,
+  getSectionItems,
 } from '../model/menu.config';
 import { useMenuTreeStore } from '../model/menuTreeStore';
 
@@ -37,6 +38,7 @@ const folderKey = (sectionKey: string, folder: AdminMenuFolder) => `${sectionKey
 /** 현재 화면이 들어 있는 업무와 폴더의 키 */
 const findParentKeys = (pathname: string): string[] => {
   for (const section of ADMIN_MENU) {
+    if (section.items.some((item) => item.path === pathname)) return [section.key];
     for (const folder of section.folders) {
       if (folder.items.some((item) => item.path === pathname)) {
         return [section.key, folderKey(section.key, folder)];
@@ -105,6 +107,15 @@ const AdminMenuTree = ({ badges, onNavigate }: AdminMenuTreeProps) => {
   const countOf = (items: readonly AdminMenuItem[]) =>
     items.reduce((sum, item) => sum + (item.badge ? badges[item.badge] : 0), 0);
 
+  const renderItem = (item: AdminMenuItem) => (
+    <li key={item.key}>
+      <NavLink to={item.path} onClick={onNavigate} className={linkClass}>
+        <span className="truncate">{item.label}</span>
+        {item.badge && <CountBadge count={badges[item.badge]} label="대기" />}
+      </NavLink>
+    </li>
+  );
+
   const DashboardIcon = ADMIN_DASHBOARD.icon;
 
   return (
@@ -124,12 +135,13 @@ const AdminMenuTree = ({ badges, onNavigate }: AdminMenuTreeProps) => {
           icon={section.icon}
           open={openKeys.includes(section.key)}
           onToggle={() => toggle(section.key)}
-          count={countOf(section.folders.flatMap((folder) => folder.items))}
+          count={countOf(getSectionItems(section))}
         >
-          {section.folders.length === 0 ? (
+          {getSectionItems(section).length === 0 ? (
             <p className="px-3 py-2 text-[13px] text-gray-500">아직 메뉴가 없습니다</p>
           ) : (
             <ul className="flex flex-col gap-0.5">
+              {section.items.map(renderItem)}
               {section.folders.map((folder) => {
                 const key = folderKey(section.key, folder);
                 const open = openKeys.includes(key);
@@ -142,16 +154,7 @@ const AdminMenuTree = ({ badges, onNavigate }: AdminMenuTreeProps) => {
                     onToggle={() => toggle(key)}
                     count={countOf(folder.items)}
                   >
-                    <ul className="flex flex-col gap-0.5">
-                      {folder.items.map((item) => (
-                        <li key={item.key}>
-                          <NavLink to={item.path} onClick={onNavigate} className={linkClass}>
-                            <span className="truncate">{item.label}</span>
-                            {item.badge && <CountBadge count={badges[item.badge]} label="대기" />}
-                          </NavLink>
-                        </li>
-                      ))}
-                    </ul>
+                    <ul className="flex flex-col gap-0.5">{folder.items.map(renderItem)}</ul>
                   </Branch>
                 );
               })}
