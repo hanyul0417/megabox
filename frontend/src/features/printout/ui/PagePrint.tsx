@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-/** A4 가로 (mm) */
-const PAGE = { width: 297, height: 210 };
+import { cn } from '@/shared/lib/utils';
+
+type Orientation = 'landscape' | 'portrait';
+
+/** A4 (mm) */
+const PAGE_SIZE = {
+  landscape: { width: 297, height: 210 },
+  portrait: { width: 210, height: 297 },
+};
 const PX_PER_MM = 96 / 25.4;
 
-/** 인쇄할 때는 화면 대신 print-root 만 A4 가로로 내보낸다 */
-const PRINT_STYLE = `
-@page { size: A4 landscape; margin: 0; }
+/** 인쇄할 때는 화면 대신 print-root 만 내보낸다 */
+const getPrintStyle = (orientation: Orientation) => `
+@page { size: A4 ${orientation}; margin: 0; }
 @media print {
   html, body { height: auto !important; min-height: 0 !important; margin: 0 !important; background: #fff !important; }
   body > :not(.print-root) { display: none !important; }
@@ -16,15 +23,19 @@ const PRINT_STYLE = `
 }`;
 
 interface PageProps {
+  orientation: Orientation;
   copies: 1 | 2;
   children: ReactNode;
 }
 
 /** A4 한 장. 2장이면 같은 내용을 좌우에 한 번씩 넣고 가운데에 자르는 선을 둔다 */
-const Page = ({ copies, children }: PageProps) => (
+const Page = ({ orientation, copies, children }: PageProps) => (
   <div
     className="flex overflow-hidden bg-white text-gray-900 [print-color-adjust:exact]"
-    style={{ width: `${PAGE.width}mm`, height: `${PAGE.height}mm` }}
+    style={{
+      width: `${PAGE_SIZE[orientation].width}mm`,
+      height: `${PAGE_SIZE[orientation].height}mm`,
+    }}
   >
     {Array.from({ length: copies }, (_, copy) => (
       <div
@@ -39,6 +50,8 @@ const Page = ({ copies, children }: PageProps) => (
 );
 
 interface PagePrintProps {
+  /** 용지 방향 (기본 가로) */
+  orientation?: Orientation;
   /** 1: A4 한 장을 통째로 사용, 2: 반으로 잘라 쓰도록 같은 내용을 2장 */
   copies: 1 | 2;
   /** 한 칸(안쪽 여백 6mm)에 들어갈 내용. 하나가 A4 한 장이 된다 */
@@ -46,10 +59,11 @@ interface PagePrintProps {
 }
 
 /**
- * A4 가로 출력물의 미리보기 + 인쇄.
+ * A4 출력물의 미리보기 + 인쇄.
  * 이 컴포넌트가 화면에 있는 동안 window.print() 를 부르면 출력물만 인쇄된다.
  */
-const PagePrint = ({ copies, pages }: PagePrintProps) => {
+const PagePrint = ({ orientation = 'landscape', copies, pages }: PagePrintProps) => {
+  const { width, height } = PAGE_SIZE[orientation];
   const previewRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
 
@@ -58,32 +72,38 @@ const PagePrint = ({ copies, pages }: PagePrintProps) => {
     const preview = previewRef.current;
     if (!preview) return;
     const observer = new ResizeObserver(([entry]) =>
-      setScale(entry.contentRect.width / (PAGE.width * PX_PER_MM)),
+      setScale(entry.contentRect.width / (width * PX_PER_MM)),
     );
     observer.observe(preview);
     return () => observer.disconnect();
-  }, []);
+  }, [width]);
 
   return (
     <>
-      <div ref={previewRef} className="space-y-4">
+      <div
+        ref={previewRef}
+        // 세로 용지는 화면을 다 채우면 너무 길어진다
+        className={cn('space-y-4', orientation === 'portrait' && 'mx-auto w-full max-w-3xl')}
+      >
         {pages.map(({ key, content }) => (
           <div
             key={key}
             className="overflow-hidden rounded-lg shadow-md ring-1 ring-gray-200"
-            style={{ height: `${PAGE.height * scale}mm` }}
+            style={{ height: `${height * scale}mm` }}
           >
             <div className="origin-top-left" style={{ transform: `scale(${scale})` }}>
-              <Page copies={copies}>{content}</Page>
+              <Page orientation={orientation} copies={copies}>
+                {content}
+              </Page>
             </div>
           </div>
         ))}
       </div>
       {createPortal(
         <div className="print-root hidden">
-          <style>{PRINT_STYLE}</style>
+          <style>{getPrintStyle(orientation)}</style>
           {pages.map(({ key, content }) => (
-            <Page key={key} copies={copies}>
+            <Page key={key} orientation={orientation} copies={copies}>
               {content}
             </Page>
           ))}

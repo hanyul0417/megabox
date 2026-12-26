@@ -11,6 +11,8 @@ const buildPages = (shows: ShowDTO[]) =>
     content: <CustomerTimetableSheet timetable={timetable} />,
   }));
 
-const CustomerTimetableManagement = () => <ShowPrintout buildPages={buildPages} />;
+const CustomerTimetableManagement = () => (
+  <ShowPrintout orientation="portrait" buildPages={buildPages} />
+);
 
 export default CustomerTimetableManagement;
