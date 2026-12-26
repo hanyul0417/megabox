@@ -134,7 +134,7 @@ const UsherScheduleManagement = () => {
             </Button>
           </div>
 
-          <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
             {moviesQuery.isError ? (
               <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
                 저장된 시간을 불러오지 못했습니다.
