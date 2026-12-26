@@ -81,6 +81,7 @@
   sharedFiles: {
     base: ['shared-files'] as const,
     list: () => [...QUERY_KEYS.sharedFiles.base, 'list'] as const,
+    folders: () => [...QUERY_KEYS.sharedFiles.base, 'folders'] as const,
   },
 
   mypage: {

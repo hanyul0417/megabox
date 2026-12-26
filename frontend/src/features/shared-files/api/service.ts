@@ -1,4 +1,9 @@
-import type { SharedFileDTO, UploadSharedFileRequestDTO } from './dto';
+import type {
+  MoveSharedFilesRequestDTO,
+  SharedFileDTO,
+  SharedFolderDTO,
+  UploadSharedFileRequestDTO,
+} from './dto';
 
 import { apiClient } from '@/shared/api/apiClients';
 
@@ -25,3 +30,18 @@ export const downloadSharedFile = (id: number) =>
   });
 
 export const deleteSharedFile = (id: number) => apiClient.delete<void>({ url: `${BASE}/${id}` });
+
+export const moveSharedFiles = (data: MoveSharedFilesRequestDTO) =>
+  apiClient.patch<void>({ url: `${BASE}/move`, data });
+
+// 폴더
+export const getSharedFolders = () => apiClient.get<SharedFolderDTO[]>({ url: `${BASE}/folders` });
+
+export const createSharedFolder = (name: string) =>
+  apiClient.post<SharedFolderDTO>({ url: `${BASE}/folders`, data: { name } });
+
+export const renameSharedFolder = ({ id, name }: SharedFolderDTO) =>
+  apiClient.patch<SharedFolderDTO>({ url: `${BASE}/folders/${id}`, data: { name } });
+
+export const deleteSharedFolder = (id: number) =>
+  apiClient.delete<void>({ url: `${BASE}/folders/${id}` });

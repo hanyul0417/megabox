@@ -2,7 +2,9 @@ import { FileText, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { useUploadSharedFileMutation } from '../api/queries';
+import { useSharedFoldersQuery, useUploadSharedFileMutation } from '../api/queries';
+
+import FolderSelect from './FolderSelect';
 
 import { Button } from '@/shared/components/ui/button';
 import { Label } from '@/shared/components/ui/label';
@@ -14,10 +16,21 @@ import { cn } from '@/shared/lib/utils';
 const MAX_FILE_MB = 15;
 const MAX_DESCRIPTION = 500;
 
-const SharedFileUploadForm = () => {
+interface SharedFileUploadFormProps {
+  /** 아래 목록에서 보고 있는 폴더 — 따로 고르지 않으면 이 폴더에 저장한다 */
+  defaultFolderId: number | null;
+}
+
+const SharedFileUploadForm = ({ defaultFolderId }: SharedFileUploadFormProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [description, setDescription] = useState('');
+  /** undefined 이면 아직 직접 고르지 않은 상태 */
+  const [pickedFolderId, setPickedFolderId] = useState<number | null>();
+  const { data: folders = [] } = useSharedFoldersQuery();
+  const wantedFolderId = pickedFolderId === undefined ? defaultFolderId : pickedFolderId;
+  // 고른 뒤 삭제된 폴더면 미분류로 저장한다
+  const folderId = folders.some((folder) => folder.id === wantedFolderId) ? wantedFolderId : null;
   const [isDragging, setIsDragging] = useState(false);
   const uploadMutation = useUploadSharedFileMutation();
   const isPending = uploadMutation.isPending;
@@ -38,11 +51,12 @@ const SharedFileUploadForm = () => {
   const handleSubmit = () => {
     if (!file) return;
     uploadMutation.mutate(
-      { file, description: description.trim() },
+      { file, description: description.trim(), folder_id: folderId },
       {
         onSuccess: () => {
           setFile(null);
           setDescription('');
+          setPickedFolderId(undefined);
         },
       },
     );
@@ -106,6 +120,17 @@ const SharedFileUploadForm = () => {
             <span className="text-xs text-muted-foreground">최대 {MAX_FILE_MB}MB</span>
           </button>
         )}
+      </div>
+
+      {/* 폴더 */}
+      <div className="space-y-1.5">
+        <Label htmlFor="shared-file-folder">폴더</Label>
+        <FolderSelect
+          id="shared-file-folder"
+          value={folderId}
+          onChange={setPickedFolderId}
+          disabled={isPending}
+        />
       </div>
 
       {/* 설명 */}
