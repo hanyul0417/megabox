@@ -3,7 +3,7 @@ import os
 from datetime import date
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import configure_mappers
@@ -30,6 +30,7 @@ from app.modules.notification.models import Notification, PushSubscription  # no
 from app.modules.chat.models import ChatMessage, ChatMessageEdit, ChatRoom, ChatRoomMember  # noqa: F401 — create_all 인식
 from app.modules.chat.realtime import run_subscriber as run_chat_subscriber
 from app.modules.chat.services import sync_global_members
+from app.modules.files.models import SharedFile  # noqa: F401 — create_all 인식
 from app.modules.schedule.models.fixed_dayoff_models import FixedDayOffRequest  # noqa: F401
 from app.modules.community.models import Post, Comment, PostLike, CommentLike, CommentMention, PostAttachment  # noqa: F401 — create_all 인식
 
@@ -125,9 +126,19 @@ async def _daily_purge_task():
 
 app.include_router(api_router, prefix="/api")
 
+class PublicUploads(StaticFiles):
+    """/uploads 정적 서빙. private/ 하위(자료실 등)는 인증 API 로만 내려받게 막는다."""
+
+    async def get_response(self, path: str, scope):
+        # 업로드 볼륨이 대소문자를 구분하지 않을 수 있어 소문자로 비교
+        if Path(path).parts[:1] and Path(path).parts[0].lower() == "private":
+            raise HTTPException(status_code=404)
+        return await super().get_response(path, scope)
+
+
 # ── 업로드 디렉토리 생성 + Static 마운트 ─────────────────────────────────
 _upload_dir = Path(settings.UPLOAD_DIR)
 (_upload_dir / "profiles").mkdir(parents=True, exist_ok=True)
 (_upload_dir / "community").mkdir(parents=True, exist_ok=True)
 (_upload_dir / "chat").mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=str(_upload_dir)), name="uploads")
+app.mount("/uploads", PublicUploads(directory=str(_upload_dir)), name="uploads")

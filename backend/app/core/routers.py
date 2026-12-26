@@ -24,6 +24,7 @@ routers = [
     ("/notifications", "알림", "app.modules.notification.router"),
     ("/chat", "채팅", "app.modules.chat.routers"),
     ("/showtime", "상영시간표", "app.modules.showtime.routers"),
+    ("/files", "자료실", "app.modules.files.routers"),
 ]
 
 for prefix, tag, module_path in routers:
