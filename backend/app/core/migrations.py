@@ -299,6 +299,17 @@ def run_migrations(engine):
                 "COMMENT '상단 고정 시각 (NULL=고정 안 함)'"
             ))
 
+        # shared_file.folder_id (자료실 폴더) — shared_folder 는 create_all 이 먼저 생성한다
+        if inspector.has_table("shared_file"):
+            file_cols = [c["name"] for c in inspector.get_columns("shared_file")]
+            if "folder_id" not in file_cols:
+                conn.execute(text(
+                    "ALTER TABLE shared_file "
+                    "ADD COLUMN folder_id INT NULL COMMENT '폴더 id (NULL=미분류)', "
+                    "ADD CONSTRAINT fk_shared_file_folder FOREIGN KEY (folder_id) "
+                    "REFERENCES shared_folder (id) ON DELETE SET NULL"
+                ))
+
         # 쪽지(message) 기능 제거 — 채팅으로 대체. 테이블과 쪽지 알림을 삭제한다
         if inspector.has_table("messages"):
             conn.execute(text("DROP TABLE messages"))

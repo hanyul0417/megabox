@@ -3,11 +3,12 @@ import uuid
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.modules.auth.models import User
-from app.modules.files.models import SharedFile
+from app.modules.files.models import SharedFile, SharedFolder
 
 # nginx client_max_body_size(20M) 보다 작게 유지할 것
 MAX_FILE_SIZE = 15 * 1024 * 1024
@@ -38,7 +39,19 @@ def list_files(db: Session) -> list[SharedFile]:
     return db.query(SharedFile).order_by(SharedFile.id.desc()).all()
 
 
-def upload_file(db: Session, user: User, file: UploadFile, description: str) -> SharedFile:
+def _get_folder(db: Session, folder_id: int) -> SharedFolder:
+    folder = db.get(SharedFolder, folder_id)
+    if not folder:
+        raise HTTPException(404, "폴더를 찾을 수 없습니다.")
+    return folder
+
+
+def upload_file(
+    db: Session, user: User, file: UploadFile, description: str, folder_id: int | None
+) -> SharedFile:
+    if folder_id is not None:
+        _get_folder(db, folder_id)
+
     contents = file.file.read(MAX_FILE_SIZE + 1)
     if not contents:
         raise HTTPException(400, "빈 파일은 업로드할 수 없습니다.")
@@ -54,6 +67,7 @@ def upload_file(db: Session, user: User, file: UploadFile, description: str) -> 
         save_path.write_bytes(contents)
         item = SharedFile(
             uploader_id=user.id,
+            folder_id=folder_id,
             filename=filename,
             original_filename=_clean_filename(file.filename),
             file_size=len(contents),
@@ -70,6 +84,16 @@ def upload_file(db: Session, user: User, file: UploadFile, description: str) -> 
     return item
 
 
+def move_files(db: Session, file_ids: list[int], folder_id: int | None) -> None:
+    """파일들을 폴더로 이동 (folder_id=None 이면 미분류로)"""
+    if folder_id is not None:
+        _get_folder(db, folder_id)
+    db.query(SharedFile).filter(SharedFile.id.in_(file_ids)).update(
+        {SharedFile.folder_id: folder_id}, synchronize_session=False
+    )
+    db.commit()
+
+
 def get_download(db: Session, file_id: int) -> tuple[Path, str]:
     item = _get_file(db, file_id)
     path = _file_dir() / item.filename
@@ -84,3 +108,40 @@ def delete_file(db: Session, file_id: int) -> None:
     db.delete(item)
     db.commit()
     path.unlink(missing_ok=True)
+
+
+# 폴더 -----
+def _save_folder(db: Session, folder: SharedFolder) -> SharedFolder:
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "같은 이름의 폴더가 이미 있습니다.")
+    db.refresh(folder)
+    return folder
+
+
+def list_folders(db: Session) -> list[SharedFolder]:
+    return db.query(SharedFolder).order_by(SharedFolder.name).all()
+
+
+def create_folder(db: Session, name: str) -> SharedFolder:
+    folder = SharedFolder(name=unicodedata.normalize("NFC", name))
+    db.add(folder)
+    return _save_folder(db, folder)
+
+
+def rename_folder(db: Session, folder_id: int, name: str) -> SharedFolder:
+    folder = _get_folder(db, folder_id)
+    folder.name = unicodedata.normalize("NFC", name)
+    return _save_folder(db, folder)
+
+
+def delete_folder(db: Session, folder_id: int) -> None:
+    """폴더만 삭제하고 안의 파일은 미분류로 옮긴다"""
+    folder = _get_folder(db, folder_id)
+    db.query(SharedFile).filter(SharedFile.folder_id == folder_id).update(
+        {SharedFile.folder_id: None}, synchronize_session=False
+    )
+    db.delete(folder)
+    db.commit()
