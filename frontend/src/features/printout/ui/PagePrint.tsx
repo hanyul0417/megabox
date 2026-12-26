@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/shared/lib/utils';
 
 type Orientation = 'landscape' | 'portrait';
+type Paper = 'A4' | 'A3';
 
 /** A4 (mm) */
 const PAGE_SIZE = {
@@ -11,10 +12,12 @@ const PAGE_SIZE = {
   portrait: { width: 210, height: 297 },
 };
 const PX_PER_MM = 96 / 25.4;
+/** 내용은 A4 크기로 그리고, 인쇄할 때 용지에 맞춰 키우는 배율 */
+const PAPER_SCALE: Record<Paper, number> = { A4: 1, A3: 420 / 297 };
 
 /** 인쇄할 때는 화면 대신 print-root 만 내보낸다 */
-const getPrintStyle = (orientation: Orientation) => `
-@page { size: A4 ${orientation}; margin: 0; }
+const getPrintStyle = (paper: Paper, orientation: Orientation) => `
+@page { size: ${paper} ${orientation}; margin: 0; }
 @media print {
   html, body { height: auto !important; min-height: 0 !important; margin: 0 !important; background: #fff !important; }
   body > :not(.print-root) { display: none !important; }
@@ -50,20 +53,23 @@ const Page = ({ orientation, copies, children }: PageProps) => (
 );
 
 interface PagePrintProps {
+  /** 인쇄 용지 (기본 A4). A3 는 A4 크기로 만든 내용을 용지에 꽉 차게 키운다 */
+  paper?: Paper;
   /** 용지 방향 (기본 가로) */
   orientation?: Orientation;
   /** 1: A4 한 장을 통째로 사용, 2: 반으로 잘라 쓰도록 같은 내용을 2장 */
   copies: 1 | 2;
-  /** 한 칸(안쪽 여백 6mm)에 들어갈 내용. 하나가 A4 한 장이 된다 */
+  /** 한 칸(안쪽 여백 6mm)에 들어갈 내용. 하나가 용지 한 장이 된다 */
   pages: { key: string; content: ReactNode }[];
 }
 
 /**
- * A4 출력물의 미리보기 + 인쇄.
+ * 출력물의 미리보기 + 인쇄.
  * 이 컴포넌트가 화면에 있는 동안 window.print() 를 부르면 출력물만 인쇄된다.
  */
-const PagePrint = ({ orientation = 'landscape', copies, pages }: PagePrintProps) => {
+const PagePrint = ({ paper = 'A4', orientation = 'landscape', copies, pages }: PagePrintProps) => {
   const { width, height } = PAGE_SIZE[orientation];
+  const paperScale = PAPER_SCALE[paper];
   const previewRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
 
@@ -101,11 +107,19 @@ const PagePrint = ({ orientation = 'landscape', copies, pages }: PagePrintProps)
       </div>
       {createPortal(
         <div className="print-root hidden">
-          <style>{getPrintStyle(orientation)}</style>
+          <style>{getPrintStyle(paper, orientation)}</style>
           {pages.map(({ key, content }) => (
-            <Page key={key} orientation={orientation} copies={copies}>
-              {content}
-            </Page>
+            <div
+              key={key}
+              className="overflow-hidden"
+              style={{ width: `${width * paperScale}mm`, height: `${height * paperScale}mm` }}
+            >
+              <div className="origin-top-left" style={{ transform: `scale(${paperScale})` }}>
+                <Page orientation={orientation} copies={copies}>
+                  {content}
+                </Page>
+              </div>
+            </div>
           ))}
         </div>,
         document.body,

@@ -12,7 +12,7 @@ const buildPages = (shows: ShowDTO[]) =>
   }));
 
 const CustomerTimetableManagement = () => (
-  <ShowPrintout orientation="portrait" buildPages={buildPages} />
+  <ShowPrintout paper="A3" orientation="portrait" buildPages={buildPages} />
 );
 
 export default CustomerTimetableManagement;

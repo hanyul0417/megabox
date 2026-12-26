@@ -63,7 +63,7 @@ const Rating = ({ rating, size, isCompact }: RatingProps) => {
   );
 };
 
-/** 고객에게 안내하는 타임테이블 한 장 (A4 세로 전체). 색은 로고의 남보라색에 맞춘다 */
+/** 고객에게 안내하는 타임테이블 한 장 (A4 세로 크기로 만들고, 인쇄할 때 A3 로 키운다). 색은 로고의 남보라색에 맞춘다 */
 const CustomerTimetableSheet = ({ timetable }: { timetable: CustomerTimetable }) => {
   const { date, movies } = timetable;
   const day = parseISO(date);
