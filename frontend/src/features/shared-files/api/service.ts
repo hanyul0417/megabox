@@ -1,4 +1,5 @@
 import type {
+  DeleteSharedFolderRequestDTO,
   MoveSharedFilesRequestDTO,
   SharedFileDTO,
   SharedFolderDTO,
@@ -43,5 +44,12 @@ export const createSharedFolder = (name: string) =>
 export const renameSharedFolder = ({ id, name }: SharedFolderDTO) =>
   apiClient.patch<SharedFolderDTO>({ url: `${BASE}/folders/${id}`, data: { name } });
 
-export const deleteSharedFolder = (id: number) =>
-  apiClient.delete<void>({ url: `${BASE}/folders/${id}` });
+export const deleteSharedFolder = ({
+  id,
+  deleteFiles,
+  expectedFiles,
+}: DeleteSharedFolderRequestDTO) =>
+  apiClient.delete<void>({
+    url: `${BASE}/folders/${id}`,
+    params: { delete_files: deleteFiles, expected_files: expectedFiles },
+  });

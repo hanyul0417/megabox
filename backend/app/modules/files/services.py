@@ -137,11 +137,29 @@ def rename_folder(db: Session, folder_id: int, name: str) -> SharedFolder:
     return _save_folder(db, folder)
 
 
-def delete_folder(db: Session, folder_id: int) -> None:
-    """폴더만 삭제하고 안의 파일은 미분류로 옮긴다"""
+def delete_folder(
+    db: Session, folder_id: int, delete_files: bool = False, expected_files: int | None = None
+) -> None:
+    """
+    폴더 삭제
+    - delete_files=False: 안의 파일은 미분류로 옮긴다
+    - delete_files=True: 안의 파일도 영구 삭제한다.
+      사용자가 확인한 파일 수(expected_files)와 다르면 그 사이 바뀐 것이므로 중단한다
+    """
     folder = _get_folder(db, folder_id)
-    db.query(SharedFile).filter(SharedFile.folder_id == folder_id).update(
-        {SharedFile.folder_id: None}, synchronize_session=False
-    )
+    files = db.query(SharedFile).filter(SharedFile.folder_id == folder_id).all()
+    if delete_files and len(files) != expected_files:
+        raise HTTPException(409, "폴더 안의 파일이 바뀌었습니다. 다시 확인해 주세요.")
+
+    paths = [_file_dir() / item.filename for item in files] if delete_files else []
+    for item in files:
+        if delete_files:
+            db.delete(item)
+        else:
+            item.folder_id = None
+    db.flush()
     db.delete(folder)
     db.commit()
+
+    for path in paths:
+        path.unlink(missing_ok=True)

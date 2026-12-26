@@ -79,9 +79,13 @@ def rename_folder(
     "/folders/{folder_id}", status_code=status.HTTP_204_NO_CONTENT, summary="자료실 폴더 삭제"
 )
 def delete_folder(
-    folder_id: int, db: Session = Depends(get_db), _: User = Depends(require_admin)
+    folder_id: int,
+    delete_files: bool = False,
+    expected_files: Optional[int] = None,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
 ):
-    services.delete_folder(db, folder_id)
+    services.delete_folder(db, folder_id, delete_files, expected_files)
 
 
 @router.get("/{file_id}/download", summary="자료실 파일 다운로드")

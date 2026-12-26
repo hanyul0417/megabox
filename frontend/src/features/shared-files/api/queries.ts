@@ -94,10 +94,9 @@ export const useDeleteSharedFolderMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: deleteSharedFolder,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: QUERY_KEYS.sharedFiles.base });
-      toast.success('폴더가 삭제되었습니다.');
-    },
-    onError: () => toast.error('폴더 삭제에 실패했습니다.'),
+    onSuccess: () => toast.success('폴더가 삭제되었습니다.'),
+    onError: (error) => toast.error(getErrorMessage(error)),
+    // 실패해도 갱신한다 — 다른 관리자가 파일을 넣거나 뺀 경우 확인창의 개수가 바로 맞춰진다
+    onSettled: () => void qc.invalidateQueries({ queryKey: QUERY_KEYS.sharedFiles.base }),
   });
 };
