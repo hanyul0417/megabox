@@ -56,7 +56,7 @@ const SharedFileUploadForm = ({ defaultFolderId }: SharedFileUploadFormProps) =>
         onSuccess: () => {
           setFile(null);
           setDescription('');
-          setPickedFolderId(undefined);
+          // 폴더 선택은 그대로 둔다 — 같은 폴더에 이어서 올릴 수 있게
         },
       },
     );
@@ -64,6 +64,11 @@ const SharedFileUploadForm = ({ defaultFolderId }: SharedFileUploadFormProps) =>
 
   return (
     <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">
+      {/* 폴더 — 넓은 화면에서는 왼쪽 칸 전체 높이를 쓴다 */}
+      <div className="lg:row-span-2">
+        <FolderPicker value={folderId} onChange={setPickedFolderId} disabled={isPending} />
+      </div>
+
       <div className="space-y-5">
         {/* 파일 */}
         <div className="space-y-1.5">
@@ -139,11 +144,6 @@ const SharedFileUploadForm = ({ defaultFolderId }: SharedFileUploadFormProps) =>
             {description.length} / {MAX_DESCRIPTION}
           </p>
         </div>
-      </div>
-
-      {/* 폴더 — 넓은 화면에서는 오른쪽 칸 전체 높이를 쓴다 */}
-      <div className="lg:row-span-2">
-        <FolderPicker value={folderId} onChange={setPickedFolderId} disabled={isPending} />
       </div>
 
       <Button onClick={handleSubmit} disabled={!file || isPending} className="w-full">
