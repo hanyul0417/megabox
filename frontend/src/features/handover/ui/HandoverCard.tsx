@@ -105,7 +105,7 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
 
       <p
         className={cn(
-          'break-anywhere mt-3 text-[15px] leading-relaxed whitespace-pre-line',
+          'break-anywhere mt-3 text-[15px] leading-relaxed whitespace-pre-wrap',
           isCompleted ? 'text-gray-400' : 'text-gray-800',
         )}
       >

@@ -14,6 +14,7 @@ import {
   type HandoverView,
 } from '../model/calendar';
 
+import AuthorLegend from './AuthorLegend';
 import HandoverForm from './HandoverForm';
 import HandoverMonth from './HandoverMonth';
 import HandoverWeek from './HandoverWeek';
@@ -106,19 +107,7 @@ const HandoverBoard = () => {
     );
   };
 
-  const legend = (
-    <ul aria-label="작성자 색상" className="flex flex-wrap gap-x-4 gap-y-2">
-      {admins.map((admin) => (
-        <li key={admin.id} className="flex items-center gap-1.5 text-xs text-gray-600">
-          <span
-            style={{ backgroundColor: getColor(admin.id).solid }}
-            className="size-2.5 rounded-full"
-          />
-          {admin.name}
-        </li>
-      ))}
-    </ul>
-  );
+  const legendProps = { admins, getColor, myId };
 
   return (
     <div className="space-y-5">
@@ -151,11 +140,12 @@ const HandoverBoard = () => {
 
       {view === 'month' ? (
         <>
-          {legend}
+          <AuthorLegend {...legendProps} />
           {renderContent()}
         </>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <AuthorLegend {...legendProps} className="lg:hidden" />
           {!isFormOpen && (
             <Button className="lg:hidden" onClick={() => setIsFormOpen(true)}>
               <Pencil className="size-4" />
@@ -186,7 +176,10 @@ const HandoverBoard = () => {
                 goToDay(date);
               }}
             />
-            <div className="hidden border-t border-gray-100 pt-4 lg:block">{legend}</div>
+            <AuthorLegend
+              {...legendProps}
+              className="hidden border-t border-gray-100 pt-4 lg:flex"
+            />
           </aside>
           <div className="min-w-0">{renderContent()}</div>
         </div>

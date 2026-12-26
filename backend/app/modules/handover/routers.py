@@ -9,6 +9,7 @@ from app.modules.auth.models import User
 from app.modules.handover import services
 from app.modules.handover.schemas import (
     HandoverAdminResponse,
+    HandoverColorRequest,
     HandoverCommentRequest,
     HandoverCommentResponse,
     HandoverCompleteRequest,
@@ -29,7 +30,16 @@ def list_notes(
 
 @router.get("/admins", response_model=list[HandoverAdminResponse], summary="관리자 목록")
 def list_admins(db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    return services.list_admins(db)
+    return services.list_admins_with_color(db)
+
+
+@router.put("/my-color", status_code=status.HTTP_204_NO_CONTENT, summary="내 표시 색상 설정")
+def set_my_color(
+    body: HandoverColorRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
+):
+    services.set_color(db, user, body.color)
 
 
 @router.post(

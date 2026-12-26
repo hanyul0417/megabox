@@ -52,7 +52,7 @@ const HandoverComment = ({ noteId, comment, color, isMine }: HandoverCommentProp
             <CommentForm noteId={noteId} comment={comment} onClose={() => setIsEditing(false)} />
           </div>
         ) : (
-          <p className="break-anywhere mt-0.5 text-sm leading-relaxed whitespace-pre-line text-gray-700">
+          <p className="break-anywhere mt-0.5 text-sm leading-relaxed whitespace-pre-wrap text-gray-700">
             {comment.content}
           </p>
         )}

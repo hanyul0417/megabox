@@ -1,34 +1,52 @@
 import type { HandoverAdminDTO } from '../api/dto';
 
+import { getContrast, getReadableText } from '@/shared/lib/color';
+
+/** 작성자 색을 칠하는 스타일 — 아바타, 점, 달력 항목에 공통으로 쓴다 */
 export interface AuthorColor {
-  /** 아바타·점 */
-  solid: string;
-  /** 달력 항목 배경 */
-  soft: string;
-  /** soft 위의 글자 */
-  text: string;
+  backgroundColor: string;
+  /** 배경 위에서 읽히는 글자색 */
+  color: string;
+  border: string;
 }
 
-/** 관리자 화면의 네이비 톤에 맞춰 채도를 낮춘 색. 관리자 순서대로 배정한다 */
-const PALETTE: readonly AuthorColor[] = [
-  { solid: '#315f91', soft: '#e3ecf5', text: '#24466d' }, // 네이비
-  { solid: '#c2607a', soft: '#fae9ee', text: '#8f3a52' }, // 로즈
-  { solid: '#2f8f83', soft: '#e0f2ef', text: '#1d655c' }, // 청록
-  { solid: '#c08428', soft: '#fbf0dc', text: '#81550f' }, // 앰버
-  { solid: '#7b62b3', soft: '#eeeaf7', text: '#574089' }, // 바이올렛
-  { solid: '#5c8f3c', soft: '#eaf3e3', text: '#3f6627' }, // 그린
-  { solid: '#c96a3d', soft: '#fbebe3', text: '#8d4320' }, // 오렌지
-  { solid: '#3d9cc4', soft: '#e1f2f9', text: '#1e6685' }, // 스카이
-  { solid: '#a3559a', soft: '#f6e8f4', text: '#75366d' }, // 플럼
-  { solid: '#8a7050', soft: '#f2ece4', text: '#624d33' }, // 브라운
-];
+/** 직접 고르기 전의 기본 색이자 빠른 선택 색 */
+export const PRESET_COLORS = [
+  '#315f91',
+  '#c2607a',
+  '#2f8f83',
+  '#c08428',
+  '#7b62b3',
+  '#5c8f3c',
+  '#c96a3d',
+  '#3d9cc4',
+  '#a3559a',
+  '#8a7050',
+] as const;
 
 /** 지금은 관리자가 아닌 작성자 */
-const FORMER: AuthorColor = { solid: '#8794a5', soft: '#eff3f7', text: '#536174' };
+const FORMER_COLOR = '#8794a5';
+
+export const toAuthorColor = (hex: string): AuthorColor => ({
+  backgroundColor: hex,
+  color: getReadableText(hex),
+  // 흰 바탕에 묻히는 밝은 색은 회색 테두리로 구분한다
+  border: `1px solid ${getContrast(hex, '#ffffff') < 3 ? '#8794a5' : hex}`,
+});
+
+/** 관리자가 고른 색. 아직 고르지 않았으면 관리자 순서대로 기본 색 */
+export const getAdminHex = (admins: HandoverAdminDTO[], id: number): string => {
+  const index = admins.findIndex((admin) => admin.id === id);
+  if (index < 0) return FORMER_COLOR;
+  return admins[index].color ?? PRESET_COLORS[index % PRESET_COLORS.length];
+};
 
 export type GetAuthorColor = (authorId: number | null) => AuthorColor;
 
 export const createAuthorColors = (admins: HandoverAdminDTO[]): GetAuthorColor => {
-  const colors = new Map(admins.map(({ id }, i) => [id, PALETTE[i % PALETTE.length]]));
-  return (authorId) => (authorId === null ? undefined : colors.get(authorId)) ?? FORMER;
+  const colors = new Map(
+    admins.map(({ id }) => [id, toAuthorColor(getAdminHex(admins, id))] as const),
+  );
+  const former = toAuthorColor(FORMER_COLOR);
+  return (authorId) => (authorId === null ? undefined : colors.get(authorId)) ?? former;
 };

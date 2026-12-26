@@ -10,6 +10,7 @@ import {
   getHandovers,
   setHandoverCompleted,
   setHandoverRead,
+  setMyHandoverColor,
   updateHandover,
   updateHandoverComment,
 } from './service';
@@ -29,7 +30,25 @@ export const useHandoversQuery = (start: string, end: string) =>
   });
 
 export const useHandoverAdminsQuery = () =>
-  useQuery({ queryKey: QUERY_KEYS.handover.admins(), queryFn: getHandoverAdmins });
+  useQuery({
+    queryKey: QUERY_KEYS.handover.admins(),
+    queryFn: getHandoverAdmins,
+    // 다른 관리자가 바꾼 색도 바로 반영한다
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
+
+export const useSetMyColorMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: setMyHandoverColor,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: QUERY_KEYS.handover.admins() });
+      toast.success('내 색상을 저장했습니다.');
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+};
 
 /** 목록 갱신까지 끝나야 완료 처리되는 공통 mutation */
 const useHandoverMutation = <T>(

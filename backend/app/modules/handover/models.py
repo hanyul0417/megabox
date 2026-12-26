@@ -50,6 +50,20 @@ class HandoverNote(CreatedAtMixin, Base):
     )
 
 
+class HandoverColor(Base):
+    """관리자가 직접 고른 인수인계 표시 색상 (행이 없으면 화면의 기본 색 사용)"""
+
+    __tablename__ = "handover_color"
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+    )
+    color = Column(String(7), nullable=False, comment="#rrggbb")
+
+
 class HandoverComment(CreatedAtMixin, Base):
     """인수인계 댓글"""
 

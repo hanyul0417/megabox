@@ -1,6 +1,8 @@
 export interface HandoverAdminDTO {
   id: number;
   name: string;
+  /** 직접 고른 색(#rrggbb). 고르지 않았으면 null */
+  color: string | null;
 }
 
 export interface HandoverCommentDTO {

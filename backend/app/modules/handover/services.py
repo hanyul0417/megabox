@@ -6,8 +6,17 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import now_kst
 from app.modules.auth.models import PositionEnum, StatusEnum, User
-from app.modules.handover.models import HandoverComment, HandoverNote, HandoverRead
-from app.modules.handover.schemas import HandoverNoteRequest, HandoverNoteResponse
+from app.modules.handover.models import (
+    HandoverColor,
+    HandoverComment,
+    HandoverNote,
+    HandoverRead,
+)
+from app.modules.handover.schemas import (
+    HandoverAdminResponse,
+    HandoverNoteRequest,
+    HandoverNoteResponse,
+)
 from app.modules.notification.services import create_bulk_notifications
 
 # 월간 달력은 앞뒤 주를 포함해 최대 42일을 조회한다
@@ -64,7 +73,7 @@ def _notify(
 
 # 조회 -----
 def list_admins(db: Session) -> list[User]:
-    """현재 활동 중인 관리자 (작성자 색상, 확인 인원, 알림 대상의 기준)"""
+    """현재 활동 중인 관리자 (확인 인원, 알림 대상의 기준)"""
     return (
         db.query(User)
         .filter(
@@ -76,6 +85,19 @@ def list_admins(db: Session) -> list[User]:
         .order_by(User.id)
         .all()
     )
+
+
+def list_admins_with_color(db: Session) -> list[HandoverAdminResponse]:
+    colors = {row.user_id: row.color for row in db.query(HandoverColor)}
+    return [
+        HandoverAdminResponse(id=admin.id, name=admin.name, color=colors.get(admin.id))
+        for admin in list_admins(db)
+    ]
+
+
+def set_color(db: Session, user: User, color: str) -> None:
+    db.merge(HandoverColor(user_id=user.id, color=color))
+    db.commit()
 
 
 def list_notes(db: Session, start: date, end: date) -> list[HandoverNoteResponse]:

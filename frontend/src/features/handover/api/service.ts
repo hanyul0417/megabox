@@ -14,6 +14,9 @@ export const getHandovers = (start: string, end: string) =>
 
 export const getHandoverAdmins = () => apiClient.get<HandoverAdminDTO[]>({ url: `${BASE}/admins` });
 
+export const setMyHandoverColor = (color: string) =>
+  apiClient.put<void>({ url: `${BASE}/my-color`, data: { color } });
+
 export const createHandover = (data: HandoverNoteRequestDTO) =>
   apiClient.post<HandoverNoteDTO>({ url: `${BASE}/`, data });
 

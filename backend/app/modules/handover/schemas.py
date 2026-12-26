@@ -9,6 +9,7 @@ NoteContent = Annotated[
 CommentContent = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
 ]
+HexColor = Annotated[str, StringConstraints(to_lower=True, pattern=r"^#[0-9a-fA-F]{6}$")]
 
 
 class HandoverNoteRequest(BaseModel):
@@ -29,11 +30,14 @@ class HandoverReadRequest(BaseModel):
     read: bool
 
 
-class HandoverAdminResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class HandoverColorRequest(BaseModel):
+    color: HexColor
 
+
+class HandoverAdminResponse(BaseModel):
     id: int
     name: str
+    color: Optional[str]  # 직접 고르지 않았으면 None
 
 
 class HandoverCommentResponse(BaseModel):

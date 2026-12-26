@@ -63,29 +63,29 @@ const HandoverMonth = ({ month, days, notesByDate, onSelect, getColor }: Handove
               {notes.slice(0, 6).map((note) => (
                 <span
                   key={note.id}
-                  style={{ backgroundColor: getColor(note.author_id).solid }}
-                  className={cn('size-1.5 rounded-full', note.completed_at && 'opacity-40')}
+                  style={getColor(note.author_id)}
+                  className={cn('size-2 rounded-full', note.completed_at && 'opacity-40')}
                 />
               ))}
             </span>
 
             <span className="hidden flex-col gap-1 sm:flex">
-              {notes.slice(0, MAX_ITEMS).map((note) => {
-                const color = getColor(note.author_id);
-                return (
-                  <span
-                    key={note.id}
-                    style={{ backgroundColor: color.soft, color: color.text }}
-                    className={cn(
-                      'truncate rounded-md px-1.5 py-1 text-[11px] leading-tight font-medium',
-                      note.completed_at && 'line-through opacity-55',
-                    )}
-                  >
-                    {note.is_important && <b className="mr-1 text-danger">!</b>}
-                    {note.content.split('\n')[0]}
+              {notes.slice(0, MAX_ITEMS).map((note) => (
+                <span
+                  key={note.id}
+                  style={getColor(note.author_id)}
+                  className={cn(
+                    'rounded-md px-1.5 py-1 text-[11px] leading-snug font-medium',
+                    note.completed_at && 'line-through opacity-50',
+                  )}
+                >
+                  {/* 안쪽에서 줄을 제한해야 여백에 다음 줄이 비치지 않는다 */}
+                  <span className="break-anywhere line-clamp-2 whitespace-pre-line">
+                    {note.is_important && <b className="mr-1">!</b>}
+                    {note.content}
                   </span>
-                );
-              })}
+                </span>
+              ))}
               {notes.length > MAX_ITEMS && (
                 <span className="px-1.5 text-[11px] text-muted-foreground">
                   +{notes.length - MAX_ITEMS}건

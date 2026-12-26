@@ -75,12 +75,12 @@ const HandoverWeek = ({
               >
                 {day.getDate()}
               </span>
-              <span className="flex h-1.5 gap-0.5">
+              <span className="flex h-2 gap-0.5">
                 {authorIds.slice(0, 4).map((id) => (
                   <span
                     key={id ?? 'former'}
-                    style={{ backgroundColor: getColor(id).solid }}
-                    className={cn('size-1.5 rounded-full', isSelected && 'ring-1 ring-white/70')}
+                    style={getColor(id)}
+                    className={cn('size-2 rounded-full', isSelected && 'ring-1 ring-white/70')}
                   />
                 ))}
               </span>
