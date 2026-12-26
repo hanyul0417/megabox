@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 
 import { useSharedFoldersQuery, useUploadSharedFileMutation } from '../api/queries';
 
-import FolderSelect from './FolderSelect';
+import FolderPicker from './FolderPicker';
 
 import { Button } from '@/shared/components/ui/button';
 import { Label } from '@/shared/components/ui/label';
@@ -63,91 +63,87 @@ const SharedFileUploadForm = ({ defaultFolderId }: SharedFileUploadFormProps) =>
   };
 
   return (
-    <div className="max-w-xl space-y-5">
-      {/* 파일 */}
-      <div className="space-y-1.5">
-        <Label>
-          파일 <span className="text-destructive">*</span>
-        </Label>
-        <input
-          ref={inputRef}
-          type="file"
-          hidden
-          onChange={(e) => {
-            selectFile(e.target.files?.[0]);
-            e.target.value = '';
-          }}
-        />
-        {file ? (
-          <div className="flex items-center gap-3 rounded-xl border border-mega bg-mega/5 px-4 py-3">
-            <FileText className="size-5 shrink-0 text-mega" />
-            <div className="min-w-0 flex-1">
-              <p className="break-anywhere text-sm font-semibold text-mega">{file.name}</p>
-              <p className="text-xs text-muted-foreground">{formatFileSize(file.size)}</p>
+    <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">
+      <div className="space-y-5">
+        {/* 파일 */}
+        <div className="space-y-1.5">
+          <Label>
+            파일 <span className="text-destructive">*</span>
+          </Label>
+          <input
+            ref={inputRef}
+            type="file"
+            hidden
+            onChange={(e) => {
+              selectFile(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          {file ? (
+            <div className="flex items-center gap-3 rounded-xl border border-mega bg-mega/5 px-4 py-3">
+              <FileText className="size-5 shrink-0 text-mega" />
+              <div className="min-w-0 flex-1">
+                <p className="break-anywhere text-sm font-semibold text-mega">{file.name}</p>
+                <p className="text-xs text-muted-foreground">{formatFileSize(file.size)}</p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setFile(null)}
+                disabled={isPending}
+                aria-label="선택한 파일 취소"
+              >
+                <X className="size-4" />
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setFile(null)}
-              disabled={isPending}
-              aria-label="선택한 파일 취소"
+          ) : (
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragging(false);
+                selectFile(e.dataTransfer.files[0]);
+              }}
+              className={cn(
+                'flex w-full flex-col items-center gap-1 rounded-xl border border-dashed px-4 py-7 text-center transition-colors',
+                'focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
+                isDragging ? 'border-mega bg-mega/5' : 'border-gray-300 hover:bg-gray-50',
+              )}
             >
-              <X className="size-4" />
-            </Button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              selectFile(e.dataTransfer.files[0]);
-            }}
-            className={cn(
-              'flex w-full flex-col items-center gap-1 rounded-xl border border-dashed px-4 py-7 text-center transition-colors',
-              'focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
-              isDragging ? 'border-mega bg-mega/5' : 'border-gray-300 hover:bg-gray-50',
-            )}
-          >
-            <Upload className="mb-1 size-5 text-mega-secondary" />
-            <span className="text-sm font-semibold">파일을 선택하거나 끌어다 놓으세요</span>
-            <span className="text-xs text-muted-foreground">최대 {MAX_FILE_MB}MB</span>
-          </button>
-        )}
+              <Upload className="mb-1 size-5 text-mega-secondary" />
+              <span className="text-sm font-semibold">파일을 선택하거나 끌어다 놓으세요</span>
+              <span className="text-xs text-muted-foreground">최대 {MAX_FILE_MB}MB</span>
+            </button>
+          )}
+        </div>
+
+        {/* 설명 */}
+        <div className="space-y-1.5">
+          <Label htmlFor="shared-file-description">설명</Label>
+          <Textarea
+            id="shared-file-description"
+            placeholder="파일에 대한 설명을 입력하세요"
+            rows={3}
+            maxLength={MAX_DESCRIPTION}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            disabled={isPending}
+          />
+          <p className="text-right text-xs text-muted-foreground">
+            {description.length} / {MAX_DESCRIPTION}
+          </p>
+        </div>
       </div>
 
-      {/* 폴더 */}
-      <div className="space-y-1.5">
-        <Label htmlFor="shared-file-folder">폴더</Label>
-        <FolderSelect
-          id="shared-file-folder"
-          value={folderId}
-          onChange={setPickedFolderId}
-          disabled={isPending}
-        />
-      </div>
-
-      {/* 설명 */}
-      <div className="space-y-1.5">
-        <Label htmlFor="shared-file-description">설명</Label>
-        <Textarea
-          id="shared-file-description"
-          placeholder="파일에 대한 설명을 입력하세요"
-          rows={3}
-          maxLength={MAX_DESCRIPTION}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          disabled={isPending}
-        />
-        <p className="text-right text-xs text-muted-foreground">
-          {description.length} / {MAX_DESCRIPTION}
-        </p>
+      {/* 폴더 — 넓은 화면에서는 오른쪽 칸 전체 높이를 쓴다 */}
+      <div className="lg:row-span-2">
+        <FolderPicker value={folderId} onChange={setPickedFolderId} disabled={isPending} />
       </div>
 
       <Button onClick={handleSubmit} disabled={!file || isPending} className="w-full">
