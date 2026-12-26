@@ -57,6 +57,13 @@ async def get_current_user(
     return user
 
 
+def require_admin(user: User = Depends(get_current_user)) -> User:
+    """관리자 전용 — get_current_admin 과 달리 키오스크(system) 계정도 차단"""
+    if user.position != PositionEnum.admin:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "관리자만 이용할 수 있습니다.")
+    return user
+
+
 async def get_current_admin(user: User = Depends(get_current_user)) -> User:
     if user.position not in {PositionEnum.admin, PositionEnum.system}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin only")

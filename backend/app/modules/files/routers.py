@@ -1,12 +1,12 @@
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import get_current_user
-from app.modules.auth.models import PositionEnum, User
+from app.core.security import require_admin
+from app.modules.auth.models import User
 from app.modules.files import services
 from app.modules.files.schemas import (
     MoveFilesRequest,
@@ -16,13 +16,6 @@ from app.modules.files.schemas import (
 )
 
 router = APIRouter()
-
-
-def require_admin(user: User = Depends(get_current_user)) -> User:
-    """관리자 전용 — get_current_admin 과 달리 키오스크(system) 계정도 차단"""
-    if user.position != PositionEnum.admin:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "관리자만 이용할 수 있습니다.")
-    return user
 
 
 @router.get("/", response_model=list[SharedFileResponse], summary="자료실 파일 목록")
