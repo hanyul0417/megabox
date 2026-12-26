@@ -38,9 +38,8 @@ const DASHBOARD = {
   key: 'dashboard',
   label: '대시보드',
   path: ADMIN_ROUTES.DASHBOARD,
-  description: '이번 달 급여 현황과 승인 대기 항목을 확인합니다.',
+  description: '새로운 대시보드를 준비하고 있습니다.',
   icon: LayoutDashboard,
-  surface: 'plain',
 } as const satisfies AdminMenuItemShape & { icon: LucideIcon };
 
 /**

@@ -7,6 +7,7 @@ import SystemLayOut from '../layouts/SystemLayOut';
 
 import { adminRoute } from './adminRoutes';
 import { AuthRoute } from './AuthRoute';
+import HomeRoute from './HomeRoute';
 
 import { NotFoundPage } from '@/pages/404';
 import { ApplyPage, ApplyDayoffTab, ApplyFixedDayoffTab, ApplyShiftTab } from '@/pages/apply';
@@ -23,7 +24,6 @@ import {
   ShiftDetailPage,
 } from '@/pages/community';
 import CommunityPage from '@/pages/community/ui/CommunityPage';
-import { HomePage } from '@/pages/home';
 import { LoginPage } from '@/pages/login';
 import { MyPage } from '@/pages/mypage';
 import PayPage from '@/pages/payroll/PayPage';
@@ -81,7 +81,7 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <HomePage />,
+        element: <HomeRoute />,
       },
       {
         path: ROUTES.PAY,

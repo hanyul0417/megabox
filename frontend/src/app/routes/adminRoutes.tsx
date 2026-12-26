@@ -16,7 +16,7 @@ import { ADMIN_MENU_ITEMS, type AdminMenuKey } from '@/widgets/admin-shell';
  * 화면별로 지연 로딩하므로 관리자 기능이 늘어도 크루 화면의 번들은 커지지 않는다.
  */
 const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = {
-  dashboard: lazy(() => import('@/pages/admin-dashboard/ui/AdminDashboardPage')),
+  dashboard: lazy(() => import('@/pages/admin/ui/UnderConstruction')),
 
   handover: lazy(() => import('@/features/handover/ui/HandoverBoard')),
   'shared-files': lazy(() => import('@/features/shared-files/ui/SharedFileManagement')),
