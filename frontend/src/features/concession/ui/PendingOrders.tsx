@@ -5,7 +5,6 @@ import { usePendingOrdersQuery, useSetOrderLineStatusMutation } from '../api/que
 import { formatBoxes } from '../model/boxLine';
 
 import OrderLineBadge from './OrderLineBadge';
-import QueryState from './QueryState';
 import ReceiveDialog from './ReceiveDialog';
 
 import type { OrderDTO, OrderLineDTO } from '../api/dto';
@@ -21,6 +20,7 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
+import QueryState from '@/shared/components/ui/QueryState';
 import { Spinner } from '@/shared/components/ui/spinner';
 
 type OpenDialog =

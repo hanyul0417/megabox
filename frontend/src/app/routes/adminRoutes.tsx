@@ -30,6 +30,8 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
   'concession-sales': lazy(() => import('@/features/concession/ui/SalesManagement')),
   'concession-products': lazy(() => import('@/features/concession/ui/ProductManagement')),
 
+  distributors: lazy(() => import('@/features/accounting/ui/DistributorManagement')),
+
   signups: lazy(() =>
     import('@/features/admin/ui/PendingUsersTab').then((m) => ({ default: m.PendingUsersTab })),
   ),

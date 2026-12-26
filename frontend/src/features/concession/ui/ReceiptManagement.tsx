@@ -9,15 +9,15 @@ import { useMonthParam } from '../model/useMonthParam';
 
 import MonthNav from './MonthNav';
 import PendingOrders from './PendingOrders';
-import QueryState from './QueryState';
 import ReceiptDialog from './ReceiptDialog';
-import SearchBox from './SearchBox';
 import VendorLinesDialog from './VendorLinesDialog';
 
 import type { ReceiptDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
+import QueryState from '@/shared/components/ui/QueryState';
+import SearchBox from '@/shared/components/ui/SearchBox';
 import {
   Table,
   TableBody,

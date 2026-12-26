@@ -29,6 +29,7 @@ export const ADMIN_ROUTES = {
   CONCESSION_RECEIPTS: '/admin/concession/receipts',
   CONCESSION_SALES: '/admin/concession/sales',
   CONCESSION_PRODUCTS: '/admin/concession/products',
+  DISTRIBUTORS: '/admin/accounting/distributors',
   SIGNUPS: '/admin/cs/approvals/signups',
   REQUESTS: '/admin/cs/approvals/requests',
   USERS: '/admin/cs/staff/users',

@@ -10,7 +10,6 @@ import { calculateBoxLine, toText } from '../model/boxLine';
 import { formatNumber } from '../model/number';
 
 import BoxLineList from './BoxLineList';
-import SearchBox from './SearchBox';
 import VendorSelect from './VendorSelect';
 
 import type { OrderDTO } from '../api/dto';
@@ -27,6 +26,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import SearchBox from '@/shared/components/ui/SearchBox';
 import { Spinner } from '@/shared/components/ui/spinner';
 
 /** 품목이 이보다 많으면 검색칸을 보여준다 */

@@ -108,6 +108,11 @@
     sales: (month: string) => [...QUERY_KEYS.concession.base, 'sales', month] as const,
   },
 
+  accounting: {
+    base: ['accounting'] as const,
+    distributors: () => [...QUERY_KEYS.accounting.base, 'distributors'] as const,
+  },
+
   mypage: {
     base: ['mypage'] as const,
     profile: () => [...QUERY_KEYS.mypage.base, 'profile'] as const,

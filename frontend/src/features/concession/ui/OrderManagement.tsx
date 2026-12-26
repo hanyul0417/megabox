@@ -13,13 +13,13 @@ import { useMonthParam } from '../model/useMonthParam';
 
 import MonthNav from './MonthNav';
 import OrderLineBadge from './OrderLineBadge';
-import QueryState from './QueryState';
 import VendorLinesDialog from './VendorLinesDialog';
 
 import type { OrderDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
+import QueryState from '@/shared/components/ui/QueryState';
 
 type OpenDialog = { type: 'create' } | { type: 'edit' | 'delete'; order: OrderDTO };
 

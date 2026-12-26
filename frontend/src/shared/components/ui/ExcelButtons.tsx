@@ -9,6 +9,7 @@ interface ExcelButtonsProps {
   isDownloading: boolean;
   onSelectFile: (file: File) => void;
   isUploading: boolean;
+  uploadLabel?: string;
   /** 있으면 내보내기 버튼을 함께 보여준다 */
   onExport?: () => void;
   isExporting?: boolean;
@@ -19,6 +20,7 @@ const ExcelButtons = ({
   isDownloading,
   onSelectFile,
   isUploading,
+  uploadLabel = '엑셀 업로드',
   onExport,
   isExporting,
 }: ExcelButtonsProps) => {
@@ -32,7 +34,7 @@ const ExcelButtons = ({
       </Button>
       <Button variant="outline" onClick={() => inputRef.current?.click()} disabled={isUploading}>
         {isUploading ? <Spinner className="size-4" /> : <Upload className="size-4" />}
-        엑셀 업로드
+        {uploadLabel}
       </Button>
       {onExport && (
         <Button variant="outline" onClick={onExport} disabled={isExporting}>

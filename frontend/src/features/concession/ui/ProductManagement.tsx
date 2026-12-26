@@ -9,16 +9,16 @@ import {
 } from '../api/queries';
 import { formatNumber } from '../model/number';
 
-import ExcelButtons from './ExcelButtons';
 import ProductDialog from './ProductDialog';
-import QueryState from './QueryState';
-import SearchBox from './SearchBox';
 
 import type { ProductDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
+import ExcelButtons from '@/shared/components/ui/ExcelButtons';
+import QueryState from '@/shared/components/ui/QueryState';
+import SearchBox from '@/shared/components/ui/SearchBox';
 import {
   Table,
   TableBody,

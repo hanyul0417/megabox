@@ -1,4 +1,4 @@
-"""엑셀 업로드 읽기 (매점, 출력물 공용)"""
+"""엑셀 업로드 읽기 (매점, 출력물, 경리 공용)"""
 
 import io
 from typing import Any, Iterable
@@ -41,22 +41,52 @@ def _find_columns(row: Iterable[Any], columns: dict[str, tuple[str, ...]]) -> di
     return found
 
 
+def _fill_merged_rows(sheet: Any) -> None:
+    """위아래로 합쳐진 칸은 합쳐진 모든 줄에 같은 값을 채운다"""
+    for merged in list(sheet.merged_cells.ranges):
+        if merged.min_col != merged.max_col:
+            continue
+        value = sheet.cell(merged.min_row, merged.min_col).value
+        sheet.unmerge_cells(str(merged))
+        for number in range(merged.min_row + 1, merged.max_row + 1):
+            sheet.cell(number, merged.min_col).value = value
+
+
 def read_rows(
     file: UploadFile,
     columns: dict[str, tuple[str, ...]],
     optional: dict[str, tuple[str, ...]] | None = None,
+    all_sheets: bool = False,
 ) -> list[tuple[int, dict[str, str]]]:
     """첫 시트에서 제목 줄을 찾아 (엑셀 행 번호, {열: 글자}) 목록으로 읽는다.
 
     optional 열은 없어도 되며, 파일에 없으면 빈 글자로 채운다.
+    all_sheets 면 제목 줄이 있는 시트를 앞에서부터 찾고, 위아래로 합쳐진 칸도 채워 읽는다.
     """
     contents = file.file.read(MAX_FILE_SIZE + 1)
     if len(contents) > MAX_FILE_SIZE:
         raise HTTPException(400, "엑셀 파일은 5MB 이하만 가능합니다.")
     try:
-        workbook = openpyxl.load_workbook(io.BytesIO(contents), read_only=True, data_only=True)
+        # 합쳐진 칸 정보는 read_only 로 열면 읽을 수 없다
+        workbook = openpyxl.load_workbook(
+            io.BytesIO(contents), read_only=not all_sheets, data_only=True
+        )
         sheet = workbook.worksheets[0]
-        sheet.reset_dimensions()
+        if all_sheets:
+            sheet = next(
+                (
+                    each
+                    for each in workbook.worksheets
+                    if any(
+                        len(_find_columns(row, columns)) == len(columns)
+                        for row in each.iter_rows(max_row=HEADER_SEARCH_ROWS)
+                    )
+                ),
+                sheet,
+            )
+            _fill_merged_rows(sheet)
+        else:
+            sheet.reset_dimensions()
 
         found: dict[str, int] = {}
         rows = []
@@ -86,7 +116,7 @@ def read_rows(
 
     if not found:
         names = ", ".join(names[0] for names in columns.values())
-        raise HTTPException(400, f"제목 줄을 찾을 수 없습니다. 첫 시트에 {names} 열이 필요합니다.")
+        raise HTTPException(400, f"제목 줄을 찾을 수 없습니다. {'' if all_sheets else '첫 시트에 '}{names} 열이 필요합니다.")
     if not rows:
         raise HTTPException(400, "엑셀에 입력된 내용이 없습니다.")
     return rows

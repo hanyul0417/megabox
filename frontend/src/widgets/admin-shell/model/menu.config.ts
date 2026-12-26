@@ -1,4 +1,4 @@
-import { FolderOpen, Headset, LayoutDashboard, Popcorn } from 'lucide-react';
+import { Calculator, FolderOpen, Headset, LayoutDashboard, Popcorn } from 'lucide-react';
 
 import type { LucideIcon } from 'lucide-react';
 
@@ -133,6 +133,20 @@ const SECTIONS = [
         label: '상품',
         path: ADMIN_ROUTES.CONCESSION_PRODUCTS,
         description: '판매 상품과, 팔 때 재고에서 빠질 구성을 관리합니다.',
+      },
+    ],
+    folders: [],
+  },
+  {
+    key: 'accounting',
+    label: '경리',
+    icon: Calculator,
+    items: [
+      {
+        key: 'distributors',
+        label: '배급사',
+        path: ADMIN_ROUTES.DISTRIBUTORS,
+        description: '배급사별 계좌와 부금담당자 연락처를 관리합니다.',
       },
     ],
     folders: [],
