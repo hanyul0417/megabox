@@ -28,7 +28,7 @@ interface AdminMenuSectionShape<Item = AdminMenuItemShape> {
   key: string;
   label: string;
   icon: LucideIcon;
-  /** 폴더 없이 업무 바로 아래에 두는 화면 */
+  /** 폴더 없이 업무 바로 아래에 두는 화면. 폴더보다 아래에 보인다 */
   items: readonly Item[];
   folders: readonly AdminMenuFolderShape<Item>[];
 }
@@ -99,6 +99,20 @@ const SECTIONS = [
     ],
   },
   {
+    key: 'accounting',
+    label: '경리',
+    icon: Calculator,
+    items: [
+      {
+        key: 'distributors',
+        label: '배급사',
+        path: ADMIN_ROUTES.DISTRIBUTORS,
+        description: '배급사별 계좌와 부금담당자 연락처를 관리합니다.',
+      },
+    ],
+    folders: [],
+  },
+  {
     key: 'concession',
     label: '매점',
     icon: Popcorn,
@@ -137,22 +151,8 @@ const SECTIONS = [
     folders: [],
   },
   {
-    key: 'accounting',
-    label: '경리',
-    icon: Calculator,
-    items: [
-      {
-        key: 'distributors',
-        label: '배급사',
-        path: ADMIN_ROUTES.DISTRIBUTORS,
-        description: '배급사별 계좌와 부금담당자 연락처를 관리합니다.',
-      },
-    ],
-    folders: [],
-  },
-  {
     key: 'cs',
-    label: 'CS관리',
+    label: 'CS',
     icon: Headset,
     items: [],
     folders: [
@@ -302,8 +302,8 @@ export const ADMIN_MENU: readonly AdminMenuSection[] = SECTIONS;
 
 /** 업무에 속한 모든 화면 (폴더 안 포함) */
 export const getSectionItems = (section: AdminMenuSection): AdminMenuItem[] => [
-  ...section.items,
   ...section.folders.flatMap((folder) => folder.items),
+  ...section.items,
 ];
 
 /** 폴더 구조를 펼친 전체 화면 목록 */

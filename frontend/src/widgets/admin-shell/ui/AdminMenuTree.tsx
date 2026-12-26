@@ -141,7 +141,6 @@ const AdminMenuTree = ({ badges, onNavigate }: AdminMenuTreeProps) => {
             <p className="px-3 py-2 text-[13px] text-gray-500">아직 메뉴가 없습니다</p>
           ) : (
             <ul className="flex flex-col gap-0.5">
-              {section.items.map(renderItem)}
               {section.folders.map((folder) => {
                 const key = folderKey(section.key, folder);
                 const open = openKeys.includes(key);
@@ -158,6 +157,7 @@ const AdminMenuTree = ({ badges, onNavigate }: AdminMenuTreeProps) => {
                   </Branch>
                 );
               })}
+              {section.items.map(renderItem)}
             </ul>
           )}
         </Branch>
