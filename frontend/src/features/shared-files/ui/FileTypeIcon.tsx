@@ -34,13 +34,7 @@ const FileTypeIcon = ({ filename, className }: { filename: string; className?: s
   const extension = filename.split('.').pop()?.toLowerCase() ?? '';
   const type = TYPES.find(({ extensions }) => extensions.includes(extension));
   const Icon = type?.icon ?? File;
-  return (
-    <Icon
-      aria-hidden
-      strokeWidth={1.5}
-      className={cn('shrink-0', type?.color ?? 'text-gray-500', className)}
-    />
-  );
+  return <Icon aria-hidden className={cn('shrink-0', type?.color ?? 'text-gray-500', className)} />;
 };
 
 export default FileTypeIcon;

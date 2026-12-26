@@ -20,10 +20,11 @@ import { getVisibleItems } from '../model/filterFiles';
 
 import DeleteFolderDialog from './DeleteFolderDialog';
 import FileDetailDialog from './FileDetailDialog';
-import FileTile from './FileTile';
+import FileRow from './FileRow';
 import FolderNameDialog from './FolderNameDialog';
-import FolderTile from './FolderTile';
+import FolderRow from './FolderRow';
 import MoveFilesDialog from './MoveFilesDialog';
+import { ROW_GRID, WIDE_CELL } from './rowStyles';
 
 import type { SharedFileDTO, SharedFolderDTO } from '../api/dto';
 
@@ -216,31 +217,39 @@ const FileExplorer = ({ folderId, onOpenFolder }: FileExplorerProps) => {
         </div>
       </div>
 
-      {/* 파일 선택 */}
-      {visible.files.length > 0 && (
-        <div className="flex min-h-12 items-center gap-3 border-b border-gray-100 px-5">
-          <label className="flex cursor-pointer items-center gap-3 text-xs font-medium text-muted-foreground">
-            <Checkbox
-              checked={isAllSelected ? true : selectedFiles.length > 0 ? 'indeterminate' : false}
-              onCheckedChange={() =>
-                setSelectedIds(
-                  isAllSelected ? new Set() : new Set(visible.files.map((file) => file.id)),
-                )
-              }
-            />
-            {selectedFiles.length > 0
-              ? `파일 ${selectedFiles.length}개 선택`
-              : `${!current && !isSearching ? `${UNFILED} ` : ''}파일 전체 선택 (${visible.files.length})`}
-          </label>
-          {selectedFiles.length > 0 && (
-            <Button
-              size="sm"
-              className="ml-auto"
-              onClick={() => setDialog({ type: 'move', files: selectedFiles })}
-            >
-              <FolderInput className="size-4" />
-              이동
-            </Button>
+      {/* 머리글 — 파일을 선택하면 이동 버튼으로 바뀐다 */}
+      {!isEmpty && (
+        <div
+          className={cn(
+            ROW_GRID,
+            'h-11 border-b border-gray-200 text-xs font-medium text-muted-foreground',
+          )}
+        >
+          <Checkbox
+            aria-label="파일 전체 선택"
+            disabled={visible.files.length === 0}
+            checked={isAllSelected ? true : selectedFiles.length > 0 ? 'indeterminate' : false}
+            onCheckedChange={() =>
+              setSelectedIds(
+                isAllSelected ? new Set() : new Set(visible.files.map((file) => file.id)),
+              )
+            }
+          />
+          {selectedFiles.length > 0 ? (
+            <div className="col-span-2 flex items-center justify-between md:col-span-5">
+              <span className="text-gray-900">파일 {selectedFiles.length}개 선택</span>
+              <Button size="sm" onClick={() => setDialog({ type: 'move', files: selectedFiles })}>
+                <FolderInput className="size-4" />
+                이동
+              </Button>
+            </div>
+          ) : (
+            <>
+              <span>이름</span>
+              <span className={WIDE_CELL}>설명</span>
+              <span className={WIDE_CELL}>{isSearching ? '위치' : '날짜'}</span>
+              <span className={cn(WIDE_CELL, 'text-right')}>크기</span>
+            </>
           )}
         </div>
       )}
@@ -254,9 +263,9 @@ const FileExplorer = ({ folderId, onOpenFolder }: FileExplorerProps) => {
               : '저장된 파일이 없습니다.'}
         </p>
       ) : (
-        <ul className="grid min-h-60 grid-cols-2 content-start gap-1 p-2 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] sm:gap-2 sm:p-3">
+        <ul className="divide-y divide-gray-100">
           {visible.folders.map((folder) => (
-            <FolderTile
+            <FolderRow
               key={`folder-${folder.id}`}
               folder={folder}
               fileCount={countFiles(folder.id)}
@@ -268,7 +277,7 @@ const FileExplorer = ({ folderId, onOpenFolder }: FileExplorerProps) => {
             />
           ))}
           {visible.files.map((file) => (
-            <FileTile
+            <FileRow
               key={`file-${file.id}`}
               file={file}
               location={isSearching ? getFolderName(file.folder_id) : undefined}
