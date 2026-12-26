@@ -74,7 +74,38 @@ const SECTIONS = [
     ],
     folders: [],
   },
-  { key: 'concession', label: '매점', icon: Popcorn, items: [], folders: [] },
+  {
+    key: 'concession',
+    label: '매점',
+    icon: Popcorn,
+    items: [
+      {
+        key: 'concession-stock',
+        label: '재고',
+        path: ADMIN_ROUTES.CONCESSION_STOCK,
+        description: '월별 재고와 로스, 금액을 확인하고 실재고를 입력합니다.',
+      },
+      {
+        key: 'concession-receipts',
+        label: '입고',
+        path: ADMIN_ROUTES.CONCESSION_RECEIPTS,
+        description: '들어온 품목의 수량과 단가를 등록합니다. 재고에 바로 반영됩니다.',
+      },
+      {
+        key: 'concession-sales',
+        label: '판매',
+        path: ADMIN_ROUTES.CONCESSION_SALES,
+        description: '상품별 월 판매수량을 넣으면 구성에 따라 재고에서 차감됩니다.',
+      },
+      {
+        key: 'concession-products',
+        label: '상품',
+        path: ADMIN_ROUTES.CONCESSION_PRODUCTS,
+        description: '판매 상품과, 팔 때 재고에서 빠질 구성을 관리합니다.',
+      },
+    ],
+    folders: [],
+  },
   {
     key: 'cs',
     label: 'CS관리',

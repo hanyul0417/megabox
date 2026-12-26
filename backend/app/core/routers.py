@@ -26,6 +26,7 @@ routers = [
     ("/showtime", "상영시간표", "app.modules.showtime.routers"),
     ("/files", "자료실", "app.modules.files.routers"),
     ("/handovers", "인수인계", "app.modules.handover.routers"),
+    ("/concession", "매점", "app.modules.concession.routers"),
 ]
 
 for prefix, tag, module_path in routers:

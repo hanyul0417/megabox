@@ -30,6 +30,7 @@ from app.modules.notification.models import Notification, PushSubscription  # no
 from app.modules.chat.models import ChatMessage, ChatMessageEdit, ChatRoom, ChatRoomMember  # noqa: F401 — create_all 인식
 from app.modules.chat.realtime import run_subscriber as run_chat_subscriber
 from app.modules.chat.services import sync_global_members
+from app.modules.concession.models import Product, ProductRecipe, ProductSale, RecipeComponent, StockItem, StockMonth, StockReceipt  # noqa: F401 — create_all 인식
 from app.modules.files.models import SharedFile, SharedFolder  # noqa: F401 — create_all 인식
 from app.modules.handover.models import HandoverComment, HandoverNote, HandoverRead  # noqa: F401 — create_all 인식
 from app.modules.schedule.models.fixed_dayoff_models import FixedDayOffRequest  # noqa: F401

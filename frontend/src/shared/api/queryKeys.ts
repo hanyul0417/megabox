@@ -91,6 +91,15 @@
     folders: () => [...QUERY_KEYS.sharedFiles.base, 'folders'] as const,
   },
 
+  concession: {
+    base: ['concession'] as const,
+    items: () => [...QUERY_KEYS.concession.base, 'items'] as const,
+    stock: (month: string) => [...QUERY_KEYS.concession.base, 'stock', month] as const,
+    receipts: (month: string) => [...QUERY_KEYS.concession.base, 'receipts', month] as const,
+    products: () => [...QUERY_KEYS.concession.base, 'products'] as const,
+    sales: (month: string) => [...QUERY_KEYS.concession.base, 'sales', month] as const,
+  },
+
   mypage: {
     base: ['mypage'] as const,
     profile: () => [...QUERY_KEYS.mypage.base, 'profile'] as const,
