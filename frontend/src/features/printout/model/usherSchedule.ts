@@ -1,12 +1,15 @@
 import type { UsherShowDTO } from '../api/dto';
 
+/** 영화가 시작하고 몇 분 뒤에 문을 닫는지 */
+const CLOSE_AFTER_MINUTES = 10;
+
 export interface UsherRow {
   key: string;
   type: 'start' | 'end';
   /** 상영 시작 또는 퇴장시간 */
   time: number;
-  /** 문을 여는 시간 (종료 줄만) */
-  openAt: number | null;
+  /** 문으로 가야 하는 시간 — 시작 줄은 닫는 시간, 종료 줄은 여는 시간 */
+  doorAt: number;
   hall: string;
   movie: string;
   isAdult: boolean;
@@ -28,9 +31,6 @@ export interface UsherMovie {
 export const formatTime = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
-/** 실제로 움직여야 하는 시간. 종료 줄은 문을 여는 시간이다 */
-export const getActionTime = (row: UsherRow) => row.openAt ?? row.time;
-
 /** 파일에 나온 영화 목록 (이름순) */
 export const listMovies = (shows: UsherShowDTO[]): UsherMovie[] => {
   const movies = new Map<string, UsherMovie>();
@@ -42,7 +42,7 @@ export const listMovies = (shows: UsherShowDTO[]): UsherMovie[] => {
   return [...movies.values()].sort((a, b) => a.title.localeCompare(b.title, 'ko'));
 };
 
-/** 상영일별로 시작과 종료를 한 줄씩 만들어 움직이는 시간순으로 섞는다 */
+/** 상영일별로 시작과 종료를 한 줄씩 만들어 문으로 가는 시간순으로 섞는다 */
 export const buildDays = (
   shows: UsherShowDTO[],
   minutesByMovie: ReadonlyMap<string, number>,
@@ -57,19 +57,25 @@ export const buildDays = (
       if (minutes === undefined) throw new Error(`마이너스 시간이 없는 영화: ${show.movie}`);
       const common = { hall: show.hall, movie: show.movie, isAdult: show.is_adult };
       return [
-        { key: `${index}-start`, type: 'start', time: show.start, openAt: null, ...common },
+        {
+          key: `${index}-start`,
+          type: 'start',
+          time: show.start,
+          doorAt: show.start + CLOSE_AFTER_MINUTES,
+          ...common,
+        },
         {
           key: `${index}-end`,
           type: 'end',
           time: show.end,
-          openAt: show.end - minutes,
+          doorAt: show.end - minutes,
           ...common,
         },
       ];
     });
     rows.sort(
       (a, b) =>
-        getActionTime(a) - getActionTime(b) ||
+        a.doorAt - b.doorAt ||
         // 같은 시간이면 문 여는 일이 먼저
         a.type.localeCompare(b.type) ||
         a.hall.localeCompare(b.hall, 'ko', { numeric: true }),

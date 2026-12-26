@@ -1,7 +1,7 @@
 import { format, parseISO } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
-import { formatTime, getActionTime } from '../model/usherSchedule';
+import { formatTime } from '../model/usherSchedule';
 
 import type { UsherDay, UsherRow } from '../model/usherSchedule';
 
@@ -16,7 +16,7 @@ const GRID =
 
 const STORE_NAME = (import.meta.env.VITE_STORE_NAME as string | undefined) ?? '';
 
-const getHour = (row: UsherRow) => Math.floor(getActionTime(row) / 60);
+const getHour = (row: UsherRow) => Math.floor(row.doorAt / 60);
 
 /** 어셔 스케줄 한 장 (A4 반쪽). 왼쪽 단을 위에서 아래로 채운 뒤 오른쪽 단으로 이어진다 */
 const UsherScheduleSheet = ({ day }: { day: UsherDay }) => {
@@ -26,24 +26,22 @@ const UsherScheduleSheet = ({ day }: { day: UsherDay }) => {
   const columns = [rows.slice(0, perColumn), rows.slice(perColumn)];
 
   const renderRow = (row: UsherRow, index: number, column: UsherRow[]) => {
-    const isEnd = row.openAt !== null;
     const isNewHour = index > 0 && getHour(row) !== getHour(column[index - 1]);
     return (
       <li
         key={row.key}
         className={cn(
           GRID,
-          'border-t tabular-nums',
-          isNewHour ? 'border-gray-500' : 'border-gray-200',
-          isEnd && 'bg-ice-soft',
+          'tabular-nums',
+          // 시간이 바뀌는 곳에만 옅은 선을 긋는다
+          isNewHour && 'border-t border-gray-300',
+          row.type === 'end' && 'bg-mega-light',
           row.isAdult && 'text-[#e00000]',
         )}
         style={{ height: `${rowHeight}mm` }}
       >
-        <span className={isEnd ? undefined : 'font-bold'}>{formatTime(row.time)}</span>
-        <span className="text-[1.12em] font-extrabold">
-          {row.openAt !== null && formatTime(row.openAt)}
-        </span>
+        <span>{formatTime(row.time)}</span>
+        <span className="text-[1.12em] font-extrabold">{formatTime(row.doorAt)}</span>
         <span className="font-bold">{row.hall}</span>
         <span className="truncate font-medium tracking-tight">{row.movie}</span>
       </li>
@@ -75,13 +73,13 @@ const UsherScheduleSheet = ({ day }: { day: UsherDay }) => {
         {columns.map((column, index) => (
           <div key={index}>
             <div className={cn(GRID, 'h-[6mm] rounded-[1mm] bg-mega font-semibold text-white')}>
-              {['시작/종료', '문 열기', '관', '영화명'].map((label) => (
+              {['시작/종료', '닫기/열기', '관', '영화명'].map((label) => (
                 <span key={label} className="text-[0.8em] tracking-tight">
                   {label}
                 </span>
               ))}
             </div>
-            <ul className="[&>li:first-child]:border-t-0">{column.map(renderRow)}</ul>
+            <ul>{column.map(renderRow)}</ul>
           </div>
         ))}
       </div>
