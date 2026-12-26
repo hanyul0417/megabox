@@ -169,12 +169,12 @@ src/
 
 크루 화면과 분리된 레이아웃·테마를 쓴다. 관리자는 로그인하면 `/admin`으로 이동하고, 두 화면은 전환 버튼으로 오간다.
 
-- 메뉴: `widgets/admin-shell/model/menu.config.ts` — 사이드바, 라우트, 페이지 제목이 모두 여기서 만들어진다
+- 메뉴: `widgets/admin-shell/model/menu.config.ts` — 업무 > 폴더 > 화면 구조 (`CS관리` / `매점` / `공용`). 사이드바, 라우트, 페이지 제목이 모두 여기서 만들어진다. 매점·공용은 아직 빈 폴더
 - 라우트: `app/routes/adminRoutes.tsx` — 메뉴 키와 화면 컴포넌트 연결 (화면별 lazy loading)
 - 색상: `app/global/admin-theme.css` — `<html data-app="admin">`일 때 적용. 기본 색은 크루 화면 토큰을 그대로 쓰고 사이드바·모서리만 덮어쓴다. 컴포넌트는 크루 화면과 같은 클래스(`bg-mega` 등)를 쓴다
 - 이름: `widgets/admin-shell/model/brand.ts`
 
-**화면 추가**: `ADMIN_ROUTES`(`shared/constants/routes.ts`)에 경로 → `ADMIN_MENU`에 항목 → `ADMIN_SCREENS`에 컴포넌트. 제목과 설명은 메뉴 설정에서 렌더링되므로 화면 컴포넌트에 넣지 않는다.
+**화면 추가**: `ADMIN_ROUTES`(`shared/constants/routes.ts`)에 경로 (`/admin/{업무}/{폴더}/{화면}`) → `menu.config.ts`의 `SECTIONS`에 항목 → `ADMIN_SCREENS`에 컴포넌트. 제목과 설명은 메뉴 설정에서 렌더링되므로 화면 컴포넌트에 넣지 않는다.
 
 ### 키오스크 근태 API (`/api/workstatus/`)
 

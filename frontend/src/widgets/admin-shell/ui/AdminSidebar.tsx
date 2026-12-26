@@ -1,11 +1,13 @@
 import { ArrowLeftRight, LogOut } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link } from 'react-router';
 
-import { ADMIN_MENU, type AdminMenuItem } from '../model/menu.config';
 import { useAdminBadges } from '../model/useAdminBadges';
 
 import AdminBrand from './AdminBrand';
+import AdminMenuTree from './AdminMenuTree';
+import CountBadge from './CountBadge';
+import { focusRing } from './styles';
 
 import type { ReactNode } from 'react';
 
@@ -13,21 +15,8 @@ import { useUserQuery } from '@/entities/user/api/queries';
 import { useChatUnreadQuery } from '@/features/chat';
 import { useLogoutMutation } from '@/features/login/api/queries';
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
-import { ADMIN_ROUTES, ROUTES } from '@/shared/constants/routes';
+import { ROUTES } from '@/shared/constants/routes';
 import { cn } from '@/shared/lib/utils';
-
-const focusRing =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-ring';
-
-const CountBadge = ({ count, label }: { count: number; label: string }) =>
-  count > 0 ? (
-    <span
-      aria-label={`${label} ${count}건`}
-      className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-ice px-1.5 text-[11px] font-bold text-mega-active tabular-nums"
-    >
-      {count > 99 ? '99+' : count}
-    </span>
-  ) : null;
 
 interface AdminSidebarProps {
   /** 브랜드 오른쪽 영역 (데스크탑: 알림, 모바일: 닫기 버튼) */
@@ -44,32 +33,6 @@ const AdminSidebar = ({ action, onNavigate }: AdminSidebarProps) => {
   const { data: chatUnread } = useChatUnreadQuery();
   const { mutate: logout, isPending: isLoggingOut } = useLogoutMutation();
 
-  const renderItem = (item: AdminMenuItem) => {
-    const Icon = item.icon;
-    return (
-      <li key={item.key}>
-        <NavLink
-          to={item.path}
-          end={item.path === ADMIN_ROUTES.DASHBOARD}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            cn(
-              'flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors lg:min-h-9',
-              focusRing,
-              isActive
-                ? 'bg-sidebar-primary font-semibold text-sidebar-primary-foreground'
-                : 'font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-            )
-          }
-        >
-          <Icon className="size-4 shrink-0 opacity-80" />
-          <span className="truncate">{item.label}</span>
-          {item.badge && <CountBadge count={badges[item.badge]} label="대기" />}
-        </NavLink>
-      </li>
-    );
-  };
-
   return (
     <div className="flex h-full flex-col bg-sidebar">
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 pr-3 pl-5">
@@ -78,16 +41,7 @@ const AdminSidebar = ({ action, onNavigate }: AdminSidebarProps) => {
       </div>
 
       <nav aria-label="관리자 메뉴" className="flex-1 overflow-y-auto px-3 pt-1 pb-4">
-        {ADMIN_MENU.map((group) => (
-          <div key={group.key} className="mt-4 first:mt-0">
-            {'label' in group && (
-              <p className="mb-1 px-3 text-xs font-semibold text-gray-500">{group.label}</p>
-            )}
-            <ul className="flex flex-col gap-0.5">
-              {(group.items as readonly AdminMenuItem[]).map(renderItem)}
-            </ul>
-          </div>
-        ))}
+        <AdminMenuTree badges={badges} onNavigate={onNavigate} />
       </nav>
 
       <div className="shrink-0 border-t border-sidebar-border p-3">
@@ -99,7 +53,7 @@ const AdminSidebar = ({ action, onNavigate }: AdminSidebarProps) => {
           )}
         >
           <ArrowLeftRight className="size-4 shrink-0 opacity-80" />
-          크루 화면으로
+          커뮤니티 이동
           <CountBadge count={chatUnread?.count ?? 0} label="읽지 않은 채팅" />
         </Link>
         <div className="mt-1 flex items-center justify-between gap-2 pl-3">
