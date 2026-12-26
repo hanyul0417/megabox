@@ -171,7 +171,7 @@ src/
 
 - 메뉴: `widgets/admin-shell/model/menu.config.ts` — 사이드바, 라우트, 페이지 제목이 모두 여기서 만들어진다
 - 라우트: `app/routes/adminRoutes.tsx` — 메뉴 키와 화면 컴포넌트 연결 (화면별 lazy loading)
-- 색상: `app/global/admin-theme.css` — `<html data-app="admin">`일 때 디자인 토큰을 덮어쓴다. 컴포넌트는 크루 화면과 같은 클래스(`bg-mega` 등)를 쓴다
+- 색상: `app/global/admin-theme.css` — `<html data-app="admin">`일 때 적용. 기본 색은 크루 화면 토큰을 그대로 쓰고 사이드바·모서리만 덮어쓴다. 컴포넌트는 크루 화면과 같은 클래스(`bg-mega` 등)를 쓴다
 - 이름: `widgets/admin-shell/model/brand.ts`
 
 **화면 추가**: `ADMIN_ROUTES`(`shared/constants/routes.ts`)에 경로 → `ADMIN_MENU`에 항목 → `ADMIN_SCREENS`에 컴포넌트. 제목과 설명은 메뉴 설정에서 렌더링되므로 화면 컴포넌트에 넣지 않는다.

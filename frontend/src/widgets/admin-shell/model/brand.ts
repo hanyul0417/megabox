@@ -2,5 +2,5 @@
 export const ADMIN_BRAND = {
   name: '운영실',
   store: (import.meta.env.VITE_STORE_NAME as string | undefined) ?? '',
-  themeColor: '#f6f6f1',
+  themeColor: '#f2f6fa',
 } as const;
