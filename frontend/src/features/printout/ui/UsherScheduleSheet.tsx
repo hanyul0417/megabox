@@ -1,7 +1,6 @@
-import { format, parseISO } from 'date-fns';
-import { ko } from 'date-fns/locale';
-
 import { formatTime } from '../model/usherSchedule';
+
+import SheetHeader from './SheetHeader';
 
 import type { UsherDay, UsherRow } from '../model/usherSchedule';
 
@@ -13,8 +12,6 @@ const MAX_ROW_HEIGHT = 7;
 
 const GRID =
   'grid grid-cols-[3.1em_3.6em_2.1em_minmax(0,1fr)] items-center gap-x-[0.4em] px-[0.4em] whitespace-nowrap';
-
-const STORE_NAME = (import.meta.env.VITE_STORE_NAME as string | undefined) ?? '';
 
 const getHour = (row: UsherRow) => Math.floor(row.doorAt / 60);
 
@@ -50,22 +47,7 @@ const UsherScheduleSheet = ({ day }: { day: UsherDay }) => {
 
   return (
     <div className="flex h-full flex-col leading-none">
-      <header className="flex h-[12mm] items-start justify-between">
-        <div className="flex items-baseline gap-[2.5mm]">
-          <strong className="text-[7mm] font-extrabold tracking-tight">
-            {format(parseISO(date), 'M.d')}
-          </strong>
-          <span className="text-[4mm] font-bold">
-            {format(parseISO(date), 'EEEE', { locale: ko })}
-          </span>
-        </div>
-        <div className="space-y-[1.2mm] text-right">
-          <p className="text-[3.8mm] font-bold">어셔 스케줄</p>
-          <p className="text-[2.6mm] text-gray-500">
-            {STORE_NAME} · 총 {showCount}회
-          </p>
-        </div>
-      </header>
+      <SheetHeader title="어셔 스케줄" date={date} showCount={showCount} />
       <div
         className="grid grid-cols-2 gap-x-[4mm]"
         style={{ fontSize: `${Math.min(3.9, rowHeight * 0.64)}mm` }}

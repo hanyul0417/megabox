@@ -10,6 +10,7 @@ class UsherShow(BaseModel):
     play_date: date
     movie: str
     is_adult: bool  # 청소년관람불가
+    is_dubbed: bool  # 더빙
     hall: str  # "4관"
     # 상영일 0시부터 센 분. 자정을 넘기면 1440 이상 (25:45 → 1545)
     start: int

@@ -22,6 +22,7 @@ export const ADMIN_ROUTES = {
   HANDOVER: '/admin/common/handover',
   SHARED_FILES: '/admin/common/files',
   USHER_SCHEDULE: '/admin/common/printouts/usher-schedule',
+  TIMETABLE: '/admin/common/printouts/timetable',
   CONCESSION_STOCK: '/admin/concession/stock',
   CONCESSION_ORDERS: '/admin/concession/orders',
   CONCESSION_RECEIPTS: '/admin/concession/receipts',

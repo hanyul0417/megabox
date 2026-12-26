@@ -1,4 +1,4 @@
-import type { UsherShowDTO } from '../api/dto';
+import type { ShowDTO } from '../api/dto';
 
 /** 영화가 시작하고 몇 분 뒤에 문을 닫는지 */
 const CLOSE_AFTER_MINUTES = 10;
@@ -32,7 +32,7 @@ export const formatTime = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 /** 파일에 나온 영화 목록 (이름순) */
-export const listMovies = (shows: UsherShowDTO[]): UsherMovie[] => {
+export const listMovies = (shows: ShowDTO[]): UsherMovie[] => {
   const movies = new Map<string, UsherMovie>();
   for (const { movie, is_adult } of shows) {
     const found = movies.get(movie);
@@ -44,7 +44,7 @@ export const listMovies = (shows: UsherShowDTO[]): UsherMovie[] => {
 
 /** 상영일별로 시작과 종료를 한 줄씩 만들어 문으로 가는 시간순으로 섞는다 */
 export const buildDays = (
-  shows: UsherShowDTO[],
+  shows: ShowDTO[],
   minutesByMovie: ReadonlyMap<string, number>,
 ): UsherDay[] => {
   const dates = [...new Set(shows.map(({ play_date }) => play_date))].sort();

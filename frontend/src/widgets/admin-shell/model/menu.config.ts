@@ -83,6 +83,12 @@ const SECTIONS = [
             path: ADMIN_ROUTES.USHER_SCHEDULE,
             description: '상영시간표 엑셀을 올리면 A4 한 장에 같은 스케줄이 2장 나옵니다.',
           },
+          {
+            key: 'timetable',
+            label: '상영시간표',
+            path: ADMIN_ROUTES.TIMETABLE,
+            description: '상영시간표 엑셀을 올리면 상영관별 시간표가 A4 한 장으로 나옵니다.',
+          },
         ],
       },
     ],

@@ -1,12 +1,12 @@
-import type { UsherMovieDTO, UsherShowDTO } from './dto';
+import type { UsherMovieDTO, ShowDTO } from './dto';
 
 import { apiClient } from '@/shared/api/apiClients';
 
 const BASE = '/api/printouts';
 
 // interceptors.ts 의 multipart 변환 로직 사용 (data 객체 → FormData)
-export const uploadUsherSchedule = (file: File) =>
-  apiClient.post<UsherShowDTO[]>({
+export const uploadShows = (file: File) =>
+  apiClient.post<ShowDTO[]>({
     url: `${BASE}/usher/upload`,
     data: { file },
     headers: { 'Content-Type': 'multipart/form-data' },

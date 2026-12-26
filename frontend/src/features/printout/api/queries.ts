@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { getUsherMovies, saveUsherMovies, uploadUsherSchedule } from './service';
+import { getUsherMovies, saveUsherMovies, uploadShows } from './service';
 
 import { getErrorMessage } from '@/shared/api/error';
 import { QUERY_KEYS } from '@/shared/api/queryKeys';
@@ -9,9 +9,9 @@ import { QUERY_KEYS } from '@/shared/api/queryKeys';
 export const useUsherMoviesQuery = () =>
   useQuery({ queryKey: QUERY_KEYS.printout.usherMovies(), queryFn: getUsherMovies });
 
-export const useUploadUsherScheduleMutation = () =>
+export const useUploadShowsMutation = () =>
   useMutation({
-    mutationFn: uploadUsherSchedule,
+    mutationFn: uploadShows,
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 

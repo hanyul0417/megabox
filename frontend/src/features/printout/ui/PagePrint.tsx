@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 /** A4 가로 (mm) */
 const PAGE = { width: 297, height: 210 };
 const PX_PER_MM = 96 / 25.4;
-const COPIES = [0, 1];
 
 /** 인쇄할 때는 화면 대신 print-root 만 A4 가로로 내보낸다 */
 const PRINT_STYLE = `
@@ -16,16 +15,21 @@ const PRINT_STYLE = `
   .print-root > * + * { break-before: page; }
 }`;
 
-/** A4 한 장. 같은 내용을 좌우에 한 번씩 넣고 가운데에 자르는 선을 둔다 */
-const Page = ({ children }: { children: ReactNode }) => (
+interface PageProps {
+  copies: 1 | 2;
+  children: ReactNode;
+}
+
+/** A4 한 장. 2장이면 같은 내용을 좌우에 한 번씩 넣고 가운데에 자르는 선을 둔다 */
+const Page = ({ copies, children }: PageProps) => (
   <div
     className="flex overflow-hidden bg-white text-gray-900 [print-color-adjust:exact]"
     style={{ width: `${PAGE.width}mm`, height: `${PAGE.height}mm` }}
   >
-    {COPIES.map((copy) => (
+    {Array.from({ length: copies }, (_, copy) => (
       <div
         key={copy}
-        className="h-full w-1/2 border-dashed border-gray-300 not-first:border-l"
+        className="h-full min-w-0 flex-1 border-dashed border-gray-300 not-first:border-l"
         style={{ padding: '6mm' }}
       >
         {children}
@@ -34,16 +38,18 @@ const Page = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-interface HalfPagePrintProps {
-  /** A4 반쪽(148.5 × 210mm, 안쪽 여백 6mm)에 들어갈 내용. 하나가 A4 한 장이 된다 */
+interface PagePrintProps {
+  /** 1: A4 한 장을 통째로 사용, 2: 반으로 잘라 쓰도록 같은 내용을 2장 */
+  copies: 1 | 2;
+  /** 한 칸(안쪽 여백 6mm)에 들어갈 내용. 하나가 A4 한 장이 된다 */
   pages: { key: string; content: ReactNode }[];
 }
 
 /**
- * A4 가로를 반으로 잘라 쓰는 출력물의 미리보기 + 인쇄.
+ * A4 가로 출력물의 미리보기 + 인쇄.
  * 이 컴포넌트가 화면에 있는 동안 window.print() 를 부르면 출력물만 인쇄된다.
  */
-const HalfPagePrint = ({ pages }: HalfPagePrintProps) => {
+const PagePrint = ({ copies, pages }: PagePrintProps) => {
   const previewRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
 
@@ -68,7 +74,7 @@ const HalfPagePrint = ({ pages }: HalfPagePrintProps) => {
             style={{ height: `${PAGE.height * scale}mm` }}
           >
             <div className="origin-top-left" style={{ transform: `scale(${scale})` }}>
-              <Page>{content}</Page>
+              <Page copies={copies}>{content}</Page>
             </div>
           </div>
         ))}
@@ -77,7 +83,9 @@ const HalfPagePrint = ({ pages }: HalfPagePrintProps) => {
         <div className="print-root hidden">
           <style>{PRINT_STYLE}</style>
           {pages.map(({ key, content }) => (
-            <Page key={key}>{content}</Page>
+            <Page key={key} copies={copies}>
+              {content}
+            </Page>
           ))}
         </div>,
         document.body,
@@ -86,4 +94,4 @@ const HalfPagePrint = ({ pages }: HalfPagePrintProps) => {
   );
 };
 
-export default HalfPagePrint;
+export default PagePrint;

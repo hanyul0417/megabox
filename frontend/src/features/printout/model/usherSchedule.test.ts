@@ -2,10 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import { buildDays, formatTime, listMovies } from './usherSchedule';
 
-import type { UsherShowDTO } from '../api/dto';
+import type { ShowDTO } from '../api/dto';
 
 const show = (movie: string, hall: string, start: number, end: number, date = '2026-12-26') =>
-  ({ play_date: date, movie, is_adult: false, hall, start, end }) satisfies UsherShowDTO;
+  ({
+    play_date: date,
+    movie,
+    is_adult: false,
+    is_dubbed: false,
+    hall,
+    start,
+    end,
+  }) satisfies ShowDTO;
 
 describe('어셔 스케줄', () => {
   it('시작 줄은 10분 뒤 문 닫는 시간, 종료 줄은 문 여는 시간 순서로 놓는다', () => {
