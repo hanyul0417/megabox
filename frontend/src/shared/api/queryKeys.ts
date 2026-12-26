@@ -78,6 +78,13 @@
     broadcastContacts: () => [...QUERY_KEYS.admin.base, 'broadcast-contacts'] as const,
   },
 
+  handover: {
+    base: ['handover'] as const,
+    lists: () => [...QUERY_KEYS.handover.base, 'list'] as const,
+    list: (start: string, end: string) => [...QUERY_KEYS.handover.lists(), start, end] as const,
+    admins: () => [...QUERY_KEYS.handover.base, 'admins'] as const,
+  },
+
   sharedFiles: {
     base: ['shared-files'] as const,
     list: () => [...QUERY_KEYS.sharedFiles.base, 'list'] as const,

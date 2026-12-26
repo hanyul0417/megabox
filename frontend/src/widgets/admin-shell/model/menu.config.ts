@@ -59,6 +59,13 @@ const SECTIONS = [
     icon: FolderOpen,
     items: [
       {
+        key: 'handover',
+        label: '인수인계',
+        path: ADMIN_ROUTES.HANDOVER,
+        description: '근무 중 전달할 내용을 남기고 댓글로 확인합니다. 관리자만 볼 수 있습니다.',
+        surface: 'plain',
+      },
+      {
         key: 'shared-files',
         label: '자료실',
         path: ADMIN_ROUTES.SHARED_FILES,

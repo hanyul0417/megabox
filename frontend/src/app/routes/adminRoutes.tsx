@@ -18,6 +18,7 @@ import { ADMIN_MENU_ITEMS, type AdminMenuKey } from '@/widgets/admin-shell';
 const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = {
   dashboard: lazy(() => import('@/pages/admin-dashboard/ui/AdminDashboardPage')),
 
+  handover: lazy(() => import('@/features/handover/ui/HandoverBoard')),
   'shared-files': lazy(() => import('@/features/shared-files/ui/SharedFileManagement')),
 
   signups: lazy(() =>
