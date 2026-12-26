@@ -154,13 +154,13 @@ const SharedFileList = ({ view, onViewChange }: SharedFileListProps) => {
                         {file.description}
                       </p>
                     )}
-                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2.5 text-xs text-muted-foreground tabular-nums">
                       <span className="flex min-w-0 items-center gap-1">
                         <Folder className="size-3 shrink-0" />
                         <span className="break-anywhere">{folderName ?? '미분류'}</span>
                       </span>
                       <span>
-                        · {file.created_at.slice(0, 10)} · {formatFileSize(file.file_size)}
+                        {file.created_at.slice(0, 10)} · {formatFileSize(file.file_size)}
                       </span>
                     </p>
                   </div>
