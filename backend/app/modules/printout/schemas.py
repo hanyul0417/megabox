@@ -1,0 +1,27 @@
+from datetime import date
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class UsherShow(BaseModel):
+    play_date: date
+    movie: str
+    is_adult: bool  # 청소년관람불가
+    hall: str  # "4관"
+    # 상영일 0시부터 센 분. 자정을 넘기면 1440 이상 (25:45 → 1545)
+    start: int
+    end: int
+
+
+class UsherMovieMinutes(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    title: Title
+    minutes: int = Field(ge=0, le=60)
+
+
+class SaveUsherMoviesRequest(BaseModel):
+    movies: list[UsherMovieMinutes] = Field(min_length=1, max_length=200)

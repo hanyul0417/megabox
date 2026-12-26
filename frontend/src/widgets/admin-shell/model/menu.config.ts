@@ -72,7 +72,20 @@ const SECTIONS = [
         description: '파일을 설명과 함께 저장합니다. 관리자만 볼 수 있습니다.',
       },
     ],
-    folders: [],
+    folders: [
+      {
+        key: 'printouts',
+        label: '출력물',
+        items: [
+          {
+            key: 'usher-schedule',
+            label: '어셔 스케줄',
+            path: ADMIN_ROUTES.USHER_SCHEDULE,
+            description: '상영시간표 엑셀을 올리면 A4 한 장에 같은 스케줄이 2장 나옵니다.',
+          },
+        ],
+      },
+    ],
   },
   {
     key: 'concession',

@@ -33,6 +33,7 @@ from app.modules.chat.services import sync_global_members
 from app.modules.concession.models import OrderLine, Product, ProductRecipe, ProductSale, PurchaseOrder, RecipeComponent, StockItem, StockMonth, StockReceipt, Vendor  # noqa: F401 — create_all 인식
 from app.modules.files.models import SharedFile, SharedFolder  # noqa: F401 — create_all 인식
 from app.modules.handover.models import HandoverComment, HandoverNote, HandoverRead  # noqa: F401 — create_all 인식
+from app.modules.printout.models import UsherMovie  # noqa: F401 — create_all 인식
 from app.modules.schedule.models.fixed_dayoff_models import FixedDayOffRequest  # noqa: F401
 from app.modules.community.models import Post, Comment, PostLike, CommentLike, CommentMention, PostAttachment  # noqa: F401 — create_all 인식
 
