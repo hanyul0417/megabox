@@ -1,20 +1,39 @@
-import { Plus, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { Building2, EllipsisVertical, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
 
-import { useStockSheetQuery, useUpdateStockMonthMutation } from '../api/queries';
+import {
+  useDeleteVendorMutation,
+  useDownloadStockTemplateMutation,
+  useExportStockMutation,
+  useStockItemsQuery,
+  useStockSheetQuery,
+  useUpdateStockMonthMutation,
+  useUploadStockMutation,
+  useVendorsQuery,
+} from '../api/queries';
 import { formatNumber, PRICE_DECIMALS, QUANTITY_DECIMALS } from '../model/number';
 import { useMonthParam } from '../model/useMonthParam';
 
+import ExcelButtons from './ExcelButtons';
 import MonthNav from './MonthNav';
 import NumberCell from './NumberCell';
 import QueryState from './QueryState';
 import SearchBox from './SearchBox';
 import StockItemDialog from './StockItemDialog';
+import VendorDialog from './VendorDialog';
+import VendorSelect from './VendorSelect';
 
-import type { StockRowDTO } from '../api/dto';
+import type { StockItemDTO, StockRowDTO, VendorDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
+import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import {
   Table,
   TableBody,
@@ -32,20 +51,119 @@ const NUMBER_HEAD = 'h-9 px-2 text-right';
 /** 가로로 밀어도 품목명은 왼쪽에 고정한다 */
 const STICKY = 'sticky left-0 z-10 max-w-36 sm:max-w-52';
 
+/** 서버가 항상 만들어 두는 기본 업체. 이름을 바꾸거나 삭제할 수 없다 */
+const DEFAULT_VENDOR = '기타';
+
+type OpenDialog =
+  | { type: 'item'; item?: StockItemDTO; vendorId: number | null }
+  | { type: 'vendor'; vendor?: VendorDTO }
+  | { type: 'deleteVendor'; vendor: VendorDTO };
+
 const sum = (rows: StockRowDTO[], key: 'received_amount' | 'stock_amount') =>
   rows.reduce((total, row) => total + row[key], 0);
 
 const StockManagement = () => {
   const [month, setMonth] = useMonthParam();
   const [search, setSearch] = useState('');
-  const [dialog, setDialog] = useState<'new' | StockRowDTO | null>(null);
+  const [vendorId, setVendorId] = useState<number | null>(null);
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const sheetQuery = useStockSheetQuery(month);
+  const vendorsQuery = useVendorsQuery();
+  const { data: items = [] } = useStockItemsQuery();
   const updateMutation = useUpdateStockMonthMutation();
+  const deleteVendorMutation = useDeleteVendorMutation();
+  const uploadMutation = useUploadStockMutation();
+  const templateMutation = useDownloadStockTemplateMutation();
+  const exportMutation = useExportStockMutation();
+  const closeDialog = () => setDialog(null);
 
+  const vendors = vendorsQuery.data ?? [];
   const allRows = sheetQuery.data?.rows ?? [];
   const unlinked = sheetQuery.data?.unlinked_products ?? [];
   const keyword = search.trim().toLowerCase();
-  const rows = allRows.filter((row) => row.name.toLowerCase().includes(keyword));
+  const rows = allRows.filter(
+    (row) =>
+      row.name.toLowerCase().includes(keyword) && (vendorId === null || row.vendor_id === vendorId),
+  );
+  // 삭제한 업체라도 지난달 기록이 있으면 함께 보여준다
+  const groups = [
+    ...vendors,
+    ...rows
+      .filter(
+        (row, index) =>
+          !vendors.some(({ id }) => id === row.vendor_id) &&
+          rows.findIndex(({ vendor_id }) => vendor_id === row.vendor_id) === index,
+      )
+      .map((row): VendorDTO => ({ id: row.vendor_id, name: row.vendor_name })),
+  ]
+    .filter(({ id }) => vendorId === null || id === vendorId)
+    .map((vendor) => ({ vendor, rows: rows.filter((row) => row.vendor_id === vendor.id) }))
+    // 새로 만든 업체에 품목을 넣을 수 있게 빈 업체도 보여주되, 검색 중에는 숨긴다
+    .filter((group) => group.rows.length > 0 || !keyword);
+
+  const renderVendor = ({ vendor, rows: vendorRows }: (typeof groups)[number]) => (
+    <TableRow className="bg-gray-50 hover:bg-gray-50">
+      <TableCell className={cn(STICKY, 'bg-gray-50 py-1')}>
+        <span className="flex items-center gap-1.5 font-bold text-gray-900">
+          <span className="truncate" title={vendor.name}>
+            {vendor.name}
+          </span>
+          <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
+            {vendorRows.length}
+          </span>
+        </span>
+      </TableCell>
+      <TableCell colSpan={7} className="px-2 py-1">
+        {vendors.some(({ id }) => id === vendor.id) && (
+          <span className="flex items-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-mega-secondary"
+              aria-label={`${vendor.name}에 품목 추가`}
+              onClick={() => setDialog({ type: 'item', vendorId: vendor.id })}
+            >
+              <Plus className="size-4" />
+              품목
+            </Button>
+            {vendor.name !== DEFAULT_VENDOR && (
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-gray-400"
+                    aria-label={`${vendor.name} 업체 메뉴`}
+                  >
+                    <EllipsisVertical className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem onSelect={() => setDialog({ type: 'vendor', vendor })}>
+                    <Pencil className="size-4" />
+                    이름 변경
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => setDialog({ type: 'deleteVendor', vendor })}
+                  >
+                    <Trash2 className="size-4" />
+                    업체 삭제
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </span>
+        )}
+      </TableCell>
+      <TableCell className={cn(NUMBER_CELL, 'font-semibold text-gray-600')}>
+        {formatNumber(sum(vendorRows, 'received_amount'))}
+      </TableCell>
+      <TableCell className={cn(NUMBER_CELL, 'pr-4 font-bold text-gray-900')}>
+        {formatNumber(sum(vendorRows, 'stock_amount'))}
+      </TableCell>
+    </TableRow>
+  );
 
   const renderRow = (row: StockRowDTO) => {
     const save =
@@ -53,18 +171,38 @@ const StockManagement = () => {
       (value: number | null) =>
         updateMutation.mutateAsync({ month, itemId: row.item_id, data: { [field]: value } });
 
+    const item = items.find(({ id }) => id === row.item_id);
+
     return (
       // 월을 바꾸면 입력 중이던 칸이 다음 달로 넘어가지 않게 새로 만든다
       <TableRow key={`${month}-${row.item_id}`}>
         <TableCell className={cn(STICKY, 'bg-white py-1.5')}>
           <button
             type="button"
-            onClick={() => setDialog(row)}
+            disabled={!item}
+            onClick={() => item && setDialog({ type: 'item', item, vendorId: item.vendor_id })}
             title={`${row.name} 수정`}
-            className="flex max-w-full items-baseline gap-1.5 rounded text-left hover:underline"
+            className="block max-w-full rounded text-left enabled:hover:underline"
           >
-            <span className="truncate font-semibold text-gray-900">{row.name}</span>
-            <span className="shrink-0 text-xs text-muted-foreground">{row.unit}</span>
+            <span className="flex items-baseline gap-1.5">
+              <span className="truncate font-semibold text-gray-900">{row.name}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{row.unit}</span>
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {row.product_count === 0 && <span className="text-warning">상품 연결 없음</span>}
+              {[
+                row.product_count > 0 && `상품 ${row.product_count}개`,
+                row.capacity,
+                row.pack_size !== 1 && `박스 ${formatNumber(row.pack_size)}`,
+              ]
+                .filter(Boolean)
+                .map((text, index) => (
+                  <Fragment key={index}>
+                    {(index > 0 || row.product_count === 0) && ' · '}
+                    {text}
+                  </Fragment>
+                ))}
+            </span>
           </button>
         </TableCell>
         <TableCell className={NUMBER_CELL}>
@@ -136,13 +274,38 @@ const StockManagement = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthNav month={month} onChange={setMonth} />
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <SearchBox label="품목 검색" value={search} onChange={setSearch} />
-          <Button className="w-full sm:w-auto" onClick={() => setDialog('new')}>
-            <Plus className="size-4" />
-            품목 추가
-          </Button>
+        <div className="flex w-full flex-wrap gap-2 *:[button]:flex-1 sm:w-auto sm:*:[button]:flex-none">
+          <ExcelButtons
+            onDownloadTemplate={() => templateMutation.mutate(month)}
+            isDownloading={templateMutation.isPending}
+            onSelectFile={(file) => uploadMutation.mutate({ month, file })}
+            isUploading={uploadMutation.isPending}
+            onExport={() => exportMutation.mutate(month)}
+            isExporting={exportMutation.isPending}
+          />
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 *:[button]:flex-1 sm:*:[button]:flex-none">
+        <VendorSelect
+          allowAll
+          className="w-full sm:w-44"
+          vendors={vendors}
+          value={vendorId}
+          onChange={setVendorId}
+        />
+        <SearchBox label="품목 검색" value={search} onChange={setSearch} />
+        <Button
+          variant="outline"
+          className="sm:ml-auto"
+          onClick={() => setDialog({ type: 'vendor' })}
+        >
+          <Building2 className="size-4" />
+          업체 추가
+        </Button>
+        <Button onClick={() => setDialog({ type: 'item', vendorId })}>
+          <Plus className="size-4" />
+          품목 추가
+        </Button>
       </div>
 
       {unlinked.length > 0 && (
@@ -163,12 +326,8 @@ const StockManagement = () => {
       )}
 
       <QueryState query={sheetQuery}>
-        {rows.length === 0 ? (
-          <p className="py-16 text-center text-sm text-muted-foreground">
-            {allRows.length > 0
-              ? '검색 결과가 없습니다.'
-              : '재고 품목이 없습니다. 품목 추가를 눌러 시작하세요.'}
-          </p>
+        {groups.length === 0 ? (
+          <p className="py-16 text-center text-sm text-muted-foreground">검색 결과가 없습니다.</p>
         ) : (
           <>
             <div className="overflow-hidden rounded-xl border border-gray-200">
@@ -194,7 +353,7 @@ const StockManagement = () => {
                       로스
                     </TableHead>
                     <TableHead rowSpan={2} className={NUMBER_HEAD}>
-                      입고단가
+                      입고단가(개당)
                     </TableHead>
                     <TableHead rowSpan={2} className={NUMBER_HEAD}>
                       입고금액
@@ -208,7 +367,14 @@ const StockManagement = () => {
                     <TableHead className={cn(NUMBER_HEAD, 'h-8')}>차이</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>{rows.map(renderRow)}</TableBody>
+                <TableBody>
+                  {groups.map((group) => (
+                    <Fragment key={group.vendor.id}>
+                      {renderVendor(group)}
+                      {group.rows.map(renderRow)}
+                    </Fragment>
+                  ))}
+                </TableBody>
                 <TableFooter>
                   <TableRow>
                     <TableCell className={cn(STICKY, 'bg-gray-50 font-bold')}>합계</TableCell>
@@ -231,20 +397,41 @@ const StockManagement = () => {
                 실재고를 입력하지 않으면 전월재고 + 입고 − 판매 − 폐기로 계산한 수량을 씁니다.
                 차이는 입력한 실재고에서 이 수량을 뺀 값입니다.
               </li>
+              <li>
+                입고단가는 박스 단가를 박스당 수량으로 나눈 개당 금액입니다. 고치면 이 달 계산에만
+                쓰입니다.
+              </li>
               <li>실재고 합계 = 실재고수량 × 입고단가. 실재고는 다음 달 전월재고로 넘어갑니다.</li>
             </ul>
           </>
         )}
       </QueryState>
 
-      {dialog && (
+      {dialog?.type === 'item' && (
         <StockItemDialog
-          item={
-            dialog === 'new'
-              ? undefined
-              : { id: dialog.item_id, name: dialog.name, unit: dialog.unit }
+          item={dialog.item}
+          defaultVendorId={dialog.vendorId}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.type === 'vendor' && <VendorDialog vendor={dialog.vendor} onClose={closeDialog} />}
+      {dialog?.type === 'deleteVendor' && (
+        <ConfirmDialog
+          open
+          title="업체를 삭제하시겠습니까?"
+          description={`'${dialog.vendor.name}' 업체가 목록에서 빠집니다. 품목이 있으면 다른 업체로 옮긴 뒤 삭제할 수 있습니다.`}
+          confirmLabel="삭제"
+          variant="destructive"
+          isPending={deleteVendorMutation.isPending}
+          onConfirm={() =>
+            deleteVendorMutation.mutate(dialog.vendor.id, {
+              onSuccess: () => {
+                setVendorId(null);
+                closeDialog();
+              },
+            })
           }
-          onClose={() => setDialog(null)}
+          onCancel={closeDialog}
         />
       )}
     </div>

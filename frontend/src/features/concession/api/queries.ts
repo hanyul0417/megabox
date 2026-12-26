@@ -3,28 +3,49 @@ import { toast } from 'sonner';
 
 import {
   createReceipts,
+  deleteOrder,
   deleteProduct,
   deleteReceipt,
   deleteStockItem,
+  deleteVendor,
   downloadProductTemplate,
   downloadSalesTemplate,
+  downloadStockTemplate,
+  exportStock,
+  getOrders,
+  getPendingOrders,
   getProducts,
   getReceipts,
   getSales,
   getStockItems,
   getStockSheet,
+  getVendors,
+  receiveOrderLines,
+  saveOrder,
   saveProduct,
   saveStockItem,
+  saveVendor,
+  setOrderLineStatus,
   setSale,
   updateReceipt,
   updateStockMonth,
   uploadProducts,
   uploadSales,
+  uploadStock,
 } from './service';
 
 import { getErrorMessage } from '@/shared/api/error';
 import { QUERY_KEYS } from '@/shared/api/queryKeys';
 import { downloadBlob } from '@/shared/lib/file';
+
+export const useVendorsQuery = () =>
+  useQuery({ queryKey: QUERY_KEYS.concession.vendors(), queryFn: getVendors });
+
+export const useOrdersQuery = (month: string) =>
+  useQuery({ queryKey: QUERY_KEYS.concession.orders(month), queryFn: () => getOrders(month) });
+
+export const usePendingOrdersQuery = () =>
+  useQuery({ queryKey: QUERY_KEYS.concession.pendingOrders(), queryFn: getPendingOrders });
 
 export const useStockItemsQuery = () =>
   useQuery({ queryKey: QUERY_KEYS.concession.items(), queryFn: getStockItems });
@@ -55,13 +76,38 @@ const useConcessionMutation = <TData, TVariables>(
   const qc = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: async (data) => {
-      await qc.invalidateQueries({ queryKey: QUERY_KEYS.concession.base });
+    onSuccess: (data) => {
       if (getMessage) toast.success(getMessage(data));
     },
     onError: (error) => toast.error(getErrorMessage(error)),
+    // 실패해도 갱신한다 — 다른 관리자가 먼저 바꾼 내용이 바로 보인다
+    onSettled: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.concession.base }),
   });
 };
+
+export const useSaveVendorMutation = () =>
+  useConcessionMutation(saveVendor, () => '업체를 저장했습니다.');
+
+export const useDeleteVendorMutation = () =>
+  useConcessionMutation(deleteVendor, () => '업체를 삭제했습니다.');
+
+export const useSaveOrderMutation = () =>
+  useConcessionMutation(saveOrder, () => '발주를 저장했습니다.');
+
+export const useDeleteOrderMutation = () =>
+  useConcessionMutation(deleteOrder, () => '발주를 삭제했습니다.');
+
+export const useReceiveOrderLinesMutation = () =>
+  useConcessionMutation(receiveOrderLines, () => '입고 처리했습니다.');
+
+export const useSetOrderLineStatusMutation = () =>
+  useConcessionMutation(setOrderLineStatus, () => '입고 상태를 바꿨습니다.');
+
+export const useUploadStockMutation = () =>
+  useConcessionMutation(
+    uploadStock,
+    ({ created, updated }) => `품목 ${created}개를 추가하고 ${updated}개를 수정했습니다.`,
+  );
 
 export const useSaveStockItemMutation = () =>
   useConcessionMutation(saveStockItem, () => '재고 품목을 저장했습니다.');
@@ -112,4 +158,18 @@ export const useDownloadSalesTemplateMutation = () =>
     mutationFn: downloadSalesTemplate,
     onSuccess: (blob, month) => downloadBlob(blob, `판매수량 ${month}.xlsx`),
     onError: () => toast.error('양식을 내려받지 못했습니다.'),
+  });
+
+export const useDownloadStockTemplateMutation = () =>
+  useMutation({
+    mutationFn: downloadStockTemplate,
+    onSuccess: (blob, month) => downloadBlob(blob, `재고 등록 양식 ${month}.xlsx`),
+    onError: () => toast.error('양식을 내려받지 못했습니다.'),
+  });
+
+export const useExportStockMutation = () =>
+  useMutation({
+    mutationFn: exportStock,
+    onSuccess: (blob, month) => downloadBlob(blob, `매점 재고 ${month}.xlsx`),
+    onError: () => toast.error('내보내지 못했습니다.'),
   });

@@ -1,17 +1,50 @@
-export interface StockItemDTO {
+export interface VendorDTO {
   id: number;
   name: string;
-  unit: string;
-  last_price: number | null;
 }
 
-export type SaveStockItemRequestDTO = Pick<StockItemDTO, 'name' | 'unit'>;
+export interface StockItemDTO {
+  id: number;
+  vendor_id: number;
+  vendor_name: string;
+  name: string;
+  unit: string;
+  capacity: string | null;
+  /** 박스당 수량 */
+  pack_size: number;
+  /** 최근 박스 단가 */
+  last_price: number | null;
+  /** 이 품목이 빠지는 상품과, 상품 1개를 팔 때 빠지는 수량 */
+  products: { product_id: number; code: string; name: string; quantity: number }[];
+}
+
+export interface SaveStockItemRequestDTO {
+  vendor_id: number;
+  name: string;
+  unit: string;
+  capacity: string;
+  pack_size: number;
+  products: { product_id: number; quantity: number }[];
+  /** true 면 지난달 기록까지 새 연결로 다시 계산, false 면 이번 달부터 적용 */
+  apply_to_past: boolean;
+}
+
+export interface UploadStockResponseDTO {
+  created: number;
+  updated: number;
+}
 
 /** *_auto 는 자동 계산값, *_input 은 직접 입력한 값(없으면 null) */
 export interface StockRowDTO {
   item_id: number;
+  vendor_id: number;
+  vendor_name: string;
   name: string;
   unit: string;
+  capacity: string | null;
+  pack_size: number;
+  /** 연결된 상품 수 */
+  product_count: number;
   opening: number;
   opening_auto: number;
   opening_input: number | null;
@@ -23,6 +56,7 @@ export interface StockRowDTO {
   actual_input: number | null;
   /** 실재고 − 계산재고. 실재고를 입력하지 않았으면 null */
   difference: number | null;
+  /** 개당 단가 */
   unit_price: number | null;
   unit_price_auto: number | null;
   unit_price_input: number | null;
@@ -44,26 +78,85 @@ export interface UpdateStockMonthRequestDTO {
   unit_price?: number | null;
 }
 
-export interface ReceiptDTO {
+/** 박스 단위 입력. 재고에는 quantity × pack_size 만큼 들어간다 */
+interface BoxAmountDTO {
+  /** 박스 수 */
+  quantity: number;
+  /** 박스당 수량 */
+  pack_size: number;
+  /** 박스 단가 */
+  unit_price: number;
+}
+
+export interface ReceiptDTO extends BoxAmountDTO {
   id: number;
   item_id: number;
+  vendor_name: string;
   item_name: string;
   unit: string;
   received_date: string;
-  quantity: number;
-  unit_price: number;
   amount: number;
+  /** null 이면 발주 없이 직접 입고한 내역 */
+  order_line_id: number | null;
 }
 
 export interface CreateReceiptsRequestDTO {
   received_date: string;
-  lines: { item_id: number; quantity: number; unit_price: number }[];
+  lines: (BoxAmountDTO & { item_id: number })[];
 }
 
-export interface UpdateReceiptRequestDTO {
+export interface UpdateReceiptRequestDTO extends BoxAmountDTO {
   received_date: string;
+}
+
+/** waiting=입고 대기, later=추후 입고, missing=안 들어옴, done=입고 완료 */
+export type OrderLineStatus = 'waiting' | 'later' | 'missing' | 'done';
+
+export interface OrderLineDTO {
+  id: number;
+  item_id: number;
+  item_name: string;
+  unit: string;
   quantity: number;
-  unit_price: number;
+  pack_size: number;
+  unit_price: number | null;
+  /** 들어온 박스 수 */
+  received: number;
+  /** 남은 박스 수 */
+  remaining: number;
+  status: OrderLineStatus;
+  expected_date: string | null;
+}
+
+export interface OrderDTO {
+  id: number;
+  vendor_id: number;
+  vendor_name: string;
+  order_date: string;
+  lines: OrderLineDTO[];
+}
+
+export interface SaveOrderRequestDTO {
+  vendor_id: number;
+  order_date: string;
+  lines: { item_id: number; quantity: number; pack_size: number; unit_price: number | null }[];
+}
+
+export interface ReceiveOrderLinesRequestDTO {
+  received_date: string;
+  lines: (BoxAmountDTO & {
+    line_id: number;
+    /** 화면에서 본 남은 박스 수 — 그 사이 다른 관리자가 처리했으면 서버가 막는다 */
+    remaining: number;
+    /** 덜 들어왔을 때 나머지 처리 */
+    rest: 'later' | 'missing' | null;
+    expected_date: string | null;
+  })[];
+}
+
+export interface OrderLineStatusRequestDTO {
+  status: 'waiting' | 'later' | 'missing';
+  expected_date?: string | null;
 }
 
 export interface ProductDTO {

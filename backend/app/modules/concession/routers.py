@@ -5,16 +5,20 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import require_admin
-from app.modules.concession import services
+from app.modules.concession import order_services, services, stock_excel
 from app.modules.concession.excel import XLSX_MEDIA_TYPE
 from app.modules.concession.schemas import (
     Month,
+    OrderLineStatusRequest,
+    OrderRequest,
+    OrderResponse,
     ProductRequest,
     ProductResponse,
     ProductUploadResponse,
     ReceiptCreateRequest,
     ReceiptResponse,
     ReceiptUpdateRequest,
+    ReceiveRequest,
     SaleRequest,
     SaleResponse,
     SaleUploadResponse,
@@ -22,6 +26,9 @@ from app.modules.concession.schemas import (
     StockItemResponse,
     StockMonthUpdate,
     StockSheetResponse,
+    StockUploadResponse,
+    VendorRequest,
+    VendorResponse,
 )
 
 # 매점은 모든 기능이 관리자 전용
@@ -39,23 +46,41 @@ def _xlsx(contents: bytes, filename: str) -> Response:
     )
 
 
+# ── 업체 ──────────────────────────────────────────────────────────────────
+@router.get("/vendors", response_model=list[VendorResponse], summary="업체 목록")
+def list_vendors(db: Session = Depends(get_db)):
+    return services.list_vendors(db)
+
+
+@router.post("/vendors", response_model=VendorResponse, status_code=CREATED, summary="업체 추가")
+def create_vendor(body: VendorRequest, db: Session = Depends(get_db)):
+    return services.create_vendor(db, body.name)
+
+
+@router.put("/vendors/{vendor_id}", status_code=NO_CONTENT, summary="업체 이름 변경")
+def rename_vendor(vendor_id: int, body: VendorRequest, db: Session = Depends(get_db)):
+    services.rename_vendor(db, vendor_id, body.name)
+
+
+@router.delete("/vendors/{vendor_id}", status_code=NO_CONTENT, summary="업체 삭제")
+def delete_vendor(vendor_id: int, db: Session = Depends(get_db)):
+    services.delete_vendor(db, vendor_id)
+
+
 # ── 재고 ──────────────────────────────────────────────────────────────────
 @router.get("/items", response_model=list[StockItemResponse], summary="재고 품목 목록")
 def list_items(db: Session = Depends(get_db)):
     return services.list_items(db)
 
 
-@router.post(
-    "/items", response_model=StockItemResponse, status_code=CREATED, summary="재고 품목 추가"
-)
+@router.post("/items", status_code=NO_CONTENT, summary="재고 품목 추가")
 def create_item(body: StockItemRequest, db: Session = Depends(get_db)):
-    item = services.create_item(db, body)
-    return {"id": item.id, "name": item.name, "unit": item.unit}
+    services.save_item(db, body)
 
 
 @router.put("/items/{item_id}", status_code=NO_CONTENT, summary="재고 품목 수정")
 def update_item(item_id: int, body: StockItemRequest, db: Session = Depends(get_db)):
-    services.update_item(db, item_id, body)
+    services.save_item(db, body, item_id)
 
 
 @router.delete("/items/{item_id}", status_code=NO_CONTENT, summary="재고 품목 삭제")
@@ -73,6 +98,59 @@ def update_stock_month(
     month: Month, item_id: int, body: StockMonthUpdate, db: Session = Depends(get_db)
 ):
     services.update_stock_month(db, month, item_id, body)
+
+
+@router.get("/stock/template", summary="재고 엑셀 양식")
+def stock_template(month: Month, db: Session = Depends(get_db)):
+    return _xlsx(stock_excel.template(db, month), f"재고 등록 양식 {month}.xlsx")
+
+
+@router.get("/stock/export", summary="재고표 엑셀 내보내기")
+def export_stock(month: Month, db: Session = Depends(get_db)):
+    return _xlsx(stock_excel.export(db, month), f"매점 재고 {month}.xlsx")
+
+
+@router.post("/stock/upload", response_model=StockUploadResponse, summary="재고 엑셀 업로드")
+def upload_stock(month: Month, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    return stock_excel.upload(db, month, file)
+
+
+# ── 발주 ──────────────────────────────────────────────────────────────────
+@router.get("/orders", response_model=list[OrderResponse], summary="발주 목록")
+def list_orders(month: Month, db: Session = Depends(get_db)):
+    return order_services.list_orders(db, month)
+
+
+@router.get("/orders/pending", response_model=list[OrderResponse], summary="입고 대기 중인 발주")
+def list_pending_orders(db: Session = Depends(get_db)):
+    return order_services.list_pending(db)
+
+
+@router.post("/orders", status_code=NO_CONTENT, summary="발주 등록")
+def create_order(body: OrderRequest, db: Session = Depends(get_db)):
+    order_services.save_order(db, body)
+
+
+@router.put("/orders/{order_id}", status_code=NO_CONTENT, summary="발주 수정")
+def update_order(order_id: int, body: OrderRequest, db: Session = Depends(get_db)):
+    order_services.save_order(db, body, order_id)
+
+
+@router.delete("/orders/{order_id}", status_code=NO_CONTENT, summary="발주 삭제")
+def delete_order(order_id: int, db: Session = Depends(get_db)):
+    order_services.delete_order(db, order_id)
+
+
+@router.post("/order-lines/receive", status_code=NO_CONTENT, summary="발주 품목 입고 확인")
+def receive_lines(body: ReceiveRequest, db: Session = Depends(get_db)):
+    order_services.receive(db, body)
+
+
+@router.put(
+    "/order-lines/{line_id}/status", status_code=NO_CONTENT, summary="추후 입고 / 안 들어옴 처리"
+)
+def set_line_status(line_id: int, body: OrderLineStatusRequest, db: Session = Depends(get_db)):
+    order_services.set_status(db, line_id, body)
 
 
 # ── 입고 ──────────────────────────────────────────────────────────────────

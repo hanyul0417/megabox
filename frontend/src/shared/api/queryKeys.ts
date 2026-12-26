@@ -93,7 +93,10 @@
 
   concession: {
     base: ['concession'] as const,
+    vendors: () => [...QUERY_KEYS.concession.base, 'vendors'] as const,
     items: () => [...QUERY_KEYS.concession.base, 'items'] as const,
+    orders: (month: string) => [...QUERY_KEYS.concession.base, 'orders', month] as const,
+    pendingOrders: () => [...QUERY_KEYS.concession.base, 'orders', 'pending'] as const,
     stock: (month: string) => [...QUERY_KEYS.concession.base, 'stock', month] as const,
     receipts: (month: string) => [...QUERY_KEYS.concession.base, 'receipts', month] as const,
     products: () => [...QUERY_KEYS.concession.base, 'products'] as const,

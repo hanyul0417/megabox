@@ -3,13 +3,16 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { useDeleteReceiptMutation, useReceiptsQuery } from '../api/queries';
+import { formatBoxes } from '../model/boxLine';
 import { formatNumber } from '../model/number';
 import { useMonthParam } from '../model/useMonthParam';
 
 import MonthNav from './MonthNav';
+import PendingOrders from './PendingOrders';
 import QueryState from './QueryState';
 import ReceiptDialog from './ReceiptDialog';
 import SearchBox from './SearchBox';
+import VendorLinesDialog from './VendorLinesDialog';
 
 import type { ReceiptDTO } from '../api/dto';
 
@@ -37,20 +40,32 @@ const ReceiptManagement = () => {
 
   const keyword = search.trim().toLowerCase();
   const receipts = (receiptsQuery.data ?? []).filter((receipt) =>
-    receipt.item_name.toLowerCase().includes(keyword),
+    `${receipt.vendor_name} ${receipt.item_name}`.toLowerCase().includes(keyword),
   );
   const today = format(new Date(), 'yyyy-MM-dd');
   const defaultDate = today.startsWith(month) ? today : `${month}-01`;
 
+  // 다른 달 날짜로 저장했으면 그 달을 보여준다
+  const showMonthOf = (date: string) => {
+    if (!date.startsWith(month)) setMonth(date.slice(0, 7));
+  };
+
   return (
     <div className="space-y-4">
+      <PendingOrders />
+
+      <h2 className="pt-4 text-sm font-semibold text-muted-foreground">입고 내역</h2>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthNav month={month} onChange={setMonth} />
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <SearchBox label="품목 검색" value={search} onChange={setSearch} />
-          <Button className="w-full sm:w-auto" onClick={() => setDialog({ type: 'create' })}>
+          <SearchBox label="업체, 품목 검색" value={search} onChange={setSearch} />
+          <Button
+            variant="outline"
+            className="w-full sm:w-auto"
+            onClick={() => setDialog({ type: 'create' })}
+          >
             <Plus className="size-4" />
-            입고 등록
+            직접 입고
           </Button>
         </div>
       </div>
@@ -66,9 +81,10 @@ const ReceiptManagement = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>입고일</TableHead>
+                  <TableHead>업체</TableHead>
                   <TableHead>품목</TableHead>
                   <TableHead className="text-right">입고수량</TableHead>
-                  <TableHead className="text-right">입고단가</TableHead>
+                  <TableHead className="text-right">개당 단가</TableHead>
                   <TableHead className="text-right">입고금액</TableHead>
                   <TableHead className="w-24" />
                 </TableRow>
@@ -79,15 +95,17 @@ const ReceiptManagement = () => {
                     <TableCell className="py-1.5 text-gray-600 tabular-nums">
                       {receipt.received_date}
                     </TableCell>
+                    <TableCell className="py-1.5 text-gray-600">{receipt.vendor_name}</TableCell>
                     <TableCell className="py-1.5 font-semibold text-gray-900">
                       {receipt.item_name}
                     </TableCell>
                     <TableCell className="py-1.5 text-right tabular-nums">
-                      {formatNumber(receipt.quantity)}{' '}
-                      <span className="text-xs text-muted-foreground">{receipt.unit}</span>
+                      {formatBoxes(receipt.quantity, receipt.pack_size, receipt.unit)}
                     </TableCell>
                     <TableCell className="py-1.5 text-right tabular-nums">
-                      {formatNumber(receipt.unit_price)}
+                      {formatNumber(
+                        Math.round((receipt.unit_price / receipt.pack_size) * 100) / 100,
+                      )}
                     </TableCell>
                     <TableCell className="py-1.5 text-right font-semibold text-gray-900 tabular-nums">
                       {formatNumber(receipt.amount)}
@@ -116,7 +134,7 @@ const ReceiptManagement = () => {
               </TableBody>
               <TableFooter>
                 <TableRow>
-                  <TableCell colSpan={4} className="font-bold">
+                  <TableCell colSpan={5} className="font-bold">
                     합계
                   </TableCell>
                   <TableCell className="text-right font-bold text-mega tabular-nums">
@@ -130,22 +148,22 @@ const ReceiptManagement = () => {
         )}
       </QueryState>
 
-      {(dialog?.type === 'create' || dialog?.type === 'edit') && (
-        <ReceiptDialog
-          receipt={dialog.type === 'edit' ? dialog.receipt : undefined}
+      {dialog?.type === 'create' && (
+        <VendorLinesDialog
+          mode="receipt"
           defaultDate={defaultDate}
-          // 다른 달 날짜로 저장했으면 그 달을 보여준다
-          onSaved={(date) => {
-            if (!date.startsWith(month)) setMonth(date.slice(0, 7));
-          }}
+          onSaved={showMonthOf}
           onClose={closeDialog}
         />
+      )}
+      {dialog?.type === 'edit' && (
+        <ReceiptDialog receipt={dialog.receipt} onSaved={showMonthOf} onClose={closeDialog} />
       )}
       {dialog?.type === 'delete' && (
         <ConfirmDialog
           open
           title="입고 내역을 삭제하시겠습니까?"
-          description={`${dialog.receipt.received_date} ${dialog.receipt.item_name} ${formatNumber(dialog.receipt.quantity)}${dialog.receipt.unit} 입고가 삭제되고 재고에서도 빠집니다.`}
+          description={`${dialog.receipt.received_date} ${dialog.receipt.item_name} ${formatBoxes(dialog.receipt.quantity, dialog.receipt.pack_size, dialog.receipt.unit)} 입고가 삭제되고 재고에서도 빠집니다.${dialog.receipt.order_line_id === null ? '' : ' 발주한 품목은 다시 입고 확인에 나타납니다.'}`}
           confirmLabel="삭제"
           variant="destructive"
           isPending={deleteMutation.isPending}

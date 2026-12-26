@@ -83,13 +83,19 @@ const SECTIONS = [
         key: 'concession-stock',
         label: '재고',
         path: ADMIN_ROUTES.CONCESSION_STOCK,
-        description: '월별 재고와 로스, 금액을 확인하고 실재고를 입력합니다.',
+        description: '업체별로 월 재고와 로스, 금액을 관리합니다.',
+      },
+      {
+        key: 'concession-orders',
+        label: '발주',
+        path: ADMIN_ROUTES.CONCESSION_ORDERS,
+        description: '업체별로 발주합니다. 발주한 품목은 입고 메뉴에서 들어왔는지 확인합니다.',
       },
       {
         key: 'concession-receipts',
         label: '입고',
         path: ADMIN_ROUTES.CONCESSION_RECEIPTS,
-        description: '들어온 품목의 수량과 단가를 등록합니다. 재고에 바로 반영됩니다.',
+        description: '발주한 품목이 들어왔는지 확인합니다. 확인한 수량은 재고에 바로 반영됩니다.',
       },
       {
         key: 'concession-sales',

@@ -22,6 +22,7 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
   'shared-files': lazy(() => import('@/features/shared-files/ui/SharedFileManagement')),
 
   'concession-stock': lazy(() => import('@/features/concession/ui/StockManagement')),
+  'concession-orders': lazy(() => import('@/features/concession/ui/OrderManagement')),
   'concession-receipts': lazy(() => import('@/features/concession/ui/ReceiptManagement')),
   'concession-sales': lazy(() => import('@/features/concession/ui/SalesManagement')),
   'concession-products': lazy(() => import('@/features/concession/ui/ProductManagement')),

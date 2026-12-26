@@ -310,6 +310,39 @@ def run_migrations(engine):
                     "REFERENCES shared_folder (id) ON DELETE SET NULL"
                 ))
 
+        # 매점: 업체, 용량, 박스당 수량, 발주 연결 — 업체·발주 테이블은 create_all 이 먼저 생성한다
+        if inspector.has_table("concession_stock_item"):
+            item_cols = [c["name"] for c in inspector.get_columns("concession_stock_item")]
+            if "vendor_id" not in item_cols:
+                conn.execute(text(
+                    "INSERT IGNORE INTO concession_vendor (name, is_active, created_at) "
+                    "VALUES ('기타', TRUE, NOW())"
+                ))
+                conn.execute(text(
+                    "ALTER TABLE concession_stock_item "
+                    "ADD COLUMN vendor_id INT NULL COMMENT '업체 id', "
+                    "ADD COLUMN capacity VARCHAR(50) NULL COMMENT '용량 (선택)', "
+                    "ADD COLUMN pack_size DECIMAL(12, 3) NOT NULL DEFAULT 1 COMMENT '박스당 수량'"
+                ))
+                conn.execute(text(
+                    "UPDATE concession_stock_item SET vendor_id = "
+                    "(SELECT id FROM concession_vendor WHERE name = '기타')"
+                ))
+                conn.execute(text(
+                    "ALTER TABLE concession_stock_item MODIFY vendor_id INT NOT NULL COMMENT '업체 id', "
+                    "ADD CONSTRAINT fk_concession_item_vendor FOREIGN KEY (vendor_id) "
+                    "REFERENCES concession_vendor (id)"
+                ))
+            receipt_cols = [c["name"] for c in inspector.get_columns("concession_receipt")]
+            if "pack_size" not in receipt_cols:
+                conn.execute(text(
+                    "ALTER TABLE concession_receipt "
+                    "ADD COLUMN pack_size DECIMAL(12, 3) NOT NULL DEFAULT 1 COMMENT '박스당 수량', "
+                    "ADD COLUMN order_line_id INT NULL COMMENT '발주 품목 id (NULL=직접 입고)', "
+                    "ADD CONSTRAINT fk_concession_receipt_order_line FOREIGN KEY (order_line_id) "
+                    "REFERENCES concession_order_line (id)"
+                ))
+
         # 쪽지(message) 기능 제거 — 채팅으로 대체. 테이블과 쪽지 알림을 삭제한다
         if inspector.has_table("messages"):
             conn.execute(text("DROP TABLE messages"))

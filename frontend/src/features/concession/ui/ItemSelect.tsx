@@ -34,7 +34,7 @@ const ItemSelect = ({ items, value, onChange, excludedIds = [], className }: Ite
         .filter((item) => item.id === value || !excludedIds.includes(item.id))
         .map((item) => (
           <SelectItem key={item.id} value={String(item.id)}>
-            {item.name} ({item.unit})
+            {item.name} ({item.vendor_name})
           </SelectItem>
         ))}
     </SelectContent>

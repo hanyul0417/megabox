@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.config import now_kst
-from app.modules.concession import excel
+from app.modules.concession import excel, order_services
 from app.modules.concession.models import (
     Product,
     ProductRecipe,
@@ -17,6 +17,7 @@ from app.modules.concession.models import (
     StockItem,
     StockMonth,
     StockReceipt,
+    Vendor,
 )
 from app.modules.concession.schemas import (
     MAX_SALE,
@@ -29,6 +30,7 @@ from app.modules.concession.schemas import (
 )
 
 ZERO = Decimal(0)
+DEFAULT_VENDOR = "기타"
 # 처음 등록한 구성은 지난달 판매에도 적용한다
 FIRST_MONTH = "0000-01"
 
@@ -37,14 +39,77 @@ def _this_month() -> str:
     return now_kst().strftime("%Y-%m")
 
 
-def _month_range(month: str) -> tuple[date, date]:
+def month_range(month: str) -> tuple[date, date]:
     """[이번 달 1일, 다음 달 1일)"""
     year, number = map(int, month.split("-"))
     return date(year, number, 1), date(year + number // 12, number % 12 + 1, 1)
 
 
-def _won(quantity: Decimal, price: Decimal | None) -> int:
+def won(quantity: Decimal, price: Decimal | None) -> int:
     return int((quantity * (price or ZERO)).quantize(Decimal(1), ROUND_HALF_UP))
+
+
+# ── 업체 ──────────────────────────────────────────────────────────────────
+def list_vendors(db: Session) -> list[Vendor]:
+    get_or_create_vendor(db, DEFAULT_VENDOR)
+    db.commit()
+    vendors = db.query(Vendor).filter(Vendor.is_active).order_by(Vendor.name).all()
+    return sorted(vendors, key=lambda vendor: vendor.name == DEFAULT_VENDOR)  # 기타는 맨 뒤
+
+
+def get_or_create_vendor(db: Session, name: str) -> Vendor:
+    vendor = db.query(Vendor).filter(Vendor.name == name).first()
+    if vendor is None:
+        vendor = Vendor(name=name)
+        db.add(vendor)
+        try:
+            db.flush()
+        except IntegrityError as error:
+            db.rollback()
+            raise HTTPException(409, "업체를 다시 저장해 주세요.") from error
+    vendor.is_active = True
+    return vendor
+
+
+def get_vendor(db: Session, vendor_id: int) -> Vendor:
+    vendor = db.get(Vendor, vendor_id)
+    if not vendor or not vendor.is_active:
+        raise HTTPException(404, "업체를 찾을 수 없습니다.")
+    return vendor
+
+
+def create_vendor(db: Session, name: str) -> Vendor:
+    if db.query(Vendor.id).filter(Vendor.name == name, Vendor.is_active).first():
+        raise HTTPException(409, "같은 이름의 업체가 이미 있습니다.")
+    vendor = get_or_create_vendor(db, name)
+    db.commit()
+    db.refresh(vendor)
+    return vendor
+
+
+def rename_vendor(db: Session, vendor_id: int, name: str) -> None:
+    vendor = get_vendor(db, vendor_id)
+    if vendor.name == DEFAULT_VENDOR:
+        raise HTTPException(400, f"'{DEFAULT_VENDOR}' 업체는 바꿀 수 없습니다.")
+    if db.query(Vendor.id).filter(Vendor.name == name, Vendor.id != vendor_id).first():
+        raise HTTPException(409, "이미 있거나 전에 쓰던 업체 이름입니다.")
+    vendor.name = name
+    db.commit()
+
+
+def delete_vendor(db: Session, vendor_id: int) -> None:
+    vendor = get_vendor(db, vendor_id)
+    if vendor.name == DEFAULT_VENDOR:
+        raise HTTPException(400, f"'{DEFAULT_VENDOR}' 업체는 삭제할 수 없습니다.")
+    count = (
+        db.query(StockItem)
+        .filter(StockItem.vendor_id == vendor_id, StockItem.deleted_month.is_(None))
+        .count()
+    )
+    if count:
+        raise HTTPException(409, f"재고 품목 {count}개를 다른 업체로 옮기거나 먼저 삭제해 주세요.")
+    vendor.is_active = False
+    db.commit()
 
 
 # ── 재고 품목 ─────────────────────────────────────────────────────────────
@@ -55,14 +120,14 @@ def _get_item(db: Session, item_id: int) -> StockItem:
     return item
 
 
-def _check_items(db: Session, item_ids: list[int]) -> None:
-    count = (
-        db.query(StockItem)
-        .filter(StockItem.id.in_(item_ids), StockItem.deleted_month.is_(None))
-        .count()
+def check_items(db: Session, item_ids: list[int], vendor_id: int | None = None) -> None:
+    query = db.query(StockItem).filter(
+        StockItem.id.in_(item_ids), StockItem.deleted_month.is_(None)
     )
-    if count != len(set(item_ids)):
-        raise HTTPException(400, "삭제되었거나 없는 재고 품목이 있습니다.")
+    if vendor_id is not None:
+        query = query.filter(StockItem.vendor_id == vendor_id)
+    if query.count() != len(set(item_ids)):
+        raise HTTPException(400, "삭제되었거나 업체가 바뀐 재고 품목이 있습니다. 새로고침해 주세요.")
 
 
 def _check_item_name(db: Session, name: str, except_id: int | None = None) -> None:
@@ -75,55 +140,105 @@ def _check_item_name(db: Session, name: str, except_id: int | None = None) -> No
         raise HTTPException(409, "같은 이름의 재고 품목이 이미 있습니다.")
 
 
+def product_links(db: Session) -> dict[int, list[dict]]:
+    """품목별로 연결된 상품 (이번 달 구성 기준)"""
+    recipes = _load_recipes(db)
+    month = _this_month()
+    links = defaultdict(list)
+    for product in db.query(Product).filter(Product.is_active).order_by(Product.code):
+        for component in _recipe_at(recipes[product.id], month):
+            links[component.item_id].append(
+                {
+                    "product_id": product.id,
+                    "code": product.code,
+                    "name": product.name,
+                    "quantity": component.quantity,
+                }
+            )
+    return links
+
+
 def list_items(db: Session) -> list[dict]:
-    items = db.query(StockItem).filter(StockItem.deleted_month.is_(None)).order_by(StockItem.name)
     prices = dict(
         db.query(StockReceipt.item_id, StockReceipt.unit_price)
         .order_by(StockReceipt.received_date, StockReceipt.id)
         .all()
     )
+    links = product_links(db)
     return [
-        {"id": item.id, "name": item.name, "unit": item.unit, "last_price": prices.get(item.id)}
-        for item in items
+        {
+            "id": item.id,
+            "vendor_id": item.vendor_id,
+            "vendor_name": item.vendor.name,
+            "name": item.name,
+            "unit": item.unit,
+            "capacity": item.capacity,
+            "pack_size": item.pack_size,
+            "last_price": prices.get(item.id),
+            "products": links[item.id],
+        }
+        for item in db.query(StockItem)
+        .options(joinedload(StockItem.vendor))
+        .filter(StockItem.deleted_month.is_(None))
+        .order_by(StockItem.name)
     ]
 
 
-def create_item(db: Session, body: StockItemRequest) -> StockItem:
-    _check_item_name(db, body.name)
-    item = StockItem(name=body.name, unit=body.unit)
-    db.add(item)
-    db.commit()
-    db.refresh(item)
-    return item
+def save_item(db: Session, body: StockItemRequest, item_id: int | None = None) -> None:
+    values = body.model_dump(
+        exclude_unset=item_id is not None, exclude={"products", "apply_to_past"}
+    )
+    if values.get("vendor_id") is None:
+        values.pop("vendor_id", None)
+        if item_id is None:
+            values["vendor_id"] = get_or_create_vendor(db, DEFAULT_VENDOR).id
+    else:
+        get_vendor(db, values["vendor_id"])
+    if "capacity" in values:
+        values["capacity"] = values["capacity"] or None
 
-
-def update_item(db: Session, item_id: int, body: StockItemRequest) -> StockItem:
-    item = _get_item(db, item_id)
+    item = StockItem() if item_id is None else _get_item(db, item_id)
     _check_item_name(db, body.name, item_id)
-    item.name = body.name
-    item.unit = body.unit
+    for key, value in values.items():
+        setattr(item, key, value)
+    if item_id is None:
+        db.add(item)
+        db.flush()
+    if body.products is not None:
+        wanted = {link.product_id: link.quantity for link in body.products}
+        if len(wanted) != len(body.products):
+            raise HTTPException(400, "같은 상품이 두 번 연결되어 있습니다.")
+        save_product_links(db, {item.id: wanted}, body.apply_to_past)
     db.commit()
-    db.refresh(item)
-    return item
+
+
+def save_product_links(
+    db: Session, links: dict[int, dict[int, Decimal]], apply_to_past: bool = False
+) -> None:
+    """{품목: {상품: 차감 수량}} 대로 상품 구성을 맞춘다. 상품의 다른 품목 구성은 그대로 둔다"""
+    product_ids = [i for (i,) in db.query(Product.id).filter(Product.is_active)]
+    if not set().union(*links.values()) <= set(product_ids):
+        raise HTTPException(400, "삭제되었거나 없는 상품이 있습니다.")
+    recipes = _load_recipes(db)
+    month = _this_month()
+    for product_id in product_ids:
+        current = {c.item_id: c.quantity for c in _recipe_at(recipes[product_id], month)}
+        wanted = {i: q for i, q in current.items() if i not in links}
+        wanted |= {i: products[product_id] for i, products in links.items() if product_id in products}
+        if wanted != current or links.keys() & current.keys():
+            _save_recipe(db, product_id, wanted, recipes[product_id], apply_to_past)
 
 
 def delete_item(db: Session, item_id: int) -> None:
     """이번 달부터 재고표에서 뺀다. 지난달까지의 기록은 남는다"""
     item = _get_item(db, item_id)
-    month = _this_month()
-    recipes = _load_recipes(db)
-    active = {
-        product.id: product.name for product in db.query(Product).filter(Product.is_active)
-    }
-    used = [
-        name
-        for product_id, name in active.items()
-        if any(c.item_id == item_id for c in _recipe_at(recipes[product_id], month))
-    ]
+    used = product_links(db)[item_id]
     if used:
         more = f" 외 {len(used) - 1}개" if len(used) > 1 else ""
-        raise HTTPException(409, f"'{used[0]}'{more} 상품의 구성에서 먼저 빼 주세요.")
-    item.deleted_month = month
+        raise HTTPException(409, f"'{used[0]['name']}'{more} 상품과의 연결을 먼저 빼 주세요.")
+    if order_services.has_pending(db, item_id):
+        raise HTTPException(409, "입고를 기다리는 발주가 있습니다. 입고 메뉴에서 먼저 처리해 주세요.")
+    item.deleted_month = _this_month()
     db.commit()
 
 
@@ -153,22 +268,26 @@ def get_stock(db: Session, month: str) -> dict:
 
     계산재고 = 전월재고 + 입고 - 판매(상품 판매수량 x 구성) - 폐기
     다음 달 전월재고 = 실재고 (입력하지 않았으면 계산재고)
-    입고단가 = 직접 수정한 값 > 그 달 마지막 입고단가 > 지난달 단가
+    입고수량 = 박스 수 x 박스당 수량, 입고단가 = 박스 단가 / 박스당 수량 (개당)
+    입고단가는 직접 수정한 값 > 그 달 마지막 입고단가 > 지난달 단가 순으로 쓴다
     """
-    _, end = _month_range(month)
+    _, end = month_range(month)
 
     receipts = defaultdict(list)
-    for item_id, received, quantity, price in (
+    for item_id, received, boxes, pack_size, box_price in (
         db.query(
             StockReceipt.item_id,
             StockReceipt.received_date,
             StockReceipt.quantity,
+            StockReceipt.pack_size,
             StockReceipt.unit_price,
         )
         .filter(StockReceipt.received_date < end)
         .order_by(StockReceipt.received_date, StockReceipt.id)
     ):
-        receipts[item_id, received.strftime("%Y-%m")].append((quantity, price))
+        receipts[item_id, received.strftime("%Y-%m")].append(
+            (boxes * pack_size, box_price / pack_size, won(boxes, box_price))
+        )
 
     recipes = _load_recipes(db)
     sold = defaultdict(lambda: ZERO)
@@ -189,8 +308,11 @@ def get_stock(db: Session, month: str) -> dict:
     for item_id, recorded_month in (*receipts, *sold, *inputs):
         months[item_id].add(recorded_month)
 
+    links = product_links(db)
     rows = []
-    for item in db.query(StockItem).order_by(StockItem.name):
+    for item in (
+        db.query(StockItem).options(joinedload(StockItem.vendor)).order_by(StockItem.name)
+    ):
         if item.deleted_month and month >= item.deleted_month:
             continue
 
@@ -207,7 +329,7 @@ def get_stock(db: Session, month: str) -> dict:
             opening = closing if opening_input is None else opening_input
             price_auto = lines[-1][1] if lines else last_price
             price = price_auto if price_input is None else price_input
-            received = sum((quantity for quantity, _ in lines), ZERO)
+            received = sum((quantity for quantity, _, _ in lines), ZERO)
             used = sold.get((item.id, current), ZERO)
             expected = opening + received - used - waste
             row = {
@@ -223,18 +345,30 @@ def get_stock(db: Session, month: str) -> dict:
                 "unit_price": price,
                 "unit_price_auto": price_auto,
                 "unit_price_input": price_input,
-                "received_amount": sum(_won(quantity, p) for quantity, p in lines),
+                "received_amount": sum(amount for _, _, amount in lines),
             }
             closing = expected if actual is None else actual
             last_price = price
-        row["stock_amount"] = _won(closing, last_price)
+        row["stock_amount"] = won(closing, last_price)
 
         # 삭제한 품목은 지난달 표에 기록이 있을 때만 보여준다
         if item.deleted_month and not (
             row["opening"] or row["received"] or row["sold"] or row["waste"] or closing
         ):
             continue
-        rows.append({"item_id": item.id, "name": item.name, "unit": item.unit, **row})
+        rows.append(
+            {
+                "item_id": item.id,
+                "vendor_id": item.vendor_id,
+                "vendor_name": item.vendor.name,
+                "name": item.name,
+                "unit": item.unit,
+                "capacity": item.capacity,
+                "pack_size": item.pack_size,
+                "product_count": len(links[item.id]),
+                **row,
+            }
+        )
 
     names = (
         [n for (n,) in db.query(Product.name).filter(Product.id.in_(unlinked)).order_by(Product.name)]
@@ -265,12 +399,15 @@ def _receipt_response(receipt: StockReceipt) -> dict:
     return {
         "id": receipt.id,
         "item_id": receipt.item_id,
+        "vendor_name": receipt.item.vendor.name,
         "item_name": receipt.item.name,
         "unit": receipt.item.unit,
         "received_date": receipt.received_date,
         "quantity": receipt.quantity,
+        "pack_size": receipt.pack_size,
         "unit_price": receipt.unit_price,
-        "amount": _won(receipt.quantity, receipt.unit_price),
+        "amount": won(receipt.quantity, receipt.unit_price),
+        "order_line_id": receipt.order_line_id,
     }
 
 
@@ -282,18 +419,18 @@ def _get_receipt(db: Session, receipt_id: int) -> StockReceipt:
 
 
 def list_receipts(db: Session, month: str) -> list[dict]:
-    start, end = _month_range(month)
+    start, end = month_range(month)
     return [
         _receipt_response(receipt)
         for receipt in db.query(StockReceipt)
-        .options(joinedload(StockReceipt.item))
+        .options(joinedload(StockReceipt.item).joinedload(StockItem.vendor))
         .filter(StockReceipt.received_date >= start, StockReceipt.received_date < end)
         .order_by(StockReceipt.received_date.desc(), StockReceipt.id.desc())
     ]
 
 
 def create_receipts(db: Session, body: ReceiptCreateRequest) -> None:
-    _check_items(db, [line.item_id for line in body.lines])
+    check_items(db, [line.item_id for line in body.lines])
     db.add_all(
         StockReceipt(received_date=body.received_date, **line.model_dump()) for line in body.lines
     )
@@ -344,19 +481,16 @@ def list_products(db: Session) -> list[dict]:
 
 
 def _save_recipe(
-    db: Session, product_id: int, components: list[ComponentRequest], apply_to_past: bool
+    db: Session,
+    product_id: int,
+    wanted: dict[int, Decimal],
+    recipes: list[ProductRecipe],
+    apply_to_past: bool,
 ) -> None:
-    wanted = {component.item_id: component.quantity for component in components}
-    if len(wanted) != len(components):
-        raise HTTPException(400, "같은 재고 품목이 두 번 들어 있습니다.")
-
     month = _this_month()
-    recipes = _load_recipes(db)[product_id]
     current = {c.item_id: c.quantity for c in _recipe_at(recipes, month)}
     if wanted == current and not (apply_to_past and len(recipes) > 1):
         return
-    if wanted:
-        _check_items(db, list(wanted))
 
     start_month = FIRST_MONTH if apply_to_past or not recipes else month
     for recipe in recipes:
@@ -370,6 +504,17 @@ def _save_recipe(
             components=[RecipeComponent(item_id=i, quantity=q) for i, q in wanted.items()],
         )
     )
+
+
+def _save_components(
+    db: Session, product_id: int, components: list[ComponentRequest], apply_to_past: bool
+) -> None:
+    wanted = {component.item_id: component.quantity for component in components}
+    if len(wanted) != len(components):
+        raise HTTPException(400, "같은 재고 품목이 두 번 들어 있습니다.")
+    if wanted:
+        check_items(db, list(wanted))
+    _save_recipe(db, product_id, wanted, _load_recipes(db)[product_id], apply_to_past)
 
 
 def _commit_product(db: Session) -> None:
@@ -394,7 +539,7 @@ def create_product(db: Session, body: ProductRequest) -> None:
     except IntegrityError as error:
         db.rollback()
         raise HTTPException(409, "같은 상품코드가 이미 있습니다.") from error
-    _save_recipe(db, product.id, body.components, body.apply_to_past)
+    _save_components(db, product.id, body.components, body.apply_to_past)
     _commit_product(db)
 
 
@@ -409,7 +554,7 @@ def update_product(db: Session, product_id: int, body: ProductRequest) -> None:
             else "삭제한 상품이 쓰던 상품코드입니다. 다른 코드를 입력해 주세요.",
         )
     product.code, product.name = body.code, body.name
-    _save_recipe(db, product_id, body.components, body.apply_to_past)
+    _save_components(db, product_id, body.components, body.apply_to_past)
     _commit_product(db)
 
 

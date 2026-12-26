@@ -1,8 +1,12 @@
 import type {
   CreateReceiptsRequestDTO,
+  OrderDTO,
+  OrderLineStatusRequestDTO,
   ProductDTO,
   ReceiptDTO,
+  ReceiveOrderLinesRequestDTO,
   SaleDTO,
+  SaveOrderRequestDTO,
   SaveProductRequestDTO,
   SaveStockItemRequestDTO,
   StockItemDTO,
@@ -11,6 +15,8 @@ import type {
   UpdateStockMonthRequestDTO,
   UploadProductsResponseDTO,
   UploadSalesResponseDTO,
+  UploadStockResponseDTO,
+  VendorDTO,
 } from './dto';
 
 import { apiClient } from '@/shared/api/apiClients';
@@ -31,6 +37,17 @@ const uploadExcel = <T>(url: string, file: File, params?: { month: string }) =>
 
 const downloadExcel = (url: string, params?: { month: string }) =>
   apiClient.get<Blob>({ url, params, responseType: 'blob', timeout: EXCEL_TIMEOUT });
+
+// 업체
+export const getVendors = () => apiClient.get<VendorDTO[]>({ url: `${BASE}/vendors` });
+
+export const saveVendor = ({ id, name }: { id?: number; name: string }) =>
+  id === undefined
+    ? apiClient.post<void>({ url: `${BASE}/vendors`, data: { name } })
+    : apiClient.put<void>({ url: `${BASE}/vendors/${id}`, data: { name } });
+
+export const deleteVendor = (id: number) =>
+  apiClient.delete<void>({ url: `${BASE}/vendors/${id}` });
 
 // 재고
 export const getStockItems = () => apiClient.get<StockItemDTO[]>({ url: `${BASE}/items` });
@@ -55,6 +72,33 @@ export const updateStockMonth = ({
   itemId: number;
   data: UpdateStockMonthRequestDTO;
 }) => apiClient.patch<void>({ url: `${BASE}/stock/${month}/${itemId}`, data });
+
+export const uploadStock = ({ month, file }: { month: string; file: File }) =>
+  uploadExcel<UploadStockResponseDTO>(`${BASE}/stock/upload`, file, { month });
+
+export const downloadStockTemplate = (month: string) =>
+  downloadExcel(`${BASE}/stock/template`, { month });
+
+export const exportStock = (month: string) => downloadExcel(`${BASE}/stock/export`, { month });
+
+// 발주
+export const getOrders = (month: string) =>
+  apiClient.get<OrderDTO[]>({ url: `${BASE}/orders`, params: { month } });
+
+export const getPendingOrders = () => apiClient.get<OrderDTO[]>({ url: `${BASE}/orders/pending` });
+
+export const saveOrder = ({ id, data }: { id?: number; data: SaveOrderRequestDTO }) =>
+  id === undefined
+    ? apiClient.post<void>({ url: `${BASE}/orders`, data })
+    : apiClient.put<void>({ url: `${BASE}/orders/${id}`, data });
+
+export const deleteOrder = (id: number) => apiClient.delete<void>({ url: `${BASE}/orders/${id}` });
+
+export const receiveOrderLines = (data: ReceiveOrderLinesRequestDTO) =>
+  apiClient.post<void>({ url: `${BASE}/order-lines/receive`, data });
+
+export const setOrderLineStatus = ({ id, data }: { id: number; data: OrderLineStatusRequestDTO }) =>
+  apiClient.put<void>({ url: `${BASE}/order-lines/${id}/status`, data });
 
 // 입고
 export const getReceipts = (month: string) =>
