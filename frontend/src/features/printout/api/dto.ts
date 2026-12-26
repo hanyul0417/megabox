@@ -2,6 +2,10 @@
 export interface ShowDTO {
   play_date: string;
   movie: string;
+  /** 예: '2D(자막)' */
+  kind: string;
+  /** 예: '12세이상관람가' */
+  rating: string;
   /** 청소년관람불가 */
   is_adult: boolean;
   is_dubbed: boolean;

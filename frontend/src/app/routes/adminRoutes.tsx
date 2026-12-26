@@ -22,6 +22,7 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
   'shared-files': lazy(() => import('@/features/shared-files/ui/SharedFileManagement')),
   'usher-schedule': lazy(() => import('@/features/printout/ui/UsherScheduleManagement')),
   timetable: lazy(() => import('@/features/printout/ui/TimetableManagement')),
+  'customer-timetable': lazy(() => import('@/features/printout/ui/CustomerTimetableManagement')),
 
   'concession-stock': lazy(() => import('@/features/concession/ui/StockManagement')),
   'concession-orders': lazy(() => import('@/features/concession/ui/OrderManagement')),

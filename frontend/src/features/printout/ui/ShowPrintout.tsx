@@ -1,0 +1,33 @@
+import { useMemo, type ReactNode } from 'react';
+
+import { useUploadShowsMutation } from '../api/queries';
+
+import PagePrint from './PagePrint';
+import ShowFileFrame from './ShowFileFrame';
+
+import type { ShowDTO } from '../api/dto';
+
+interface ShowPrintoutProps {
+  /** 컴포넌트 밖에 선언한 함수를 넘긴다 */
+  buildPages: (shows: ShowDTO[]) => { key: string; content: ReactNode }[];
+}
+
+/** 추가 입력 없이 상영시간표 엑셀만 올리면 A4 한 장이 나오는 출력물 */
+const ShowPrintout = ({ buildPages }: ShowPrintoutProps) => {
+  const uploadMutation = useUploadShowsMutation();
+  const shows = uploadMutation.data;
+  const pages = useMemo(() => buildPages(shows ?? []), [buildPages, shows]);
+
+  return (
+    <ShowFileFrame
+      fileName={shows && uploadMutation.variables?.name}
+      isPending={uploadMutation.isPending}
+      isReady={pages.length > 0}
+      onSelect={(file) => uploadMutation.mutate(file)}
+    >
+      <PagePrint copies={1} pages={pages} />
+    </ShowFileFrame>
+  );
+};
+
+export default ShowPrintout;

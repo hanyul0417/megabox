@@ -9,6 +9,8 @@ Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 class UsherShow(BaseModel):
     play_date: date
     movie: str
+    kind: str  # "2D(자막)"
+    rating: str  # "12세이상관람가"
     is_adult: bool  # 청소년관람불가
     is_dubbed: bool  # 더빙
     hall: str  # "4관"

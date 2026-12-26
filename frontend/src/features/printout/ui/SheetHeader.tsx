@@ -1,7 +1,7 @@
 import { format, parseISO } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
-const STORE_NAME = (import.meta.env.VITE_STORE_NAME as string | undefined) ?? '';
+import { STORE_NAME } from '../model/store';
 
 interface SheetHeaderProps {
   title: string;

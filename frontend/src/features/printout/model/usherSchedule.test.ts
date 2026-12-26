@@ -8,6 +8,8 @@ const show = (movie: string, hall: string, start: number, end: number, date = '2
   ({
     play_date: date,
     movie,
+    kind: '2D(자막)',
+    rating: '전체관람가',
     is_adult: false,
     is_dubbed: false,
     hall,

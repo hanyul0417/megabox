@@ -7,6 +7,8 @@ import type { ShowDTO } from '../api/dto';
 const show = (hall: string, start: number, date = '2026-12-26'): ShowDTO => ({
   play_date: date,
   movie: '듄',
+  kind: '2D(자막)',
+  rating: '12세이상관람가',
   is_adult: false,
   is_dubbed: false,
   hall,

@@ -89,6 +89,12 @@ const SECTIONS = [
             path: ADMIN_ROUTES.TIMETABLE,
             description: '상영시간표 엑셀을 올리면 상영관별 시간표가 A4 한 장으로 나옵니다.',
           },
+          {
+            key: 'customer-timetable',
+            label: '타임테이블',
+            path: ADMIN_ROUTES.CUSTOMER_TIMETABLE,
+            description: '상영시간표 엑셀을 올리면 고객에게 안내하는 영화별 시간표가 나옵니다.',
+          },
         ],
       },
     ],

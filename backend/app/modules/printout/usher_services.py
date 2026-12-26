@@ -1,4 +1,4 @@
-"""출력물 > 어셔 스케줄, 상영시간표 (같은 엑셀을 쓴다)"""
+"""출력물 > 어셔 스케줄, 상영시간표, 타임테이블 (같은 엑셀을 쓴다)"""
 
 import re
 from datetime import date
@@ -72,6 +72,8 @@ def read_schedule(file: UploadFile) -> list[UsherShow]:
                 UsherShow(
                     play_date=play_date,
                     movie=movie,
+                    kind=row["kind"],
+                    rating=rating,
                     is_adult=any(name in rating for name in ADULT_RATINGS),
                     # 제목에는 더빙 표시가 없는 영화도 있어 상영종류를 함께 본다
                     is_dubbed="더빙" in row["kind"] or "(더빙)" in movie,
