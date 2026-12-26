@@ -121,10 +121,10 @@ const TopNav = () => {
         {isAdmin && (
           <Link
             to={ROUTES.ADMIN}
-            className="mr-1 flex items-center gap-1.5 rounded-lg border border-white/20 px-3 py-1.5 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            className="mr-1 flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-white/70 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           >
             <ArrowLeftRight className="size-4" />
-            관리자 화면
+            관리메뉴 이동
           </Link>
         )}
 

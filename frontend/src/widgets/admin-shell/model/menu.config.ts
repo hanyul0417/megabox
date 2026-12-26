@@ -52,6 +52,8 @@ const DASHBOARD = {
  *  3. app/routes/adminRoutes.tsx 의 ADMIN_SCREENS 에 화면 연결 (빠뜨리면 타입 에러)
  */
 const SECTIONS = [
+  { key: 'common', label: '공용', icon: FolderOpen, folders: [] },
+  { key: 'concession', label: '매점', icon: Popcorn, folders: [] },
   {
     key: 'cs',
     label: 'CS관리',
@@ -184,8 +186,6 @@ const SECTIONS = [
       },
     ],
   },
-  { key: 'concession', label: '매점', icon: Popcorn, folders: [] },
-  { key: 'common', label: '공용', icon: FolderOpen, folders: [] },
 ] as const satisfies readonly AdminMenuSectionShape[];
 
 export type AdminMenuKey =

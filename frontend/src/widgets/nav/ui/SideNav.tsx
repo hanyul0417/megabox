@@ -127,7 +127,7 @@ const SideNav = ({ isOpen = false, onClose }: SideNavProps) => {
         <div className="shrink-0 border-t border-white/10 px-3 py-2">
           <NavItem
             icon={ArrowLeftRight}
-            label="관리자 화면"
+            label="관리메뉴 이동"
             onClick={() => handleNavClick(ROUTES.ADMIN)}
           />
         </div>
