@@ -65,7 +65,7 @@ const TimetableSheet = ({ timetable }: { timetable: Timetable }) => {
                   key={name}
                   className={cn(
                     'flex min-w-0 flex-col items-center justify-center gap-[0.45em] border-l border-gray-200 px-[1.5mm]',
-                    show?.is_dubbed && 'text-[#e00000]',
+                    show?.isDubbed && 'text-[#e00000]',
                   )}
                 >
                   {show && (
@@ -73,8 +73,8 @@ const TimetableSheet = ({ timetable }: { timetable: Timetable }) => {
                       <span className="line-clamp-2 leading-[1.25] font-semibold tracking-tight break-keep">
                         {show.movie}
                       </span>
-                      <span className="text-[1.1em] font-extrabold whitespace-nowrap">
-                        {formatTime(show.start)} / {formatTime(show.end)}
+                      <span className="text-[1.3em] font-extrabold">
+                        {formatTime(show.startAt)}
                       </span>
                     </>
                   )}

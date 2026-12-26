@@ -15,16 +15,16 @@ const show = (hall: string, start: number, date = '2026-12-26'): ShowDTO => ({
 });
 
 describe('상영시간표', () => {
-  it('상영관은 번호순, 회차는 시작 시간순이고 광고는 1회차 20분 전이다', () => {
+  it('상영관은 번호순, 회차는 시작 시간순이고 광고는 입장시간 20분 전, 시작은 10분 뒤로 적는다', () => {
     const [table] = buildTimetables([
       show('10관', 600),
       show('2관', 900),
       show('2관', 510),
       show('2관', 700),
     ]);
-    expect(table.halls.map((h) => [h.name, h.adStart, h.shows.map((s) => s.start)])).toEqual([
-      ['2관', 490, [510, 700, 900]],
-      ['10관', 580, [600]],
+    expect(table.halls.map((h) => [h.name, h.adStart, h.shows.map((s) => s.startAt)])).toEqual([
+      ['2관', 490, [520, 710, 910]],
+      ['10관', 580, [610]],
     ]);
     expect(table.roundCount).toBe(3);
   });
