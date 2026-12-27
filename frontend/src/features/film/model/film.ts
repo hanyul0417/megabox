@@ -45,15 +45,6 @@ export const getKdmStatus = (
 export const formatKdmTime = (value: string) =>
   `${Number(value.slice(5, 7))}.${Number(value.slice(8, 10))} ${value.slice(11, 16)}`;
 
-/** 대시보드 순서 — KDM 이 만료됐거나 곧 만료되는 영화를 먼저, 나머지는 목록 순서 그대로 */
-export const sortByKdmAlert = (films: FilmDTO[], now: Date): FilmDTO[] => {
-  const rank = (film: FilmDTO) => {
-    const status = getKdmStatus(film, now);
-    return status === 'expired' ? 0 : status === 'soon' ? 1 : 2;
-  };
-  return [...films].sort((a, b) => rank(a) - rank(b));
-};
-
 export const formatCookie = (count: number | null) =>
   count === null ? '' : count === 0 ? '없음' : `${count}개`;
 

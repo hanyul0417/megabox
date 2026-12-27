@@ -14,7 +14,7 @@ const DashboardPage = () => (
     <DashboardCard title="인수인계" to={ADMIN_ROUTES.HANDOVER}>
       <HandoverSummary />
     </DashboardCard>
-    <DashboardCard title="영화목록" to={ADMIN_ROUTES.FILMS}>
+    <DashboardCard title="영화목록" to={ADMIN_ROUTES.FILMS} fill>
       <FilmSummary />
     </DashboardCard>
     <DashboardCard title="출력물" to={ADMIN_ROUTES.PRINTOUTS}>

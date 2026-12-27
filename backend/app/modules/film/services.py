@@ -8,9 +8,9 @@ from app.modules.film.schemas import HALL_COUNT, FilmListResponse, FilmRequest, 
 
 
 def list_films(db: Session) -> FilmListResponse:
-    """개봉일이 늦은 영화부터. 미정은 맨 위"""
+    """개봉일이 빠른 영화부터. 미정은 맨 뒤"""
     films = [FilmResponse.model_validate(film) for film in db.query(Film)]
-    films.sort(key=lambda film: (film.release_date or date.max, film.id), reverse=True)
+    films.sort(key=lambda film: (film.release_date or date.max, film.id))
     return FilmListResponse(hall_count=HALL_COUNT, films=films)
 
 

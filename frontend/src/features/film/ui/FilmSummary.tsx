@@ -1,19 +1,16 @@
 import { useFilmsQuery } from '../api/queries';
-import { formatKdmTime, getKdmStatus, sortByKdmAlert } from '../model/film';
+import { formatKdmTime, getKdmStatus } from '../model/film';
 
 import HallChips from './HallChips';
 import KdmBadge from './KdmBadge';
 
 import QueryState from '@/shared/components/ui/QueryState';
 
-const MAX_ROWS = 7;
-
 /** 대시보드용 — 영화별 전송 현황과 KDM 만료를 한 줄씩 보여준다 */
 const FilmSummary = () => {
   const filmsQuery = useFilmsQuery();
-  const { films: allFilms = [], hall_count: hallCount = 0 } = filmsQuery.data ?? {};
+  const { films = [], hall_count: hallCount = 0 } = filmsQuery.data ?? {};
   const now = new Date();
-  const films = sortByKdmAlert(allFilms, now).slice(0, MAX_ROWS);
 
   return (
     <QueryState query={filmsQuery}>
@@ -49,11 +46,6 @@ const FilmSummary = () => {
             </li>
           ))}
         </ul>
-      )}
-      {allFilms.length > MAX_ROWS && (
-        <p className="border-t border-gray-100 px-4 py-2.5 text-xs text-gray-500 sm:px-6">
-          외 {allFilms.length - MAX_ROWS}편
-        </p>
       )}
     </QueryState>
   );
