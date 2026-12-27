@@ -38,7 +38,8 @@ const DASHBOARD = {
   key: 'dashboard',
   label: '대시보드',
   path: ADMIN_ROUTES.DASHBOARD,
-  description: '새로운 대시보드를 준비하고 있습니다.',
+  description: '최근 업무 현황을 한눈에 확인합니다.',
+  surface: 'plain',
   icon: LayoutDashboard,
 } as const satisfies AdminMenuItemShape & { icon: LucideIcon };
 
