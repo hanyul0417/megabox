@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Loader2, Search, UserCircle2 } from 'lucide-react';
+import { Check, ChevronDown, Loader2, Search } from 'lucide-react';
 import { memo, useState, useMemo } from 'react';
 
 import { useWorkStatusEmployeesQuery } from '../api/queries';
@@ -9,32 +9,11 @@ import { getAvatarSrc } from '@/shared/lib/avatar';
 import { cn } from '@/shared/lib/utils';
 
 // ── 직급 한글 매핑 ─────────────────────────────────────────────────────────
-const POSITION_LABEL: Record<string, { label: string; color: string }> = {
-  CREW: { label: '크루', color: 'bg-teal-50 text-teal-700 border-teal-200' },
-  LEADER: { label: '리더', color: 'bg-blue-100 text-blue-700 border-blue-200' },
-  CLEANING: { label: '미화', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-  // 백엔드가 한글로 내려올 경우도 대비
-  크루: { label: '크루', color: 'bg-teal-50 text-teal-700 border-teal-200' },
-  리더: { label: '리더', color: 'bg-blue-100 text-blue-700 border-blue-200' },
-  미화: { label: '미화', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+const POSITION_LABEL: Record<string, string> = {
+  CREW: '크루',
+  LEADER: '리더',
+  CLEANING: '미화',
 };
-
-function PositionBadge({ position }: { position: string }) {
-  const meta = POSITION_LABEL[position] ?? {
-    label: position,
-    color: 'bg-gray-50 text-gray-600 border-gray-200',
-  };
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border',
-        meta.color,
-      )}
-    >
-      {meta.label}
-    </span>
-  );
-}
 
 interface WorkStatusUserSelectProps {
   selected: WorkStatusEmployee | null;
@@ -65,28 +44,26 @@ export const WorkStatusUserSelect = memo(({ selected, onSelect }: WorkStatusUser
       {/* ── 트리거 버튼 ── */}
       <button
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen((v) => !v)}
         className={cn(
           'w-full flex items-center justify-between gap-3',
-          'h-14 px-4 rounded-2xl border-2 text-left transition-all duration-150',
-          'bg-white shadow-sm',
-          isOpen
-            ? 'border-mega-secondary shadow-[0_0_0_3px_rgba(49,95,145,0.12)]'
-            : 'border-gray-200 hover:border-mega-secondary/50',
+          'h-16 rounded-xl border bg-white px-5 text-left text-lg transition-[border-color,box-shadow] duration-150',
+          isOpen ? 'border-mega ring-[3px] ring-ring/20' : 'border-gray-300 hover:border-mega',
         )}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <UserCircle2
-            className={cn('size-6 shrink-0', selected ? 'text-mega-secondary' : 'text-gray-400')}
-          />
           {selected ? (
             <div className="flex items-center gap-2 min-w-0">
               <span className="font-semibold text-gray-900 truncate">{selected.name}</span>
-              <PositionBadge position={selected.position} />
+              <span className="text-base text-gray-500">
+                {POSITION_LABEL[selected.position] ?? selected.position}
+              </span>
             </div>
           ) : (
-            <span className="text-gray-400 font-normal">
-              {isLoading ? '직원 목록 불러오는 중...' : '직원을 선택하세요'}
+            <span className="font-medium text-gray-500">
+              {isLoading ? '직원 목록 불러오는 중...' : '이름을 선택하세요'}
             </span>
           )}
         </div>
@@ -107,16 +84,16 @@ export const WorkStatusUserSelect = memo(({ selected, onSelect }: WorkStatusUser
         <>
           {/* 백드롭 */}
           <div
-            className="fixed inset-0 z-10"
+            className="fixed inset-0 z-10 animate-in bg-navy-950/25 backdrop-blur-[2px] duration-200 fade-in"
             onClick={() => {
               setIsOpen(false);
               setQuery('');
             }}
           />
 
-          <div className="absolute top-[calc(100%+8px)] left-0 right-0 z-20 bg-white rounded-2xl border border-gray-200 shadow-xl overflow-hidden">
+          <div className="absolute top-[calc(100%+8px)] left-0 right-0 z-20 animate-in overflow-hidden rounded-2xl bg-white shadow-xl duration-200 fade-in slide-in-from-top-2">
             {/* 검색 입력 */}
-            <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
+            <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100">
               <Search className="size-4 text-gray-400 shrink-0" />
               <input
                 autoFocus
@@ -124,7 +101,7 @@ export const WorkStatusUserSelect = memo(({ selected, onSelect }: WorkStatusUser
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="이름 또는 직급으로 검색"
-                className="flex-1 text-sm outline-none placeholder:text-gray-400"
+                className="flex-1 text-base outline-none placeholder:text-gray-400"
               />
               {query && (
                 <button
@@ -154,14 +131,14 @@ export const WorkStatusUserSelect = memo(({ selected, onSelect }: WorkStatusUser
                     type="button"
                     onClick={() => handleSelect(employee)}
                     className={cn(
-                      'w-full flex items-center justify-between gap-3 px-4 py-3.5',
+                      'w-full flex items-center justify-between gap-3 px-5 py-3',
                       'text-left transition-colors duration-100',
                       'hover:bg-mega-secondary/5',
                       selected?.id === employee.id && 'bg-mega-secondary/8',
                     )}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-mega-secondary/10 shrink-0 overflow-hidden">
+                      <div className="flex items-center justify-center size-10 rounded-full bg-mega-secondary/10 shrink-0 overflow-hidden">
                         {getAvatarSrc(employee.profile_image, employee.gender) ? (
                           <img
                             src={getAvatarSrc(employee.profile_image, employee.gender)}
@@ -175,11 +152,13 @@ export const WorkStatusUserSelect = memo(({ selected, onSelect }: WorkStatusUser
                         )}
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">{employee.name}</p>
+                        <p className="text-base font-semibold text-gray-900">{employee.name}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <PositionBadge position={employee.position} />
+                      <span className="text-sm text-gray-500">
+                        {POSITION_LABEL[employee.position] ?? employee.position}
+                      </span>
                       {selected?.id === employee.id && (
                         <Check className="size-4 text-mega-secondary shrink-0" />
                       )}

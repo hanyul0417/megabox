@@ -37,6 +37,7 @@ export function SegmentedTabs<K extends string>({
       aria-label={ariaLabel}
       className={cn(
         'flex gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-xs',
+        'crew:gap-6 crew:rounded-none crew:border-0 crew:border-b crew:bg-transparent crew:p-0 crew:shadow-none',
         className,
       )}
     >
@@ -55,15 +56,16 @@ export function SegmentedTabs<K extends string>({
             className={cn(
               'flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-lg px-1.5 text-[13px] font-semibold transition-colors duration-150',
               'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40',
+              'crew:-mb-px crew:flex-row crew:gap-1.5 crew:rounded-none crew:border-b-2 crew:px-0.5 crew:text-[15px] crew:sm:flex-none crew:sm:px-0.5',
               Icon
                 ? 'flex-col gap-0.5 py-1.5 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm'
                 : 'gap-1.5 py-2 sm:text-sm',
               active
-                ? 'bg-mega text-white shadow-xs'
-                : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900',
+                ? 'bg-mega text-white shadow-xs crew:border-mega crew:bg-transparent crew:text-mega crew:shadow-none'
+                : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 crew:border-transparent crew:hover:bg-transparent',
             )}
           >
-            {Icon && <Icon className="size-[18px] shrink-0 sm:size-4" />}
+            {Icon && <Icon className="size-[18px] shrink-0 sm:size-4 crew:hidden" />}
             <span className="flex min-w-0 items-center gap-1">
               <span className="truncate">{item.label}</span>
               {count > 0 && (
@@ -73,7 +75,7 @@ export function SegmentedTabs<K extends string>({
                     tone === 'alert'
                       ? 'bg-red-500 text-white'
                       : active
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-white/20 text-white crew:bg-mega-light crew:text-mega'
                         : 'bg-gray-100 text-gray-500',
                   )}
                 >

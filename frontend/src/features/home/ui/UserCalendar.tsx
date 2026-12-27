@@ -30,7 +30,7 @@ const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
 const SHIFT_DOT: Record<ShiftType, string> = {
   morning: 'bg-sky-400',
   afternoon: 'bg-amber-400',
-  night: 'bg-navy-500',
+  night: 'bg-navy-800',
 };
 
 const SHIFT_LABEL: Record<ShiftType, string> = {
@@ -91,8 +91,8 @@ const DayCell = React.memo(
           'relative flex flex-col items-center justify-start gap-1',
           'min-h-[44px] md:min-h-[52px] rounded-lg pt-1.5 pb-1 px-0.5',
           'transition-colors duration-100',
-          hasShift && !isToday && 'bg-gray-50',
-          isToday && 'bg-mega-secondary/10 ring-1 ring-mega-secondary ring-inset',
+          hasShift && !isToday && 'bg-leaf-soft',
+          isToday && 'bg-mega-light',
         )}
       >
         {/* 날짜 숫자 */}
@@ -158,7 +158,7 @@ function CalendarLegend() {
       {(Object.entries(SHIFT_LABEL) as [ShiftType, string][]).map(([type, label]) => (
         <div key={type} className="flex items-center gap-1.5">
           <span className={cn('block w-2 h-2 rounded-full shrink-0', SHIFT_DOT[type])} />
-          <span className="text-[11px] text-gray-500">{label}</span>
+          <span className="text-xs text-gray-500">{label}</span>
         </div>
       ))}
     </div>
@@ -220,7 +220,7 @@ const UserCalendar = ({ scheduleMap, isLoading = false }: UserCalendarProps) => 
           </svg>
         </button>
 
-        <span className="text-sm font-semibold text-gray-800 tabular-nums">
+        <span className="text-lg font-bold text-gray-900 tabular-nums">
           {displayYear}년 {displayMonth}월
         </span>
 
@@ -251,7 +251,7 @@ const UserCalendar = ({ scheduleMap, isLoading = false }: UserCalendarProps) => 
               <div
                 key={d}
                 className={cn(
-                  'text-center text-[11px] font-medium py-1 select-none',
+                  'text-center text-xs font-medium py-1 select-none',
                   idx === 5 && 'text-blue-500',
                   idx === 6 && 'text-red-400',
                   idx < 5 && 'text-gray-400',

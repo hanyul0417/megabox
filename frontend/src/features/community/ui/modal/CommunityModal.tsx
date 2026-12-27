@@ -53,14 +53,14 @@ export default function CommunityModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/40 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="bg-white w-[92vw] max-w-[520px] max-h-[85vh] rounded-lg overflow-hidden flex flex-col"
+        className="bg-white w-[92vw] max-w-[520px] max-h-[85vh] rounded-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between bg-mega text-white px-4 sm:px-6 py-3 sm:py-4">
+        <div className="flex justify-between border-b border-gray-100 text-gray-900 px-4 sm:px-6 py-3 sm:py-4">
           <div className="text-base sm:text-lg font-bold">
             {isCreate
               ? category === '공지'
@@ -70,7 +70,7 @@ export default function CommunityModal({
                 ? '공지사항 수정'
                 : '자유게시판 수정'}
           </div>
-          <button onClick={onClose} className="text-xl sm:text-2xl text-white/80 hover:text-white">
+          <button onClick={onClose} className="text-xl sm:text-2xl text-gray-400 hover:text-gray-700">
             ×
           </button>
         </div>

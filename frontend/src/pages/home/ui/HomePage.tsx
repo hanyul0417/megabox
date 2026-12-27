@@ -1,19 +1,18 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { ArrowRight, Calendar, Clock, TrendingUp } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
 
 import type { PostDTO } from '@/entities/post/api/dto';
 import type { HomeScheduleItem } from '@/features/home/ui/ScheduleListItem';
 import type { WeekScheduleResponse } from '@/features/schedule';
-import type { ReactNode } from 'react';
 
 import { payQueries } from '@/entities/pay/api/queries';
 import { normalizePayOverview } from '@/entities/pay/model/payOverview';
 import { postQueries } from '@/entities/post/api/queries';
 import { useUserQuery } from '@/entities/user/api/queries';
 import { hasAdminAccess } from '@/entities/user/model/role';
-import { ScheduleList, UserCalendar } from '@/features/home';
+import { UserCalendar, WeekStrip } from '@/features/home';
 import { getISOWeek, useWeekScheduleQuery } from '@/features/schedule';
 import { getWeekSchedule } from '@/features/schedule/api/service';
 import { QUERY_KEYS } from '@/shared/api/queryKeys';
@@ -45,77 +44,88 @@ function getWeeksInMonth(year: number, month: number): Array<{ year: number; wee
 
 // ── 서브 컴포넌트 ─────────────────────────────────────────────────────────
 
-/** 통계 카드 */
-function StatCard({
-  icon,
-  label,
-  value,
-  sub,
-  accent,
+/** 섹션 헤더 */
+function SectionHeader({
+  title,
+  to,
+  linkLabel,
 }: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-  sub?: string;
-  accent?: string;
+  title: string;
+  to?: string;
+  linkLabel?: string;
 }) {
   return (
-    <div className="flex h-full min-w-0 flex-col gap-3 rounded-2xl border border-gray-200/70 bg-white p-4 shadow-sm sm:p-5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-gray-500">{label}</span>
-        <span
-          className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${accent ?? 'bg-gray-50'}`}
-        >
-          {icon}
-        </span>
-      </div>
-      <div className="min-w-0">
-        <p className="whitespace-nowrap text-xl font-bold leading-tight tracking-tight text-gray-900 tabular-nums sm:text-2xl">
-          {value}
-        </p>
-        {sub && <p className="mt-1 text-xs text-gray-400">{sub}</p>}
-      </div>
-    </div>
-  );
-}
-
-/** 섹션 헤더 */
-function SectionHeader({ title, to }: { title: string; to?: string }) {
-  return (
-    <div className="mb-3 flex items-center justify-between gap-2">
-      <h2 className="text-[15px] font-bold tracking-tight text-gray-900">{title}</h2>
+    <div className="mb-4 flex items-center justify-between gap-2">
+      <h2 className="text-lg font-bold text-gray-900">{title}</h2>
       {to && (
         <Link
           to={to}
-          className="-mr-2 flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-mega-secondary transition-colors hover:bg-mega-soft hover:text-mega"
+          className="-mr-2 flex items-center gap-0.5 rounded-lg py-1.5 pr-1 pl-2 text-sm text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
         >
-          더보기
-          <ArrowRight className="size-3" />
+          {linkLabel}
+          <ChevronRight className="size-4" />
         </Link>
       )}
     </div>
   );
 }
 
-/** 커뮤니티 포스트 아이템 */
-function PostItem({ post }: { post: PostDTO }) {
-  const CATEGORY_COLORS: Record<string, string> = {
-    공지: 'bg-red-50 text-red-600',
-    근무교대: 'bg-green-50 text-green-600',
-    휴무신청: 'bg-sky-50 text-sky-600',
-    자유게시판: 'bg-navy-50 text-navy-600',
-  };
-  const color = CATEGORY_COLORS[post.category] ?? 'bg-gray-50 text-gray-600';
+const CATEGORY_TEXT: Record<string, string> = {
+  공지: 'text-red-600',
+  근무교대: 'text-green-600',
+  휴무신청: 'text-sky-700',
+};
 
+/** 최근 게시물 한 줄 */
+function PostItem({ post }: { post: PostDTO }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 border-b border-gray-100 py-3 last:border-0">
-      <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${color}`}>
-        {post.category}
+    <li className="flex min-w-0 items-baseline gap-4 py-3.5">
+      <span
+        className={`w-16 shrink-0 text-[13px] font-semibold ${CATEGORY_TEXT[post.category] ?? 'text-gray-500'}`}
+      >
+        {post.category === '자유게시판' ? '자유' : post.category}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium text-gray-800">{post.title}</span>
-      <span className="shrink-0 text-xs text-gray-400 tabular-nums">{formatDate(post.created_at)}</span>
+      <span className="min-w-0 flex-1 truncate text-[15px] text-gray-800">{post.title}</span>
+      <span className="hidden shrink-0 text-[13px] text-gray-400 tabular-nums sm:inline">
+        {formatDate(post.created_at)}
+      </span>
+    </li>
+  );
+}
+
+/** 급여 내역 한 줄 */
+function PayRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-2.5">
+      <dt className="text-sm text-gray-500">{label}</dt>
+      <dd className="text-[15px] font-semibold whitespace-nowrap text-gray-900 tabular-nums">
+        {value}
+      </dd>
     </div>
   );
+}
+
+/** 이번 주 근무 중 아직 끝나지 않은 가장 가까운 근무 */
+function findNextShift(schedules: HomeScheduleItem[], now: Date): HomeScheduleItem | undefined {
+  return schedules.find((s) => {
+    const end = new Date(`${s.work_date}T00:00:00`);
+    const [endHour, endMinute] = s.end_time.split(':').map(Number);
+    end.setHours(endHour, endMinute);
+    // 종료가 시작보다 이르면 자정을 넘기는 근무
+    if (s.end_time <= s.start_time) end.setDate(end.getDate() + 1);
+    return end > now;
+  });
+}
+
+function formatShiftDay(workDate: string, now: Date): string {
+  const date = new Date(`${workDate}T00:00:00`);
+  const diff = Math.round(
+    (date.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
+      86_400_000,
+  );
+  if (diff === 0) return '오늘';
+  if (diff === 1) return '내일';
+  return date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 }
 
 // ── 메인 컴포넌트 ─────────────────────────────────────────────────────────
@@ -149,7 +159,9 @@ const HomePage = () => {
   const allSchedules = weekData?.schedules ?? [];
   const mySchedules: HomeScheduleItem[] = allSchedules
     .filter((s) => s.user_id === user?.id)
-    .sort((a, b) => a.work_date.localeCompare(b.work_date))
+    .sort(
+      (a, b) => a.work_date.localeCompare(b.work_date) || a.start_time.localeCompare(b.start_time),
+    )
     .map((s) => ({
       id: s.id,
       position: s.user_position,
@@ -210,126 +222,98 @@ const HomePage = () => {
     return '수고하셨어요';
   };
 
+  const nextShift = findNextShift(mySchedules, today);
+
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
-      {/* ── 환영 배너 ──────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-nav-bg p-5 text-white sm:p-7 md:p-8">
-        {/* 은은한 브랜드 광원 */}
-        <div className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-mega-secondary/40 blur-3xl" />
+    <div className="flex flex-col gap-8 sm:gap-10">
+      <header>
+        <h1 className="text-[26px] leading-tight font-bold text-gray-900 sm:text-[34px]">
+          {user?.name ? `${user.name}님, ` : ''}
+          {greeting()}
+        </h1>
+        <p className="mt-2 text-[15px] text-gray-500">{todayLabel}</p>
+      </header>
 
-        <div className="relative z-10">
-          <p className="mb-1.5 text-[13px] font-medium text-white/55 sm:text-sm">{todayLabel}</p>
-          <h1 className="text-[22px] font-bold leading-snug sm:text-3xl">
-            {greeting()}, <span className="text-navy-200">{user?.name ?? ''}님</span>
-          </h1>
-          <p className="mt-2 text-sm text-white/60">
-            {mySchedules.length > 0
-              ? `이번 주 ${mySchedules.length}건의 스케줄이 있습니다.`
-              : '이번 주 등록된 스케줄이 없습니다.'}
-          </p>
-        </div>
-      </div>
-
-      {/* ── 통계 카드 그리드 ───────────────────────────────────── */}
-      {showMyPay && (
-        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-          <StatCard
-            icon={<TrendingUp className="size-4 text-mega-secondary" />}
-            label="이번달 실수령액"
-            value={`${payData.net_pay.toLocaleString()}원`}
-            sub={`지급예정 · ${nextPayDate}`}
-            accent="bg-mega-secondary/10"
-          />
-          <StatCard
-            icon={<Calendar className="size-4 text-blue-500" />}
-            label="이번달 근무일"
-            value={`${payData.total_work_days}일`}
-            sub={`총 ${payData.total_work_hours}시간`}
-            accent="bg-blue-50"
-          />
-          <div className="min-[360px]:col-span-2 lg:col-span-1">
-            <StatCard
-              icon={<Clock className="size-4 text-orange-500" />}
-              label="이번주 스케줄"
-              value={`${mySchedules.length}건`}
-              sub={mySchedules.length > 0 ? `${mySchedules[0].work_date} ~` : '등록된 일정 없음'}
-              accent="bg-orange-50"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* ── 메인 콘텐츠 그리드 ────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-5">
-        {/* 캘린더 + 스케줄 */}
-        <div className="min-w-0 rounded-2xl border border-gray-200/70 bg-white p-4 shadow-sm sm:p-5 lg:col-span-2">
-          <SectionHeader title="이번달 캘린더" />
-          <UserCalendar scheduleMap={myMonthScheduleMap} isLoading={isMonthLoading} />
-          <div className="mt-4 border-t border-gray-100 pt-4">
-            <SectionHeader title="이번주 스케줄" to={ROUTES.SCHEDULE} />
-            <ScheduleList schedules={mySchedules} isLoading={scheduleLoading} />
-          </div>
-        </div>
-
-        {/* 급여 + 커뮤니티 */}
-        <div className="flex min-w-0 flex-col gap-5 sm:gap-6 lg:col-span-3">
-          {/* 급여 카드 */}
-          {showMyPay && (
-            <div className="relative overflow-hidden rounded-2xl bg-mega p-5 text-white sm:p-6">
-              <div className="pointer-events-none absolute -right-20 -bottom-24 size-64 rounded-full bg-mega-secondary/50 blur-3xl" />
-              <div className="relative">
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-white/75">
-                    {year}년 {month}월 급여
-                  </span>
-                  <Link
-                    to={ROUTES.PAY}
-                    className="-mr-2 flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-white/65 transition-colors hover:bg-white/10 hover:text-white"
-                  >
-                    상세보기 <ArrowRight className="size-3" />
-                  </Link>
-                </div>
-                <p className="mb-1 whitespace-nowrap text-[28px] font-bold leading-tight tracking-tight tabular-nums sm:text-3xl">
-                  {payData.net_pay.toLocaleString()}
-                  <span className="ml-1 text-lg font-medium text-white/70">원</span>
-                </p>
-                <p className="mb-5 text-xs text-white/55">지급예정일: {nextPayDate}</p>
-
-                <div className="mb-4 h-px bg-white/12" />
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div className="min-w-0">
-                    <p className="mb-1 text-xs text-white/55">총 급여</p>
-                    <p className="whitespace-nowrap font-semibold tabular-nums">
-                      {payData.gross_pay.toLocaleString()}원
-                    </p>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="mb-1 text-xs text-white/55">공제 합계</p>
-                    <p className="whitespace-nowrap font-semibold tabular-nums text-red-300">
-                      {payData.total_deduction.toLocaleString()}원
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
+      {/* ── 이번 주 근무 ── */}
+      <section className="grid gap-6 rounded-3xl bg-mega-light p-5 sm:p-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-12">
+        <div>
+          <h2 className="text-[15px] font-semibold text-mega">다음 근무</h2>
+          {scheduleLoading ? (
+            <div className="mt-3 h-16 w-48 animate-pulse rounded-lg bg-white/60" />
+          ) : nextShift ? (
+            <>
+              <p className="mt-2 text-lg font-semibold text-gray-800">
+                {formatShiftDay(nextShift.work_date, today)}
+              </p>
+              <p className="text-[32px] leading-tight font-bold tracking-tight whitespace-nowrap text-gray-900 tabular-nums sm:text-[40px]">
+                {nextShift.start_time.slice(0, 5)} – {nextShift.end_time.slice(0, 5)}
+              </p>
+            </>
+          ) : (
+            <p className="mt-2 text-xl leading-snug font-bold text-gray-900 sm:text-2xl">
+              이번 주 남은 근무가 없습니다
+            </p>
           )}
+          <Link
+            to={ROUTES.SCHEDULE}
+            className="mt-4 -ml-1 inline-flex items-center gap-0.5 rounded-lg px-1 py-1 text-[15px] font-semibold text-mega hover:underline"
+          >
+            근무표 보기
+            <ChevronRight className="size-4" />
+          </Link>
+        </div>
+        <WeekStrip schedules={mySchedules} today={today} isLoading={scheduleLoading} />
+      </section>
 
-          {/* 커뮤니티 카드 */}
-          <div className="flex-1 rounded-2xl border border-gray-200/70 bg-white p-4 shadow-sm sm:p-5">
-            <SectionHeader title="최근 게시물" to={ROUTES.COMMUNITY} />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-8 sm:gap-10">
+          {/* ── 최근 게시물 ── */}
+          <section>
+            <SectionHeader title="최근 게시물" to={ROUTES.COMMUNITY} linkLabel="게시판" />
             {recentPosts.length > 0 ? (
-              <div className="flex flex-col">
+              <ul className="divide-y divide-gray-200 border-y border-gray-200">
                 {recentPosts.map((post) => (
                   <PostItem key={post.id} post={post} />
                 ))}
-              </div>
+              </ul>
             ) : (
-              <div className="flex items-center justify-center py-8 text-sm text-gray-400">
+              <p className="border-y border-gray-200 py-10 text-center text-sm text-gray-500">
                 작성된 게시물이 없습니다.
-              </div>
+              </p>
             )}
-          </div>
+          </section>
+
+          {/* ── 급여 ── */}
+          {showMyPay && (
+            <section>
+              <SectionHeader title={`${month}월 급여`} to={ROUTES.PAY} linkLabel="급여명세" />
+              <div className="grid gap-5 rounded-2xl border border-gray-200 bg-white p-5 sm:grid-cols-2 sm:gap-10 sm:p-7">
+                <div>
+                  <p className="text-sm text-gray-500">실수령액</p>
+                  <p className="mt-1 text-[28px] leading-tight font-bold tracking-tight whitespace-nowrap text-gray-900 tabular-nums sm:text-[32px]">
+                    {payData.net_pay.toLocaleString()}
+                    <span className="ml-0.5 text-xl font-semibold">원</span>
+                  </p>
+                  <p className="mt-2 text-sm text-gray-500 tabular-nums">지급 예정 {nextPayDate}</p>
+                </div>
+                <dl className="divide-y divide-gray-100">
+                  <PayRow label="총 급여" value={`${payData.gross_pay.toLocaleString()}원`} />
+                  <PayRow label="공제" value={`${payData.total_deduction.toLocaleString()}원`} />
+                  <PayRow
+                    label="근무"
+                    value={`${payData.total_work_days}일 · ${payData.total_work_hours}시간`}
+                  />
+                </dl>
+              </div>
+            </section>
+          )}
         </div>
+
+        {/* ── 근무 달력 ── */}
+        <section className="min-w-0 self-start rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+          <h2 className="sr-only">근무 달력</h2>
+          <UserCalendar scheduleMap={myMonthScheduleMap} isLoading={isMonthLoading} />
+        </section>
       </div>
     </div>
   );

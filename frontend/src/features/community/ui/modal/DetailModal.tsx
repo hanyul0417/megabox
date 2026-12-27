@@ -7,7 +7,7 @@ export function DetailModal({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 flex justify-center items-center"
+      className="fixed inset-0 z-50 bg-navy-950/40 backdrop-blur-sm flex justify-center items-center"
       onClick={onClose}
     >
       <div

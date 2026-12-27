@@ -152,7 +152,7 @@ export const CommentItem = memo(
                 <Button
                   size="sm"
                   onClick={handleSave}
-                  className="h-7 px-3 text-xs bg-mega hover:bg-nav-bg rounded-lg"
+                  className="h-7 px-3 text-xs rounded-lg"
                 >
                   저장
                 </Button>

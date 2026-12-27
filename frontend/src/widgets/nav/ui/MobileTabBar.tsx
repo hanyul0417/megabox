@@ -35,7 +35,7 @@ const MobileTabBar = ({ onMenuClick, menuOpen = false }: MobileTabBarProps) => {
 
   const itemClass = (active: boolean) =>
     cn(
-      'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 pt-2 pb-1.5 text-[11px] font-semibold transition-colors',
+      'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1.5 text-[11px] font-semibold transition-colors',
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40',
       active ? 'text-mega' : 'text-gray-500 active:text-gray-700',
     );
@@ -58,13 +58,15 @@ const MobileTabBar = ({ onMenuClick, menuOpen = false }: MobileTabBarProps) => {
               aria-current={active ? 'page' : undefined}
               className={itemClass(active)}
             >
-              {active && (
-                <span className="absolute top-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-b-full bg-mega" />
-              )}
-              <span className="relative">
-                <Icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.9} />
+              <span
+                className={cn(
+                  'relative flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200',
+                  active && 'bg-mega-light',
+                )}
+              >
+                <Icon className="size-[21px]" strokeWidth={active ? 2.2 : 1.8} />
                 {item.key === 'chat' && chatUnreadCount > 0 && (
-                  <span className="absolute -top-1.5 left-3 min-w-4 h-4 rounded-full bg-red-500 px-1 text-center text-[9px] font-bold leading-4 text-white ring-2 ring-white tabular-nums">
+                  <span className="absolute -top-1 left-7 min-w-4 h-4 rounded-full bg-red-500 px-1 text-center text-[9px] font-bold leading-4 text-white ring-2 ring-white tabular-nums">
                     {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
                   </span>
                 )}
@@ -81,8 +83,8 @@ const MobileTabBar = ({ onMenuClick, menuOpen = false }: MobileTabBarProps) => {
           aria-expanded={menuOpen}
           className={itemClass(menuOpen || !anyTabActive)}
         >
-          <span className="relative">
-            <LayoutGrid className="size-[22px]" strokeWidth={1.9} />
+          <span className="relative flex h-7 w-12 items-center justify-center">
+            <LayoutGrid className="size-[21px]" strokeWidth={1.8} />
           </span>
           <span>전체</span>
         </button>

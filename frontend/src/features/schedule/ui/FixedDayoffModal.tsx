@@ -1,4 +1,4 @@
-import { CalendarCheck, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useState } from 'react';
 
 import type { FixedDayOffCreateDTO } from '../api/dto';
@@ -60,14 +60,11 @@ const FixedDayoffModal = ({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
-      <DialogContent showCloseButton={false} className="p-0 overflow-hidden max-w-md rounded-2xl">
-        <div className="bg-mega-secondary px-6 py-5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-            <CalendarCheck className="text-white size-5" />
-          </div>
-          <DialogTitle className="text-white font-bold">고정휴무 신청</DialogTitle>
+      <DialogContent showCloseButton={false} className="max-w-md gap-0 overflow-hidden p-0 sm:p-0">
+        <div className="flex items-center gap-3 px-6 pt-6 pb-1">
+          <DialogTitle className="text-xl">고정휴무 신청</DialogTitle>
           <DialogClose
-            className="ml-auto text-white/70 hover:text-white transition-colors rounded-lg hover:bg-white/10 p-1"
+            className="ml-auto rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
             onClick={handleClose}
           >
             <X className="size-5" />
@@ -78,8 +75,8 @@ const FixedDayoffModal = ({
           <div className="bg-navy-50 border border-navy-100 rounded-xl p-4">
             <p className="font-semibold text-navy-700 text-sm mb-1">고정휴무 신청 안내</p>
             <p className="text-muted-foreground text-xs leading-relaxed">
-              매주 특정 요일을 고정 휴무로 신청합니다. 관리자 승인 후 스케줄 배정에 반영됩니다.
-              기존 고정휴무 요일은 승인 시 신청한 요일로 변경됩니다.
+              매주 특정 요일을 고정 휴무로 신청합니다. 관리자 승인 후 스케줄 배정에 반영됩니다. 기존
+              고정휴무 요일은 승인 시 신청한 요일로 변경됩니다.
             </p>
           </div>
 
@@ -95,9 +92,10 @@ const FixedDayoffModal = ({
                     onClick={() => toggleDay(day.value)}
                     className={`
                       flex flex-col items-center justify-center h-12 rounded-xl text-sm font-semibold transition-all
-                      ${isSelected
-                        ? 'bg-navy-500 text-white shadow-sm'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      ${
+                        isSelected
+                          ? 'bg-navy-500 text-white shadow-sm'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                       }
                       ${day.value === 0 ? (isSelected ? '' : 'text-red-500') : ''}
                       ${day.value === 6 ? (isSelected ? '' : 'text-blue-500') : ''}
@@ -110,7 +108,11 @@ const FixedDayoffModal = ({
             </div>
             {selectedDays.length > 0 && (
               <p className="text-xs text-navy-600 font-medium">
-                선택: {selectedDays.sort((a, b) => a - b).map((d) => DAYS[d].label + '요일').join(', ')}
+                선택:{' '}
+                {selectedDays
+                  .sort((a, b) => a - b)
+                  .map((d) => DAYS[d].label + '요일')
+                  .join(', ')}
               </p>
             )}
           </div>
@@ -134,16 +136,12 @@ const FixedDayoffModal = ({
           <Button
             variant="outline"
             onClick={handleClose}
-            className="flex-1 rounded-xl h-10"
+            className="h-11 flex-1 rounded-xl"
             disabled={isPending}
           >
             취소
           </Button>
-          <Button
-            className="flex-1 bg-navy-500 hover:bg-navy-600 text-white rounded-xl h-10 shadow-sm"
-            onClick={handleSubmit}
-            disabled={isPending}
-          >
+          <Button className="flex-1 h-11 rounded-xl" onClick={handleSubmit} disabled={isPending}>
             {isPending ? '신청 중...' : '신청하기'}
           </Button>
         </DialogFooter>

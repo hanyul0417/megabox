@@ -217,7 +217,7 @@ const CommentForm = memo(({ onSubmit, isLoading, placeholder }: CommentFormProps
           'disabled:opacity-40 disabled:cursor-not-allowed',
           isEmpty || isLoading
             ? 'bg-gray-100 text-gray-400'
-            : 'bg-mega text-white hover:bg-nav-bg shadow-sm active:scale-95',
+            : 'bg-mega text-white hover:bg-mega-hover active:scale-95',
         )}
       >
         {isLoading ? (

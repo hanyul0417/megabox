@@ -58,17 +58,14 @@ const ScheduleActionBar = ({
         <div className="grid grid-cols-2 gap-2 sm:flex">
           <Button
             size="sm"
-            className="h-10 gap-1.5 rounded-xl bg-sky-500 text-[13px] text-white hover:bg-sky-600 sm:h-9"
+            variant="outline"
+            className="h-10 gap-1.5 rounded-xl bg-white text-sm"
             onClick={onShiftOpen}
           >
             <ArrowLeftRight className="size-3.5" />
             근무교대
           </Button>
-          <Button
-            size="sm"
-            className="h-10 gap-1.5 rounded-xl bg-emerald-500 text-[13px] text-white hover:bg-emerald-600 sm:h-9"
-            onClick={onDayoffOpen}
-          >
+          <Button size="sm" className="h-10 gap-1.5 rounded-xl text-sm" onClick={onDayoffOpen}>
             <Calendar className="size-3.5" />
             휴무신청
           </Button>
@@ -77,11 +74,7 @@ const ScheduleActionBar = ({
 
       {/* 관리자 전용 버튼 */}
       {isAdmin && (
-        <Button
-          size="sm"
-          className="h-10 gap-1.5 rounded-xl bg-mega-secondary text-[13px] hover:bg-mega sm:h-9"
-          onClick={onScheduleCreate}
-        >
+        <Button size="sm" className="h-10 gap-1.5 rounded-xl text-sm" onClick={onScheduleCreate}>
           <CalendarPlus className="size-3.5" />
           스케줄 생성
         </Button>

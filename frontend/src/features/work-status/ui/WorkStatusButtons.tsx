@@ -1,4 +1,4 @@
-import { Coffee, LogIn, LogOut, RefreshCcw } from 'lucide-react';
+import { Coffee, Loader2, LogIn, LogOut, RefreshCcw } from 'lucide-react';
 import { memo } from 'react';
 
 import type { WorkAction, WorkCurrentStatus } from '@/entities/work-status/api/dto';
@@ -12,31 +12,30 @@ const BUTTONS: {
   label: string;
   icon: typeof LogIn;
   activeClass: string;
-  recordTime?: (record: ActionRecord | null) => string | null;
 }[] = [
   {
     action: 'CHECK_IN',
     label: '출근',
     icon: LogIn,
-    activeClass: 'bg-green-500 hover:bg-green-600 text-white shadow-green-200',
+    activeClass: 'bg-green-600 text-white hover:bg-green-700',
   },
   {
     action: 'BREAK_START',
     label: '휴식',
     icon: Coffee,
-    activeClass: 'bg-amber-500 hover:bg-amber-600 text-white shadow-amber-200',
+    activeClass: 'bg-amber-100 text-amber-900 hover:bg-amber-200',
   },
   {
     action: 'BREAK_END',
     label: '복귀',
     icon: RefreshCcw,
-    activeClass: 'bg-blue-500 hover:bg-blue-600 text-white shadow-blue-200',
+    activeClass: 'bg-mega text-white hover:bg-mega-hover',
   },
   {
     action: 'CHECK_OUT',
     label: '퇴근',
     icon: LogOut,
-    activeClass: 'bg-slate-600 hover:bg-slate-700 text-white shadow-slate-200',
+    activeClass: 'bg-navy-900 text-white hover:bg-navy-950',
   },
 ];
 
@@ -72,7 +71,7 @@ export const WorkStatusButtons = memo(
     onAction,
   }: WorkStatusButtonsProps) => {
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3">
         {BUTTONS.map(({ action, label, icon: Icon, activeClass }) => {
           const isEnabled = !isDisabled && ACTION_ENABLED[currentStatus][action];
           const isLoading = isSubmitting && submittingAction === action;
@@ -93,47 +92,27 @@ export const WorkStatusButtons = memo(
               disabled={!isEnabled || isSubmitting}
               onClick={() => isEnabled && onAction(action)}
               className={cn(
-                'relative flex flex-col items-center justify-center gap-2',
-                'min-h-[100px] sm:min-h-[120px] rounded-2xl border-2 transition-all duration-150',
-                'select-none touch-manipulation',
+                'relative flex min-h-[104px] flex-col items-start justify-between rounded-2xl p-4 text-left sm:min-h-[128px] sm:p-5',
+                'touch-manipulation select-none transition-[background-color,scale] duration-150',
+                'focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                 isEnabled
-                  ? [
-                      activeClass,
-                      'border-transparent shadow-lg active:scale-[0.96] active:shadow-sm',
-                      'cursor-pointer',
-                    ]
-                  : ['bg-gray-50 border-gray-200/70 text-gray-400', 'cursor-not-allowed opacity-60'],
-                isLoading && 'animate-pulse',
+                  ? [activeClass, 'cursor-pointer active:scale-[0.97] active:brightness-90']
+                  : 'cursor-not-allowed bg-gray-100 text-gray-400',
               )}
             >
-              {isLoading ? (
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="w-7 h-7 border-3 border-white/40 border-t-white rounded-full animate-spin" />
-                  <span className="text-sm font-semibold">처리 중...</span>
-                </div>
-              ) : (
-                <>
-                  <div
-                    className={cn(
-                      'flex items-center justify-center w-12 h-12 rounded-xl',
-                      isEnabled ? 'bg-white/20' : 'bg-gray-100',
-                    )}
-                  >
-                    <Icon className="size-6" />
-                  </div>
-                  <span className="text-base font-bold">{label}</span>
-                  {recordedTime && (
-                    <span
-                      className={cn(
-                        'text-xs font-medium px-2 py-0.5 rounded-full',
-                        isEnabled ? 'bg-white/20' : 'bg-gray-200 text-gray-400',
-                      )}
-                    >
-                      {recordedTime}
-                    </span>
-                  )}
-                </>
-              )}
+              <span className="flex w-full items-center justify-between gap-2">
+                {isLoading ? (
+                  <Loader2 className="size-6 animate-spin" />
+                ) : (
+                  <Icon className="size-6" strokeWidth={1.8} />
+                )}
+                {recordedTime && (
+                  <span className="text-[15px] font-semibold tabular-nums">{recordedTime}</span>
+                )}
+              </span>
+              <span className="text-2xl leading-none font-bold sm:text-[28px]">
+                {isLoading ? '처리 중' : label}
+              </span>
             </button>
           );
         })}

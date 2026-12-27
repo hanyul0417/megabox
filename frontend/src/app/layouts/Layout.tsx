@@ -29,12 +29,12 @@ export const Layout = () => {
       <SideNav isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* 콘텐츠 영역 */}
-      <div className="flex min-h-dvh flex-col lg:pt-16">
+      <div className="flex min-h-dvh flex-col lg:pt-[72px]">
         {/* 모바일 헤더 (lg 미만에서만 표시) */}
         <MobileHeader />
 
         <main className="flex-1 pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+1.5rem)] lg:pb-0">
-          <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+          <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:pt-10 lg:pb-16">
             <Outlet />
           </div>
         </main>

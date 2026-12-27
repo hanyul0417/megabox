@@ -13,6 +13,7 @@ const SheetOverlay = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitives.Overlay>
 >(({ className, ...props }, ref) => (
   <DialogPrimitives.Overlay
+    data-slot="sheet-overlay"
     className={cn(
       'fixed inset-0 z-50 bg-black/50 backdrop-blur-sm',
       'data-[state=open]:animate-in data-[state=closed]:animate-out',

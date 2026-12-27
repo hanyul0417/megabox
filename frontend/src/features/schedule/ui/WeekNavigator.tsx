@@ -80,8 +80,8 @@ const WeekNavigator = ({
             className={cn(
               'flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold select-none sm:px-4 sm:py-2 sm:text-sm',
               isConfirmed
-                ? 'bg-mega/10 text-mega border-mega/20'
-                : 'bg-blue-50 text-blue-600 border-blue-200',
+                ? 'border-transparent bg-green-100 text-green-700'
+                : 'border-transparent bg-amber-100 text-amber-800',
             )}
           >
             {isConfirmed ? (

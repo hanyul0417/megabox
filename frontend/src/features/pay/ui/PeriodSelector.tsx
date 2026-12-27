@@ -1,7 +1,5 @@
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-
-import { Card, CardContent } from '@/shared/components/ui/card';
 
 interface PeriodSelectorProps {
   selectedYear: number;
@@ -79,7 +77,7 @@ export default function PeriodSelector({
 
   const isYearNextDisabled = tempYear >= currentYear;
 
-  const formattedDate = `${selectedYear}.${String(selectedMonth).padStart(2, '0')}`;
+  const formattedDate = `${selectedYear}년 ${selectedMonth}월`;
 
   const handleConfirm = () => {
     onChangeYear(tempYear);
@@ -88,37 +86,37 @@ export default function PeriodSelector({
   };
 
   return (
-    <Card className="relative h-14">
-      <CardContent className="flex justify-between items-center w-full h-full">
-        <div className="flex items-center gap-2 text-gray-700">
-          <Calendar size={16} />
-          <span className="text-sm">조회기간</span>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <ChevronLeft size={20} className="cursor-pointer" onClick={handlePrevMonth} />
-
-          <div
-            className="cursor-pointer font-semibold text-sm text-gray-800"
-            onClick={() => setIsOpen((prev) => !prev)}
-          >
-            {formattedDate}
-          </div>
-
-          <ChevronRight
-            size={20}
-            className={`${
-              isNextDisabled ? 'text-gray-300 cursor-not-allowed' : 'cursor-pointer text-gray-700'
-            }`}
-            onClick={!isNextDisabled ? handleNextMonth : undefined}
-          />
-        </div>
-      </CardContent>
+    <div className="relative flex h-11 items-center rounded-xl border border-gray-200 bg-white p-1">
+      <button
+        type="button"
+        aria-label="이전 달"
+        onClick={handlePrevMonth}
+        className="flex size-9 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100"
+      >
+        <ChevronLeft className="size-5" />
+      </button>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="h-9 flex-1 rounded-lg px-3 text-[15px] font-semibold whitespace-nowrap text-gray-900 tabular-nums transition-colors hover:bg-gray-100"
+      >
+        {formattedDate}
+      </button>
+      <button
+        type="button"
+        aria-label="다음 달"
+        onClick={handleNextMonth}
+        disabled={isNextDisabled}
+        className="flex size-9 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent"
+      >
+        <ChevronRight className="size-5" />
+      </button>
 
       {isOpen && (
         <div
           ref={popoverRef}
-          className="absolute right-4 top-16 bg-white shadow-lg rounded-xl p-4 w-54  z-50 border border-gray-300"
+          className="absolute top-13 right-0 z-50 w-60 animate-in rounded-2xl bg-white p-4 shadow-xl duration-200 fade-in slide-in-from-top-2"
         >
           <div className="flex justify-between items-center mb-3">
             <ChevronLeft
@@ -167,13 +165,13 @@ export default function PeriodSelector({
           <div className="flex justify-end">
             <button
               onClick={handleConfirm}
-              className="px-3 py-1.5 text-xs bg-mega-secondary text-white rounded-md hover:bg-mega transition"
+              className="h-9 w-full rounded-lg bg-mega text-sm font-semibold text-white transition-colors hover:bg-mega-hover"
             >
               적용
             </button>
           </div>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

@@ -58,7 +58,7 @@ export default function ApplyShiftTab() {
         {!isAdmin && (
           <Button
             size="sm"
-            className="bg-mega hover:bg-mega/90 text-white rounded-xl gap-1.5"
+            className="gap-1.5 rounded-xl"
             onClick={() => setModalOpen(true)}
           >
             <PlusCircle className="size-4" />
@@ -140,7 +140,7 @@ export default function ApplyShiftTab() {
                   {shift.status === 'REJECTED' && shift.reject_reason && (
                     <p className="text-xs text-red-500">반려 사유: {shift.reject_reason}</p>
                   )}
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-[13px] text-gray-400">
                     신청일: {new Date(shift.created_at).toLocaleDateString('ko-KR')}
                   </p>
                 </div>

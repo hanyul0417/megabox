@@ -1,7 +1,5 @@
 import {
   Bell,
-  BellRing,
-  Cake,
   Camera,
   ChevronLeft,
   ChevronRight,
@@ -32,7 +30,6 @@ import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
-import { Separator } from '@/shared/components/ui/separator';
 import { Switch } from '@/shared/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { ROUTES } from '@/shared/constants/routes';
@@ -71,11 +68,8 @@ function PushNotificationSection() {
   if (permission === null) return null;
 
   return (
-    <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-gray-50 border border-gray-100">
+    <div className="flex items-center justify-between gap-3 py-4">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="flex items-center justify-center size-9 rounded-lg bg-mega/10 shrink-0">
-          <BellRing className="size-4 text-mega" />
-        </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-gray-900">푸시 알림</p>
           <p className="text-xs text-muted-foreground truncate">
@@ -91,7 +85,7 @@ function PushNotificationSection() {
         <Button
           size="sm"
           onClick={() => void handleEnable()}
-          className="shrink-0 bg-mega hover:bg-mega-hover"
+          className="shrink-0"
         >
           <Bell className="size-3.5" />
           알림 켜기
@@ -111,11 +105,8 @@ function BirthDateVisibilitySection({ checked }: { checked: boolean }) {
   const { mutate: setVisibility, isPending } = useBirthDateVisibilityMutation();
 
   return (
-    <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-gray-50 border border-gray-100">
+    <div className="flex items-center justify-between gap-3 py-4">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="flex items-center justify-center size-9 rounded-lg bg-mega/10 shrink-0">
-          <Cake className="size-4 text-mega" />
-        </div>
         <div className="min-w-0">
           <Label htmlFor="show_birth_date" className="text-sm font-semibold text-gray-900">
             생년월일 공개
@@ -164,7 +155,7 @@ function ProfileTab() {
       {/* Avatar section */}
       <div className="flex flex-col items-center gap-4 py-6">
         <div className="relative">
-          <Avatar className="size-24 ring-4 ring-white shadow-lg">
+          <Avatar className="size-24 bg-mega-light">
             {avatarUrl && (
               <AvatarImage src={avatarUrl} alt={profile?.name} className="object-cover bg-mega-soft" />
             )}
@@ -175,7 +166,7 @@ function ProfileTab() {
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
-            className="absolute -bottom-1 -right-1 flex items-center justify-center size-8 rounded-full bg-mega text-white shadow-md hover:bg-mega-hover transition-colors disabled:opacity-60"
+            className="absolute -bottom-1 -right-1 flex items-center justify-center size-8 rounded-full bg-mega text-white ring-4 ring-white hover:bg-mega-hover transition-colors disabled:opacity-60"
           >
             <Camera className="size-4" />
           </button>
@@ -195,15 +186,13 @@ function ProfileTab() {
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="divide-y divide-gray-100 border-y border-gray-100">
         <PushNotificationSection />
         <BirthDateVisibilitySection checked={profile?.show_birth_date ?? true} />
       </div>
 
-      <Separator />
-
-      {/* Info grid */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* 기본 정보 */}
+      <dl className="grid gap-x-10 sm:grid-cols-2">
         {[
           { label: '아이디', value: profile?.username },
           { label: '성별', value: profile?.gender },
@@ -214,12 +203,17 @@ function ProfileTab() {
           { label: '은행', value: profile?.bank_name },
           { label: '계좌번호', value: profile?.account_number },
         ].map(({ label, value }) => (
-          <div key={label} className="flex min-w-0 flex-col gap-1 rounded-xl bg-gray-50 px-4 py-3">
-            <span className="text-xs font-medium text-gray-500">{label}</span>
-            <span className="break-anywhere text-sm font-medium text-gray-900">{value ?? '-'}</span>
+          <div
+            key={label}
+            className="flex min-w-0 items-baseline justify-between gap-4 border-b border-gray-100 py-3.5"
+          >
+            <dt className="shrink-0 text-sm text-gray-500">{label}</dt>
+            <dd className="break-anywhere text-right text-[15px] font-medium text-gray-900">
+              {value ?? '-'}
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       <p className="text-xs text-muted-foreground text-center">
         카메라 아이콘을 눌러 프로필 사진을 변경할 수 있습니다 (최대 5MB, jpg/png/webp/gif)
@@ -303,7 +297,7 @@ function EditInfoTab() {
         </div>
       </div>
 
-      <Button type="submit" disabled={isPending} className="w-full bg-mega hover:bg-mega-hover">
+      <Button type="submit" disabled={isPending} className="h-11 w-full">
         {isPending ? '저장 중...' : '저장하기'}
       </Button>
     </form>
@@ -428,7 +422,7 @@ function ChangePasswordTab() {
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      <Button type="submit" disabled={isPending} className="w-full bg-mega hover:bg-mega-hover">
+      <Button type="submit" disabled={isPending} className="h-11 w-full">
         {isPending ? '변경 중...' : '비밀번호 변경'}
       </Button>
     </form>
@@ -485,11 +479,11 @@ function AttendanceTab() {
 
       {/* Summary */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="p-3 rounded-lg bg-mega/5 text-center">
+        <div className="rounded-xl bg-mega-soft p-4">
           <p className="text-xs text-muted-foreground">근무일수</p>
           <p className="text-xl font-bold text-mega">{records.length}일</p>
         </div>
-        <div className="p-3 rounded-lg bg-mega/5 text-center">
+        <div className="rounded-xl bg-mega-soft p-4">
           <p className="text-xs text-muted-foreground">총 근무시간</p>
           <p className="text-xl font-bold text-mega">{totalHours.toFixed(1)}h</p>
         </div>
@@ -506,7 +500,7 @@ function AttendanceTab() {
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-mega text-white">
+              <tr className="border-b border-gray-200 bg-gray-50 text-gray-600">
                 <th className="px-3 py-2.5 text-left font-medium text-xs">날짜</th>
                 <th className="px-3 py-2.5 text-center font-medium text-xs">출근</th>
                 <th className="px-3 py-2.5 text-center font-medium text-xs">퇴근</th>

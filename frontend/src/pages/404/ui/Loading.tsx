@@ -1,83 +1,14 @@
-import logo from '@/shared/assets/logo/LogowithText_white.png';
+import logo from '@/shared/assets/logo/Megabox_Logo_Indigo.png';
 
 const Loading = () => {
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center bg-nav-bg">
-      {/* 메인 콘텐츠 */}
-      <div className="relative flex flex-col items-center gap-8">
-        {/* 로고 */}
-        <img src={logo} alt="MegaHub" className="h-10 opacity-95" />
-
-        {/* 스피너 + 링 */}
-        <div className="relative flex items-center justify-center">
-          {/* 외부 회전 링 */}
-          <div
-            className="absolute w-16 h-16 rounded-full border-2 border-transparent"
-            style={{
-              borderTopColor: 'var(--color-ice)',
-              borderRightColor: 'var(--color-ice)',
-              animation: 'spin 1.2s linear infinite',
-            }}
-          />
-          {/* 내부 역회전 링 */}
-          <div
-            className="absolute w-10 h-10 rounded-full border-2 border-transparent"
-            style={{
-              borderBottomColor: 'var(--color-ice-soft)',
-              borderLeftColor: 'var(--color-ice-soft)',
-              animation: 'spin 0.8s linear infinite reverse',
-            }}
-          />
-          {/* 중앙 점 */}
-          <div
-            className="w-2.5 h-2.5 rounded-full"
-            style={{
-              background: 'var(--color-ice)',
-              animation: 'pulse 1.2s ease-in-out infinite',
-            }}
-          />
-        </div>
-
-        {/* 텍스트 */}
-        <div className="flex flex-col items-center gap-1.5">
-          <p className="text-sm font-medium text-white/80 tracking-widest uppercase">
-            시스템 인증 중
-          </p>
-          {/* 도트 애니메이션 */}
-          <div className="flex gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className="w-1.5 h-1.5 rounded-full bg-white/40"
-                style={{
-                  animation: `dotBounce 1.2s ease-in-out infinite`,
-                  animationDelay: `${i * 0.2}s`,
-                }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 하단 버전 정보 */}
-      <p className="absolute bottom-8 text-xs text-white/20 tracking-wider">
-        MEGABOX © {new Date().getFullYear()}
-      </p>
-
-      {/* 글로벌 키프레임 */}
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-        @keyframes pulse {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50%       { opacity: 0.4; transform: scale(0.7); }
-        }
-        @keyframes dotBounce {
-          0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
-          40%            { transform: translateY(-5px); opacity: 1; }
-        }
-      `}</style>
+    <div
+      role="status"
+      className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-mega-light"
+    >
+      <img src={logo} alt="MEGABOX" className="h-7" />
+      <div className="size-7 animate-spin rounded-full border-[3px] border-mega/20 border-t-mega" />
+      <p className="text-sm text-gray-600">로그인 상태를 확인하고 있습니다</p>
     </div>
   );
 };

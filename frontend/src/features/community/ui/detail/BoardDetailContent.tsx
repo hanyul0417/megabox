@@ -156,13 +156,13 @@ export default function BoardDetailContent({
   return (
     <>
       <div className="flex flex-col">
-        <div className="bg-mega text-white px-6 py-4">
+        <div className="border-b border-gray-100 px-6 py-4 text-gray-900">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2 text-sm font-medium">
               {icon}
               {title}
             </div>
-            <button onClick={onClose} className="text-2xl text-white/80 hover:text-white">
+            <button onClick={onClose} className="text-2xl text-gray-400 hover:text-gray-700">
               ×
             </button>
           </div>
@@ -205,7 +205,7 @@ export default function BoardDetailContent({
           {/* 첨부 이미지 갤러리 (인라인에 없는 것만) */}
           {galleryImages.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+              <p className="text-[13px] font-semibold text-gray-600">
                 이미지 ({galleryImages.length})
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -223,7 +223,7 @@ export default function BoardDetailContent({
           {/* 일반 파일 첨부파일 */}
           {fileAttachments.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+              <p className="text-[13px] font-semibold text-gray-600">
                 첨부파일 ({fileAttachments.length})
               </p>
               <div className="flex flex-col gap-1.5">

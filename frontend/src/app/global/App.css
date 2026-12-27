@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './admin-theme.css';
+@import './crew-theme.css';
 
 @custom-variant dark (&:is(.dark *));
 

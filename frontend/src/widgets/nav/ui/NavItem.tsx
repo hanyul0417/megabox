@@ -18,10 +18,10 @@ const NavItem = ({ icon: Icon, label, active, onClick, collapsed, badge }: NavIt
       title={collapsed ? label : undefined}
       className={cn(
         'group relative w-full flex items-center gap-3 px-3 py-3 rounded-lg text-[15px] font-medium transition-colors duration-150',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
         active
-          ? 'bg-white/10 text-white font-semibold shadow-[inset_3px_0_0_0_var(--color-ice)]'
-          : 'text-white/70 hover:text-white hover:bg-white/8',
+          ? 'bg-mega-soft font-bold text-mega'
+          : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900',
         collapsed && 'justify-center px-2',
       )}
     >
@@ -31,9 +31,6 @@ const NavItem = ({ icon: Icon, label, active, onClick, collapsed, badge }: NavIt
         <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-[18px] text-center">
           {badge > 9 ? '9+' : badge}
         </span>
-      )}
-      {active && !collapsed && !(badge != null && badge > 0) && (
-        <span className="ml-auto size-1.5 rounded-full bg-white/60" />
       )}
     </button>
   );

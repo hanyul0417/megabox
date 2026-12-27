@@ -81,7 +81,7 @@ import { PostEditor } from './PostEditor';
 import { RichText } from './RichText';
 
 import { useUserQuery } from '@/entities/user/api/queries';
-import { hasAdminAccess, ROLE_STYLES } from '@/entities/user/model/role';
+import { hasAdminAccess } from '@/entities/user/model/role';
 import { UserProfileTrigger } from '@/entities/user/ui/UserProfileCard';
 import { getErrorMessage } from '@/shared/api/error';
 import { Button } from '@/shared/components/ui/button';
@@ -103,26 +103,22 @@ function formatBytes(bytes: number): string {
 type Category = '공지' | '자유게시판' | '근무교대' | '휴무신청';
 type WritableCategory = '공지' | '자유게시판';
 
-const CATEGORY_CONFIG: Record<Category, { label: string; border: string; badge: string }> = {
+const CATEGORY_CONFIG: Record<Category, { label: string; badge: string }> = {
   공지: {
     label: '공지',
-    border: 'border-l-red-400',
-    badge: 'bg-red-50 text-red-600 border-red-200',
+    badge: 'text-red-600',
   },
   자유게시판: {
     label: '자유게시판',
-    border: 'border-l-mega-secondary',
-    badge: 'bg-navy-50 text-navy-700 border-navy-200',
+    badge: 'text-navy-700',
   },
   근무교대: {
     label: '근무교대',
-    border: 'border-l-green-400',
-    badge: 'bg-green-50 text-green-700 border-green-200',
+    badge: 'text-green-700',
   },
   휴무신청: {
     label: '휴무신청',
-    border: 'border-l-sky-400',
-    badge: 'bg-sky-50 text-sky-700 border-sky-200',
+    badge: 'text-sky-700',
   },
 };
 
@@ -181,7 +177,6 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
   const canDelete = isMine || isAdmin;
   const config = CATEGORY_CONFIG[post.category] ?? CATEGORY_CONFIG['자유게시판'];
   const isEdited = post.updated_at !== post.created_at;
-  const isNotice = post.category === '공지';
 
   const attachments = post.attachments ?? [];
   // 본문에 이미 인라인으로 사용된 이미지 URL 목록
@@ -240,13 +235,9 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
 
       {/* 게시글 카드 */}
       <div
-        className={cn(
-          'bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden border-l-4',
-          config.border,
-          isNotice && 'bg-red-50/30',
-        )}
+        className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
       >
-        <div className="p-6 flex flex-col gap-5">
+        <div className="flex flex-col gap-6 p-5 sm:p-8">
           {/* 헤더 영역 */}
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-2 min-w-0">
@@ -254,11 +245,10 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
               <div className="flex items-center gap-2 flex-wrap">
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full border',
+                    'text-sm font-semibold',
                     config.badge,
                   )}
                 >
-                  {isNotice && <Pin className="size-2.5" />}
                   {config.label}
                 </span>
                 {post.system_generated && (
@@ -276,7 +266,7 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
               </div>
 
               {/* 제목 */}
-              <h1 className="text-xl font-bold text-gray-900 leading-snug break-words">
+              <h1 className="text-2xl leading-snug font-bold break-words text-gray-900 sm:text-[28px]">
                 {post.title}
               </h1>
 
@@ -303,16 +293,12 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
                 </UserProfileTrigger>
                 {post.author_position && (
                   <span
-                    className={cn(
-                      'text-[10px] px-2 py-0.5 rounded-md font-medium border',
-                      ROLE_STYLES[post.author_position] ??
-                        'bg-gray-100 text-gray-600 border-gray-200',
-                    )}
+                    className="text-sm text-gray-500"
                   >
                     {post.author_position}
                   </span>
                 )}
-                <span className="text-[11px] text-gray-400">
+                <span className="text-sm text-gray-400">
                   {formatRelativeTime(post.created_at)}
                 </span>
               </div>
@@ -364,14 +350,14 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
           </div>
 
           {/* 본문 (인라인 이미지 포함) */}
-          <div className="border-t border-gray-50 pt-5 min-h-[80px]">
+          <div className="min-h-[120px] border-t border-gray-100 pt-6">
             <ContentRenderer content={post.content} onOpenLightbox={setLightboxUrl} />
           </div>
 
           {/* 이미지 첨부파일 */}
           {imageAttachments.length > 0 && (
             <div className="flex flex-col gap-2 border-t border-gray-50 pt-4">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+              <p className="text-[13px] font-semibold text-gray-600">
                 이미지 ({imageAttachments.length})
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -398,7 +384,7 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
           {/* 일반 파일 첨부파일 */}
           {fileAttachments.length > 0 && (
             <div className="flex flex-col gap-2 border-t border-gray-50 pt-4">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
+              <p className="text-[13px] font-semibold text-gray-600">
                 첨부파일 ({fileAttachments.length})
               </p>
               <div className="flex flex-col gap-1.5">

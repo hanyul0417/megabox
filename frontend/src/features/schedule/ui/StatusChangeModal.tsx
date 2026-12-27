@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, PenLine, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 
 import type { ScheduleStatus } from '../model/type';
 
@@ -34,27 +34,14 @@ const StatusChangeModal = ({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent showCloseButton={false} className="p-0 overflow-hidden max-w-md rounded-2xl">
+      <DialogContent showCloseButton={false} className="max-w-md gap-0 overflow-hidden p-0 sm:p-0">
         {/* Header */}
-        <div
-          className={
-            isConfirming
-              ? 'bg-mega px-6 py-5 flex items-center gap-3'
-              : 'bg-blue-600 px-6 py-5 flex items-center gap-3'
-          }
-        >
-          <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-            {isConfirming ? (
-              <ShieldCheck className="text-white size-5" />
-            ) : (
-              <PenLine className="text-white size-5" />
-            )}
-          </div>
-          <DialogTitle className="text-white font-bold">
+        <div className="flex items-center gap-3 px-6 pt-6 pb-1">
+          <DialogTitle className="text-xl">
             {isConfirming ? '스케줄 확정' : '초안으로 변경'}
           </DialogTitle>
           <DialogClose
-            className="ml-auto text-white/70 hover:text-white transition-colors rounded-lg hover:bg-white/10 p-1"
+            className="ml-auto rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
             onClick={onClose}
           >
             <X className="size-5" />
@@ -104,20 +91,12 @@ const StatusChangeModal = ({
           <Button
             variant="outline"
             onClick={onClose}
-            className="flex-1 rounded-xl h-10"
+            className="h-11 flex-1 rounded-xl"
             disabled={isPending}
           >
             취소
           </Button>
-          <Button
-            className={
-              isConfirming
-                ? 'flex-1 bg-mega hover:bg-mega-secondary text-white rounded-xl h-10 shadow-sm'
-                : 'flex-1 bg-blue-500 hover:bg-blue-600 text-white rounded-xl h-10 shadow-sm'
-            }
-            onClick={onConfirm}
-            disabled={isPending}
-          >
+          <Button className="h-11 flex-1 rounded-xl" onClick={onConfirm} disabled={isPending}>
             {isPending ? '처리 중...' : isConfirming ? '확정하기' : '초안으로 변경'}
           </Button>
         </DialogFooter>

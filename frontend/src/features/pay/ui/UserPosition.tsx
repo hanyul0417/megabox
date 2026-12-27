@@ -1,10 +1,8 @@
 /**
  * 직원 급여 명세서
- * - 상단 요약(실수령액·급여총액·공제계) → 기본 정보 → 근무 시간 → 급여/공제 항목
+ * - 상단 요약(실수령액·총 급여·공제·기본 정보) → 근무 시간 → 급여/공제 항목
  * - 금액은 숫자와 단위가 분리되지 않도록 nowrap + tabular-nums
  */
-import { Clock, Minus, TrendingUp, Wallet } from 'lucide-react';
-
 import type { UserPositionProps } from '../model/user/type';
 
 import { cn } from '@/shared/lib/utils';
@@ -27,7 +25,7 @@ function fmtWon(n: number | null | undefined): string {
 
 function fmtH(n: number | null | undefined): string {
   if (n == null) return '-';
-  return `${n.toFixed(2)}h`;
+  return `${n.toFixed(2)}시간`;
 }
 
 interface RowProps {
@@ -70,29 +68,16 @@ function Row({ label, value, highlight, danger, sub }: RowProps) {
   );
 }
 
-function SectionTitle({
-  icon,
-  title,
-  color,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  color: string;
-}) {
-  return (
-    <div className="mb-1 flex items-center gap-2">
-      <span className={cn('flex size-7 items-center justify-center rounded-lg', color)}>
-        {icon}
-      </span>
-      <h3 className="text-[15px] font-bold tracking-tight text-gray-900">{title}</h3>
-    </div>
-  );
+function SectionTitle({ title }: { title: string }) {
+  return <h3 className="text-lg font-bold text-gray-900">{title}</h3>;
 }
 
 export default function UserPosition({ data }: UserPositionProps) {
   const hasHoliday = (data.holiday_hours ?? 0) > 0 || (data.holiday_pay ?? 0) > 0;
 
   const infoItems = [
+    { label: '총 급여', value: fmtWon(data.gross_pay) },
+    { label: '공제', value: fmtWon(data.total_deduction) },
     { label: '시급', value: data.wage ? `${data.wage.toLocaleString()}원` : '-' },
     { label: '총 근무일', value: data.total_work_days != null ? `${data.total_work_days}일` : '-' },
     { label: '지급일', value: data.pay_date ?? '-' },
@@ -101,54 +86,23 @@ export default function UserPosition({ data }: UserPositionProps) {
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* ── 요약 ── */}
-      <section className="relative overflow-hidden rounded-2xl bg-nav-bg text-white">
-        <div className="pointer-events-none absolute -top-24 -right-20 size-72 rounded-full bg-mega-secondary/45 blur-3xl" />
-
-        <div className="relative px-5 pt-5 pb-5 sm:px-7 sm:pt-7">
-          <p className="text-xs font-semibold tracking-wider text-white/50">급여 명세서</p>
-          <h2 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
-            {data.name ?? '-'}
-            <span className="ml-2 text-sm font-medium text-white/55">
-              {POSITION_LABEL[data.position ?? ''] ?? data.position ?? ''}
-            </span>
-          </h2>
-
-          <div className="mt-5">
-            <p className="flex items-center gap-1.5 text-[13px] font-medium text-white/60">
-              <Wallet className="size-4" />
-              실수령액
-            </p>
-            <p className="mt-1 whitespace-nowrap text-[32px] font-bold leading-tight tracking-tight tabular-nums sm:text-4xl">
-              {data.net_pay != null ? data.net_pay.toLocaleString() : '-'}
-              <span className="ml-1 text-lg font-medium text-white/65">원</span>
-            </p>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="min-w-0 rounded-xl bg-white/8 px-3.5 py-3">
-              <p className="text-xs text-white/55">이번 달 급여</p>
-              <p className="mt-0.5 whitespace-nowrap text-[15px] font-bold tabular-nums sm:text-base">
-                {fmtWon(data.gross_pay)}
-              </p>
-            </div>
-            <div className="min-w-0 rounded-xl bg-white/8 px-3.5 py-3">
-              <p className="text-xs text-white/55">총 공제액</p>
-              <p className="mt-0.5 whitespace-nowrap text-[15px] font-bold tabular-nums text-red-300 sm:text-base">
-                {fmtWon(data.total_deduction)}
-              </p>
-            </div>
-          </div>
+      <section className="grid gap-6 rounded-3xl bg-mega-light p-5 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-12">
+        <div>
+          <p className="text-[15px] text-gray-700">
+            <strong className="font-bold text-gray-900">{data.name ?? '-'}</strong>{' '}
+            {POSITION_LABEL[data.position ?? ''] ?? data.position ?? ''}
+          </p>
+          <p className="mt-5 text-[15px] font-semibold text-mega">실수령액</p>
+          <p className="mt-1 text-[36px] leading-tight font-bold tracking-tight whitespace-nowrap text-gray-900 tabular-nums sm:text-[44px]">
+            {data.net_pay != null ? data.net_pay.toLocaleString() : '-'}
+            <span className="ml-0.5 text-2xl font-semibold">원</span>
+          </p>
         </div>
-
-        {/* 기본 정보: 좁은 화면에선 행, 넓으면 3열 */}
-        <dl className="relative grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 min-[400px]:grid-cols-3 min-[400px]:divide-x min-[400px]:divide-y-0">
+        <dl className="divide-y divide-navy-200 border-t border-navy-200 lg:border-t-0">
           {infoItems.map((item) => (
-            <div
-              key={item.label}
-              className="flex items-center justify-between gap-3 px-5 py-3 min-[400px]:block min-[400px]:px-4 min-[400px]:py-4 sm:px-6"
-            >
-              <dt className="text-xs text-white/50">{item.label}</dt>
-              <dd className="whitespace-nowrap text-[15px] font-bold tabular-nums min-[400px]:mt-0.5 sm:text-lg">
+            <div key={item.label} className="flex items-baseline justify-between gap-3 py-2.5">
+              <dt className="text-sm text-gray-600">{item.label}</dt>
+              <dd className="text-[15px] font-semibold whitespace-nowrap text-gray-900 tabular-nums">
                 {item.value}
               </dd>
             </div>
@@ -157,53 +111,32 @@ export default function UserPosition({ data }: UserPositionProps) {
       </section>
 
       {/* ── 근무 시간 요약 ── */}
-      <section className="rounded-2xl border border-gray-200/70 bg-white p-4 shadow-sm sm:p-6">
-        <SectionTitle
-          icon={<Clock className="size-4" />}
-          title="근무 시간"
-          color="bg-blue-50 text-blue-600"
-        />
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+      <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+        <SectionTitle title="근무 시간" />
+        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4 lg:flex lg:justify-between">
           {[
-            { label: '총 근무시간', value: fmtH(data.total_work_hours), main: true },
-            { label: '일 평균', value: fmtH(data.avg_daily_hours), main: false },
-            { label: '주간시간', value: fmtH(data.day_hours), main: false },
-            { label: '야간시간', value: fmtH(data.night_hours), main: false },
-            { label: '주휴시간', value: fmtH(data.weekly_allowance_hours), main: false },
-            { label: '연차시간', value: fmtH(data.annual_leave_hours), main: false },
-            ...(hasHoliday
-              ? [{ label: '공휴일시간', value: fmtH(data.holiday_hours), main: false }]
-              : []),
-          ].map(({ label, value, main }) => (
-            <div
-              key={label}
-              className={cn(
-                'min-w-0 rounded-xl px-3 py-3 text-center',
-                main ? 'col-span-2 bg-mega-soft sm:col-span-1' : 'bg-gray-50',
-              )}
-            >
-              <p className="text-xs text-gray-500">{label}</p>
-              <p
-                className={cn(
-                  'mt-0.5 whitespace-nowrap font-bold tabular-nums',
-                  main ? 'text-base text-mega' : 'text-sm text-gray-900',
-                )}
-              >
+            { label: '총 근무', value: fmtH(data.total_work_hours) },
+            { label: '일 평균', value: fmtH(data.avg_daily_hours) },
+            { label: '주간', value: fmtH(data.day_hours) },
+            { label: '야간', value: fmtH(data.night_hours) },
+            { label: '주휴', value: fmtH(data.weekly_allowance_hours) },
+            { label: '연차', value: fmtH(data.annual_leave_hours) },
+            ...(hasHoliday ? [{ label: '공휴일', value: fmtH(data.holiday_hours) }] : []),
+          ].map(({ label, value }) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-sm text-gray-500">{label}</dt>
+              <dd className="mt-0.5 text-lg font-bold whitespace-nowrap text-gray-900 tabular-nums">
                 {value}
-              </p>
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
 
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
         {/* ── 급여 항목 ── */}
-        <section className="rounded-2xl border border-gray-200/70 bg-white p-4 shadow-sm sm:p-6">
-          <SectionTitle
-            icon={<TrendingUp className="size-4" />}
-            title="급여 항목"
-            color="bg-mega-soft text-mega"
-          />
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+          <SectionTitle title="급여 항목" />
           <div className="mt-1 divide-y divide-gray-100">
             <Row label="주간급여" value={fmt(data.day_wage)} />
             <Row label="야간급여 (1.5배)" value={fmt(data.night_wage)} />
@@ -215,33 +148,17 @@ export default function UserPosition({ data }: UserPositionProps) {
         </section>
 
         {/* ── 공제 항목 ── */}
-        <section className="rounded-2xl border border-gray-200/70 bg-white p-4 shadow-sm sm:p-6">
-          <SectionTitle
-            icon={<Minus className="size-4" />}
-            title="공제 항목"
-            color="bg-red-50 text-red-500"
-          />
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+          <SectionTitle title="공제 항목" />
           <div className="mt-1 divide-y divide-gray-100">
-            <Row label="건강보험" value={fmt(data.insurance_health)} danger sub />
-            <Row label="장기요양보험" value={fmt(data.insurance_care)} danger sub />
-            <Row label="고용보험" value={fmt(data.insurance_employment)} danger sub />
-            <Row label="국민연금" value={fmt(data.insurance_pension)} danger sub />
+            <Row label="건강보험" value={fmt(data.insurance_health)} sub />
+            <Row label="장기요양보험" value={fmt(data.insurance_care)} sub />
+            <Row label="고용보험" value={fmt(data.insurance_employment)} sub />
+            <Row label="국민연금" value={fmt(data.insurance_pension)} sub />
           </div>
           <Row label="공제계" value={fmt(data.total_deduction)} danger highlight />
         </section>
       </div>
-
-      {/* ── 실수령액 ── */}
-      <section className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 sm:px-6 sm:py-5">
-        <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
-          <Wallet className="size-5 text-emerald-600" />
-          실수령액
-        </span>
-        <p className="whitespace-nowrap text-2xl font-bold tracking-tight text-emerald-700 tabular-nums sm:text-3xl">
-          {data.net_pay != null ? data.net_pay.toLocaleString() : '-'}
-          <span className="ml-1 text-base font-semibold text-emerald-600">원</span>
-        </p>
-      </section>
     </div>
   );
 }

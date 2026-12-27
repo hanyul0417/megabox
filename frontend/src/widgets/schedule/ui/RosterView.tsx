@@ -150,7 +150,7 @@ const ScheduleCell = ({
           <div key={s.id} className="relative group">
             <div
               className={cn(
-                'rounded-md px-2 py-1.5 text-xs font-semibold text-white text-center leading-tight',
+                'rounded-md px-2 py-1.5 text-xs font-semibold text-center leading-tight tabular-nums',
                 getPositionBgColor(s.user_position),
               )}
             >
@@ -274,7 +274,7 @@ const RosterView = ({
                         className={cn(
                           'w-7 h-7 flex items-center justify-center rounded-full text-xs font-bold transition-all',
                           isTodayDate
-                            ? 'bg-mega-secondary text-white shadow-md shadow-mega/10'
+                            ? 'bg-mega-secondary text-white '
                             : isSat
                               ? 'text-blue-600 hover:bg-blue-50'
                               : isSun
@@ -318,7 +318,7 @@ const RosterView = ({
               <tr>
                 <td
                   colSpan={8}
-                  className="text-center py-12 text-sm text-gray-300 font-medium"
+                  className="text-center py-12 text-sm text-gray-500"
                 >
                   이번 주 스케줄이 없습니다
                 </td>

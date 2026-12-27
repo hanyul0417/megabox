@@ -111,7 +111,7 @@ export default function ApplyDayoffTab() {
             return (
               <div
                 key={dayoff.id}
-                className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm"
+                className="rounded-2xl border border-gray-200 bg-white p-5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1">
@@ -119,18 +119,18 @@ export default function ApplyDayoffTab() {
                       <p className="text-xs font-semibold text-navy-700">{dayoff.user_name}</p>
                     )}
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-gray-800 text-sm">{dayLabel}</span>
+                      <span className="text-base font-semibold text-gray-900">{dayLabel}</span>
                       {dayoff.is_weekend_or_holiday && (
                         <span className="text-xs text-orange-500 bg-orange-50 px-1.5 py-0.5 rounded-md">
                           주말/공휴일
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 line-clamp-1">{dayoff.reason}</p>
+                    <p className="text-sm text-gray-600 line-clamp-1">{dayoff.reason}</p>
                     {dayoff.status === 'REJECTED' && dayoff.reject_reason && (
                       <p className="text-xs text-red-500">반려 사유: {dayoff.reject_reason}</p>
                     )}
-                    <p className="text-[11px] text-gray-400">
+                    <p className="text-[13px] text-gray-400">
                       신청일: {new Date(dayoff.created_at).toLocaleDateString('ko-KR')}
                     </p>
                   </div>

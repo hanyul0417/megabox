@@ -35,8 +35,8 @@ export default function ApplyFixedDayoffTab() {
   return (
     <div className="space-y-4">
       {/* 현재 고정휴무 */}
-      <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+      <div className="rounded-2xl border border-gray-200 bg-white p-5">
+        <p className="text-[13px] font-semibold text-gray-500 mb-2">
           현재 고정 휴무 요일
         </p>
         {currentDays.length > 0 ? (
@@ -62,7 +62,7 @@ export default function ApplyFixedDayoffTab() {
         <p className="text-sm text-gray-500">신청 내역 {myRequests.length}건</p>
         <Button
           size="sm"
-          className="bg-navy-500 hover:bg-navy-600 text-white rounded-xl gap-1.5"
+          className="gap-1.5 rounded-xl"
           onClick={() => setModalOpen(true)}
           disabled={hasPending}
           title={hasPending ? '검토 중인 신청이 있습니다.' : undefined}
@@ -101,18 +101,18 @@ export default function ApplyFixedDayoffTab() {
           return (
             <div
               key={req.id}
-              className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm"
+              className="rounded-2xl border border-gray-200 bg-white p-5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-1">
-                  <p className="font-semibold text-gray-800 text-sm">{daysStr || '요일 없음'}</p>
+                  <p className="text-base font-semibold text-gray-900">{daysStr || '요일 없음'}</p>
                   {req.reason && (
-                    <p className="text-xs text-gray-500 line-clamp-1">사유: {req.reason}</p>
+                    <p className="text-sm text-gray-600 line-clamp-1">사유: {req.reason}</p>
                   )}
                   {req.reject_reason && (
                     <p className="text-xs text-red-500">반려 사유: {req.reject_reason}</p>
                   )}
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-[13px] text-gray-400">
                     신청일: {new Date(req.created_at).toLocaleDateString('ko-KR')}
                   </p>
                 </div>

@@ -1,4 +1,4 @@
-import { PenLine, Search, SlidersHorizontal, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PenLine, Search, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { memo, useCallback, useDeferredValue, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -33,8 +33,8 @@ const ORDER_OPTIONS: { key: OrderType; label: string }[] = [
 
 // ── 스켈레톤 ────────────────────────────────────────────────────────────────
 const PostCardSkeleton = memo(() => (
-  <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden animate-pulse">
-    <div className="pl-5 pr-5 py-4">
+  <div className="animate-pulse">
+    <div className="px-4 py-5 sm:px-6">
       <div className="flex items-center justify-between mb-2.5">
         <div className="h-5 w-14 bg-gray-100 rounded-md" />
         <div className="h-3 w-16 bg-gray-100 rounded" />
@@ -117,7 +117,7 @@ export function PostListPage({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="제목, 내용 검색..."
-            className="h-11 rounded-xl pl-9 pr-10 sm:h-10"
+            className="h-11 rounded-xl pl-9 pr-10 "
           />
           {search && (
             <button
@@ -132,36 +132,35 @@ export function PostListPage({
         </div>
 
         <div className="flex items-center gap-2">
-        {/* 정렬 */}
-        <div className="flex flex-1 items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-xs sm:flex-none">
-          <SlidersHorizontal className="size-3.5 text-gray-400 ml-2 shrink-0" />
-          {ORDER_OPTIONS.map((opt) => (
-            <button
-              key={opt.key}
-              type="button"
-              onClick={() => setOrder(opt.key)}
-              className={cn(
-                'flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors duration-150 sm:flex-none sm:py-1.5',
-                order === opt.key
-                  ? 'bg-mega-soft text-mega'
-                  : 'text-gray-500 hover:text-gray-800',
-              )}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+          {/* 정렬 */}
+          <div className="flex flex-1 items-center gap-1 sm:flex-none">
+            {ORDER_OPTIONS.map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setOrder(opt.key)}
+                className={cn(
+                  'rounded-lg px-3 py-2 text-[15px] whitespace-nowrap transition-colors duration-150',
+                  order === opt.key
+                    ? 'font-bold text-gray-900'
+                    : 'text-gray-500 hover:text-gray-900',
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
 
-        {/* 글쓰기 (근무교대/휴무신청은 숨김) */}
-        {canWrite && (
-          <Button
-            onClick={() => setEditorOpen(true)}
-            className="h-11 shrink-0 gap-2 rounded-xl bg-mega px-4 text-white hover:bg-nav-bg sm:h-10"
-          >
-            <PenLine className="size-4" />
-            <span>글쓰기</span>
-          </Button>
-        )}
+          {/* 글쓰기 (근무교대/휴무신청은 숨김) */}
+          {canWrite && (
+            <Button
+              onClick={() => setEditorOpen(true)}
+              className="h-11 shrink-0 gap-2 rounded-xl px-5 text-[15px]"
+            >
+              <PenLine className="size-4" />
+              <span>글쓰기</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -176,19 +175,18 @@ export function PostListPage({
 
       {/* ── 게시글 수 표시 ──────────────────────────────────────── */}
       {!isLoading && (
-        <div className="text-xs text-gray-400">
+        <div className="text-sm text-gray-500 tabular-nums">
           {deferredSearch ? `"${deferredSearch}" 검색 결과 ${total}개` : `전체 ${total}개`}
         </div>
       )}
 
       {/* ── 게시글 목록 ───────────────────────────────────────── */}
-      <div className="flex flex-col gap-3">
+      <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
         {isLoading ? (
           Array.from({ length: 5 }, (_, i) => <PostCardSkeleton key={i} />)
         ) : posts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center rounded-2xl border-2 border-dashed border-gray-200 bg-white">
-            <div className="text-4xl mb-3">📭</div>
-            <p className="text-sm font-medium text-gray-600">
+          <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+            <p className="text-[17px] font-semibold text-gray-800">
               {deferredSearch ? '검색 결과가 없습니다.' : '아직 게시글이 없습니다.'}
             </p>
             {canWrite && !deferredSearch && (
@@ -197,7 +195,7 @@ export function PostListPage({
                 onClick={() => setEditorOpen(true)}
                 className="mt-3 text-sm text-mega-secondary hover:underline font-medium"
               >
-                첫 번째 글을 작성해보세요 →
+                첫 글 쓰기
               </button>
             )}
           </div>

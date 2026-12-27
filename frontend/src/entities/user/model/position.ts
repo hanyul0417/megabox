@@ -16,13 +16,13 @@ export const POSITION_BORDER_STYLE: Record<string, string> = {
   시스템: 'border-l-gray-400',
 };
 
-/** 직급별 배경 색상 (타임라인 시각화용) */
+/** 직급별 근무 막대 색 (근무표용, 배경 + 글자) */
 export const POSITION_BG_COLOR: Record<string, string> = {
-  관리자: 'bg-navy-700',
-  리더: 'bg-blue-500',
-  크루: 'bg-teal-500',
-  미화: 'bg-emerald-500',
-  시스템: 'bg-gray-500',
+  관리자: 'bg-navy-800 text-white',
+  리더: 'bg-navy-300 text-navy-950',
+  크루: 'bg-navy-100 text-navy-900',
+  미화: 'bg-green-200 text-green-950',
+  시스템: 'bg-gray-200 text-gray-800',
 };
 
 /** 직급별 카드 배경 - 스케줄 카드 전용 (단색 + 좌측 강조 보더) */
@@ -47,7 +47,7 @@ export function getPositionBorderStyle(position: string): string {
 }
 
 export function getPositionBgColor(position: string): string {
-  return POSITION_BG_COLOR[position] ?? 'bg-gray-400';
+  return POSITION_BG_COLOR[position] ?? 'bg-gray-200 text-gray-800';
 }
 
 /** 직급별 솔리드 블록 스타일 (타임라인 블록 전용) */

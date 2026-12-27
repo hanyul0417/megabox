@@ -1,0 +1,237 @@
+/* ============================================================
+ * 크루 화면 테마 (커뮤니티 · 로그인 · 출퇴근) — 맑은 하늘 & 새잎
+ *
+ * 관리자 화면(<html data-app="admin">)에는 적용되지 않는다. App.css 의 기본 토큰은
+ * 관리자 화면이 그대로 쓰므로, 크루 화면의 색은 여기서만 바꾼다.
+ *
+ * - 하늘(mega): 버튼·링크·선택 상태. 흰 글자를 올려도 읽히는 깊이로 쓴다.
+ * - 새잎(leaf): 근무·완료처럼 긍정적인 상태와 작은 강조.
+ * - 중성색은 초록기가 살짝 도는 따뜻한 회색이다.
+ *
+ * 컴포넌트를 크루 화면에서만 다르게 하려면 `crew:` 변형을 쓴다. (예: crew:rounded-none)
+ * ============================================================ */
+@custom-variant crew (html:not([data-app='admin']) &);
+
+@theme {
+  --color-leaf: #5d8c2a;
+  --color-leaf-strong: #4a7420;
+  --color-leaf-accent: #a8cf6a;
+  --color-leaf-light: #edf5de;
+  --color-leaf-soft: #f6faee;
+}
+
+html:not([data-app='admin']) {
+  /* ── 하늘 ── */
+  --color-mega: #1c6e96;
+  --color-mega-hover: #185f82;
+  --color-mega-active: #134e6b;
+  --color-mega-secondary: #2478a1;
+  --color-mega-light: #dff0f7;
+  --color-mega-soft: #eff8fb;
+  --color-nav-bg: #164a62;
+  --color-ice: #8fcbe3;
+  --color-ice-soft: #dcf0f8;
+
+  /* ── 바탕 ── */
+  --color-app-bg: #f7f8f4;
+  --color-surface-secondary: #fafbf8;
+  --color-border-strong: #d2d9cd;
+  --color-border-subtle: #eff2ec;
+
+  /* ── 상태 ── */
+  --color-success: #4a7a1f;
+  --color-success-bg: #edf5de;
+  --color-warning: #9a6a13;
+  --color-warning-bg: #fdf4e0;
+  --color-danger: #c4473a;
+  --color-danger-bg: #fcefec;
+  --color-info: #1c6e96;
+  --color-info-bg: #eff8fb;
+  --color-green: #4a7a1f;
+  --color-orange: #d99a2b;
+
+  /* ── 따뜻한 중성색 ── */
+  --color-gray-50: #f9faf7;
+  --color-gray-100: #f1f4ee;
+  --color-gray-200: #e4e9df;
+  --color-gray-300: #d0d8ca;
+  --color-gray-400: #6d786d;
+  --color-gray-500: #636e63;
+  --color-gray-600: #4e594f;
+  --color-gray-700: #3c473e;
+  --color-gray-800: #2b352e;
+  --color-gray-900: #1b2520;
+  --color-gray-950: #111915;
+  --color-slate-50: #f9faf7;
+  --color-slate-100: #f1f4ee;
+  --color-slate-200: #e4e9df;
+  --color-slate-300: #d0d8ca;
+  --color-slate-400: #6d786d;
+  --color-slate-500: #636e63;
+  --color-slate-600: #4e594f;
+  --color-slate-700: #3c473e;
+  --color-slate-800: #2b352e;
+  --color-slate-900: #1b2520;
+  --color-slate-950: #111915;
+
+  /* ── 하늘 단계 (navy · blue · sky 를 한 계열로) ── */
+  --color-navy-50: #eff8fb;
+  --color-navy-100: #dff0f7;
+  --color-navy-200: #c0e1ee;
+  --color-navy-300: #94cbe1;
+  --color-navy-400: #5aabcb;
+  --color-navy-500: #2f86af;
+  --color-navy-600: #2478a1;
+  --color-navy-700: #1c6e96;
+  --color-navy-800: #164a62;
+  --color-navy-900: #113a4d;
+  --color-navy-950: #0b2733;
+  --color-blue-50: #eff8fb;
+  --color-blue-100: #dcf0f8;
+  --color-blue-200: #bbdfee;
+  --color-blue-300: #8fcbe3;
+  --color-blue-400: #55abcf;
+  --color-blue-500: #2a80aa;
+  --color-blue-600: #1c6e96;
+  --color-blue-700: #185f82;
+  --color-blue-800: #154f6c;
+  --color-blue-900: #123f56;
+  --color-blue-950: #0b2733;
+  --color-sky-50: #eff9fd;
+  --color-sky-100: #d9f0f9;
+  --color-sky-200: #b6e1f2;
+  --color-sky-300: #8bcfe9;
+  --color-sky-400: #5bb8da;
+  --color-sky-500: #3a9dc3;
+  --color-sky-600: #2680a5;
+  --color-sky-700: #1e6786;
+  --color-sky-800: #1a546d;
+  --color-sky-900: #164357;
+  --color-sky-950: #0c2935;
+
+  /* ── 새잎 단계 (green · emerald) ── */
+  --color-green-50: #f6faee;
+  --color-green-100: #edf5de;
+  --color-green-200: #d7e8b9;
+  --color-green-300: #bcd98c;
+  --color-green-400: #96be55;
+  --color-green-500: #5d8c2a;
+  --color-green-600: #4a7a1f;
+  --color-green-700: #3e671b;
+  --color-green-800: #335419;
+  --color-green-900: #2a4416;
+  --color-green-950: #17270b;
+  --color-emerald-50: #f6faee;
+  --color-emerald-100: #edf5de;
+  --color-emerald-200: #d7e8b9;
+  --color-emerald-300: #bcd98c;
+  --color-emerald-400: #96be55;
+  --color-emerald-500: #5d8c2a;
+  --color-emerald-600: #4a7a1f;
+  --color-emerald-700: #3e671b;
+  --color-emerald-800: #335419;
+  --color-emerald-900: #2a4416;
+  --color-emerald-950: #17270b;
+
+  /* ── 위험 (산호빛이 도는 빨강) ── */
+  --color-red-50: #fcefec;
+  --color-red-100: #f9ded9;
+  --color-red-200: #f2c3bb;
+  --color-red-300: #e79d92;
+  --color-red-400: #cf6457;
+  --color-red-500: #c4473a;
+  --color-red-600: #ad3a2e;
+  --color-red-700: #8f3026;
+
+  /* ── 모서리 ── */
+  --radius: 0.625rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+
+  /* ── shadcn 토큰 ── */
+  --foreground: #1b2520;
+  --card-foreground: #1b2520;
+  --popover-foreground: #1b2520;
+  --primary: #1c6e96;
+  --secondary: #f1f4ee;
+  --secondary-foreground: #2b352e;
+  --muted: #f1f4ee;
+  --muted-foreground: #636e63;
+  --accent: #eff8fb;
+  --accent-foreground: #164a62;
+  --destructive: #c4473a;
+  --border: #e4e9df;
+  --input: #d2d9cd;
+  --ring: #2478a1;
+
+  body {
+    letter-spacing: -0.014em;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.028em;
+  }
+
+  ::selection {
+    background-color: rgb(168 207 106 / 0.4);
+  }
+
+  /* ── 누름 반응: 눌린 면 위에 옅은 막이 덮이고 살짝 들어간다 ── */
+  [data-slot='button'] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+  }
+  [data-slot='button']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease-out;
+  }
+  [data-slot='button']:active:not(:disabled) {
+    scale: 0.98;
+  }
+  [data-slot='button']:active:not(:disabled)::after {
+    opacity: 0.12;
+    transition-duration: 0s;
+  }
+
+  /* ── 오버레이: 배경은 청록빛으로 가라앉히고 창은 아래에서 떠오른다 ── */
+  [data-slot='dialog-overlay'],
+  [data-slot='sheet-overlay'] {
+    background-color: rgb(17 45 56 / 0.4);
+    backdrop-filter: blur(3px);
+  }
+  [data-slot='dialog-content'] {
+    border-color: transparent;
+    border-radius: 1.25rem;
+    box-shadow: 0 28px 70px -20px rgb(14 38 48 / 0.42);
+  }
+  [data-slot='dialog-content'][data-state='open'] {
+    animation: crew-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-slot='dropdown-menu-content'],
+  [data-slot='select-content'],
+  [data-slot='popover-content'] {
+    border-radius: 0.875rem;
+    box-shadow: 0 20px 50px -14px rgb(24 46 52 / 0.24);
+  }
+}
+
+/* 버튼에 absolute 를 준 곳이 있어 유틸리티보다 약하게 둔다 */
+@layer components {
+  html:not([data-app='admin']) [data-slot='button'] {
+    position: relative;
+  }
+}
+
+@keyframes crew-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}

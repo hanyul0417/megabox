@@ -201,7 +201,7 @@ function DetailPanel({ row, isEditing, editValues, onChange }: DetailPanelProps)
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
       {/* 시간 항목 */}
       <div className="bg-white rounded-xl p-4 border border-gray-100">
-        <p className="text-xs font-bold text-mega uppercase tracking-wide mb-3">근무 시간</p>
+        <p className="text-[13px] font-semibold text-mega mb-3">근무 시간</p>
         <div className="space-y-2">
           {/* 읽기 전용 요약 */}
           <div className="flex items-center justify-between">
@@ -237,7 +237,7 @@ function DetailPanel({ row, isEditing, editValues, onChange }: DetailPanelProps)
 
       {/* 급여 항목 */}
       <div className="bg-white rounded-xl p-4 border border-gray-100">
-        <p className="text-xs font-bold text-mega uppercase tracking-wide mb-3">급여 항목</p>
+        <p className="text-[13px] font-semibold text-mega mb-3">급여 항목</p>
         <div className="space-y-2">
           {(
             [
@@ -279,7 +279,7 @@ function DetailPanel({ row, isEditing, editValues, onChange }: DetailPanelProps)
 
       {/* 공제 항목 */}
       <div className="bg-white rounded-xl p-4 border border-gray-100">
-        <p className="text-xs font-bold text-red-500 uppercase tracking-wide mb-3">공제 항목</p>
+        <p className="text-[13px] font-semibold text-red-500 mb-3">공제 항목</p>
         <div className="space-y-2">
           {(
             [
@@ -1126,14 +1126,11 @@ export default function AdminPayrollManager({ data, year, month }: Props) {
 
       {/* ── 일괄발송 비밀번호 다이얼로그 ── */}
       <Dialog open={bulkDialogOpen} onOpenChange={(open) => { if (!isVerifying) setBulkDialogOpen(open); }}>
-        <DialogContent showCloseButton={false} className="p-0 overflow-hidden max-w-sm rounded-2xl">
+        <DialogContent showCloseButton={false} className="max-w-sm gap-0 overflow-hidden p-0 sm:p-0">
           {/* Header */}
-          <div className="bg-blue-600 px-6 py-5 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
-              <Send className="text-white size-5" />
-            </div>
-            <DialogTitle className="text-white font-bold">명세서 일괄발송</DialogTitle>
-            <DialogClose className="ml-auto text-white/70 hover:text-white transition-colors rounded-lg hover:bg-white/10 p-1">
+          <div className="flex items-center gap-3 px-6 pt-6 pb-1">
+            <DialogTitle className="text-xl">명세서 일괄발송</DialogTitle>
+            <DialogClose className="ml-auto rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700">
               <X className="size-5" />
             </DialogClose>
           </div>

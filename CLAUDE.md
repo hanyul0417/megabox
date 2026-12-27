@@ -161,9 +161,11 @@ src/
 
 **레이아웃 구조** (`Layout.tsx`):
 
-- 데스크탑: `bg-[#1a0f3c]` 다크 사이드바 240px 고정 (`fixed`) + `lg:pl-[240px]` 콘텐츠 오프셋
+- 데스크탑: 흰 상단 바 72px 고정 (`TopNav`) + `lg:pt-[72px]` 콘텐츠 오프셋
 - 모바일: sticky top 헤더 (`MobileHeader`) + slide-in drawer (`SideNav`)
 - `SystemLayOut`은 `/work-status` 전용 — `<Outlet />` 만 렌더링 (WorkStatusPanel이 자체 full-screen 처리)
+
+**크루 화면 테마** (`app/global/crew-theme.css`): 하늘색(`mega`)·연두색(`leaf`)과 따뜻한 회색. `<html data-app="admin">`이 아닐 때만 적용되므로 크루 화면의 색·오버레이·버튼 누름 효과는 여기서 바꾼다. `App.css`의 기본 토큰은 관리자 화면 색이다. 공용 컴포넌트를 크루 화면에서만 다르게 하려면 `crew:` 변형(예: `crew:hidden`)을 쓴다
 
 ### 관리자 화면 (`/admin/*`)
 
@@ -172,7 +174,7 @@ src/
 - 메뉴: `widgets/admin-shell/model/menu.config.ts` — 업무 > 폴더 > 화면 구조 (`공용` / `경리` / `매점` / `CS`). 사이드바, 라우트, 페이지 제목이 모두 여기서 만들어진다. 매점은 재고/발주/입고/판매/상품 (`features/concession`, 백엔드 `modules/concession`), 경리는 배급사 (`features/accounting`, 백엔드 `modules/accounting`)
 - 출력물(`공용 > 출력물`): `features/printout`, 백엔드 `modules/printout`. `PagePrint`에 날짜별 내용을 넘기면 A4 미리보기와 인쇄가 된다 (기본 가로, 세로는 `orientation="portrait"`, `paper="A3"`면 A3로 키워서 인쇄, `copies={2}`면 반으로 잘라 쓰는 2장). 상영시간표 엑셀만 올리면 되는 출력물은 `ShowPrintout`, 추가 입력이 필요하면 `ShowFileFrame`을 쓴다. 새 출력물은 메뉴의 `printouts` 폴더에 추가
 - 라우트: `app/routes/adminRoutes.tsx` — 메뉴 키와 화면 컴포넌트 연결 (화면별 lazy loading)
-- 색상: `app/global/admin-theme.css` — `<html data-app="admin">`일 때 적용. 기본 색은 크루 화면 토큰을 그대로 쓰고 사이드바·모서리만 덮어쓴다. 컴포넌트는 크루 화면과 같은 클래스(`bg-mega` 등)를 쓴다
+- 색상: `app/global/admin-theme.css` — `<html data-app="admin">`일 때 적용. 기본 색은 `App.css` 토큰(네이비)을 그대로 쓰고 사이드바·모서리만 덮어쓴다. 컴포넌트는 크루 화면과 같은 클래스(`bg-mega` 등)를 쓰되 색은 테마에 따라 달라진다
 - 이름: `widgets/admin-shell/model/brand.ts`
 
 **화면 추가**: `ADMIN_ROUTES`(`shared/constants/routes.ts`)에 경로 (`/admin/{업무}/{폴더}/{화면}`) → `menu.config.ts`의 `SECTIONS`에 항목 → `ADMIN_SCREENS`에 컴포넌트. 제목과 설명은 메뉴 설정에서 렌더링되므로 화면 컴포넌트에 넣지 않는다.

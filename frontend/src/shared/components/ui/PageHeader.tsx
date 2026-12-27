@@ -37,7 +37,7 @@ export function PageHeader({
         {icon && (
           <div
             className={cn(
-              'flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-11',
+              'flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-11 crew:hidden',
               iconBg,
             )}
           >
@@ -45,12 +45,12 @@ export function PageHeader({
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="text-xl font-bold leading-tight tracking-tight text-gray-900 sm:text-2xl">
+          <h1 className="text-xl font-bold leading-tight tracking-tight text-gray-900 sm:text-2xl crew:text-2xl crew:sm:text-[30px]">
             {title}
           </h1>
           {description != null &&
             (typeof description === 'string' ? (
-              <p className="mt-1 text-[13px] leading-snug text-gray-500 sm:text-sm">
+              <p className="mt-1 text-[13px] leading-snug text-gray-500 sm:text-sm crew:mt-1.5 crew:sm:text-[15px]">
                 {description}
               </p>
             ) : (

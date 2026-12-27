@@ -1,4 +1,4 @@
-import { FileText, ImageIcon, PenLine, Paperclip, X } from 'lucide-react';
+import { FileText, ImageIcon, Paperclip, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -244,13 +244,12 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <DialogContent
-        className="max-w-2xl w-full p-0 gap-0 overflow-hidden"
+        className="max-w-2xl w-full gap-0 overflow-hidden p-0 sm:p-0"
         showCloseButton={false}
       >
         {/* 헤더 */}
         <DialogHeader className="px-6 py-4 border-b border-gray-100">
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold text-gray-900">
-            <PenLine className="size-4 text-mega-secondary" />
+          <DialogTitle className="text-xl">
             {isEdit ? '게시글 수정' : '새 게시글 작성'}
           </DialogTitle>
         </DialogHeader>
@@ -260,7 +259,7 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
           {/* 카테고리 */}
           {!fixedCategory && (
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">게시판</label>
+              <label className="text-[13px] font-semibold text-gray-500">게시판</label>
               <div className="flex flex-wrap gap-2">
                 {WRITABLE_CATEGORIES.map((cat) => (
                   <button
@@ -281,7 +280,7 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
 
           {/* 제목 */}
           <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">제목</label>
+            <label className="text-[13px] font-semibold text-gray-500">제목</label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -294,7 +293,7 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
           {/* 내용 텍스트 */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">내용</label>
+              <label className="text-[13px] font-semibold text-gray-500">내용</label>
               <button
                 type="button"
                 onClick={() => imageInputRef.current?.click()}
@@ -337,7 +336,7 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
           {/* 인라인 이미지 썸네일 그리드 */}
           {inlineImages.length > 0 && (
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1">
+              <label className="text-[13px] font-semibold text-gray-500 flex items-center gap-1">
                 <ImageIcon className="size-3" />
                 첨부 이미지 ({inlineImages.length})
               </label>
@@ -377,7 +376,7 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
 
           {/* 파일 첨부 (문서) */}
           <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1">
+            <label className="text-[13px] font-semibold text-gray-500 flex items-center gap-1">
               <Paperclip className="size-3" />
               파일 첨부
               <span className="text-gray-400 font-normal">({totalAttachments}/{MAX_FILES}) · PDF, Excel, Word</span>
@@ -444,7 +443,7 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
           <Button
             onClick={() => void handleSubmit()}
             disabled={isPending}
-            className="bg-mega hover:bg-nav-bg text-white rounded-xl min-w-[72px]"
+            className="min-w-[88px] rounded-xl"
           >
             {isPending ? (
               <span className="flex items-center gap-2">

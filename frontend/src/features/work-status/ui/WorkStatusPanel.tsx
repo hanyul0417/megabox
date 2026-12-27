@@ -1,8 +1,7 @@
-import { CheckSquare, LogOut, Megaphone, UserCircle2 } from 'lucide-react';
+import { Check, LogOut } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 
-import { useActiveKioskNoticesQuery, useChecklistTodayQuery, useToggleChecklistMutation } from '@/features/admin/api/queries';
 import { useTodayWorkRecordQuery, useWorkStatusActionMutation } from '../api/queries';
 import { useNow } from '../model/useNow';
 
@@ -17,6 +16,11 @@ import type {
 } from '@/entities/work-status/api/dto';
 
 import { STATUS_COLORS, STATUS_LABELS, deriveCurrentStatus } from '@/entities/work-status/api/dto';
+import {
+  useActiveKioskNoticesQuery,
+  useChecklistTodayQuery,
+  useToggleChecklistMutation,
+} from '@/features/admin/api/queries';
 // eslint-disable-next-line fsd-import/layer-imports
 import LogoutBtn from '@/features/login/ui/LogoutBtn';
 import { getAvatarSrc } from '@/shared/lib/avatar';
@@ -25,17 +29,17 @@ import { cn } from '@/shared/lib/utils';
 
 // ── 직급 뱃지 ─────────────────────────────────────────────────────────────
 const POSITION_LABEL: Record<string, string> = {
-  CREW: '크루', LEADER: '리더', CLEANING: '미화',
-  크루: '크루', 리더: '리더', 미화: '미화',
+  CREW: '크루',
+  LEADER: '리더',
+  CLEANING: '미화',
+  크루: '크루',
+  리더: '리더',
+  미화: '미화',
 };
 
 // ── 섹션 헤더 ─────────────────────────────────────────────────────────────
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
-      {children}
-    </p>
-  );
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h2 className="text-lg font-bold text-gray-900">{children}</h2>;
 }
 
 // ── 키오스크 체크리스트 ────────────────────────────────────────────────────
@@ -46,80 +50,73 @@ function KioskChecklist() {
   const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
   const todayLabel = DAY_NAMES[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1];
 
-  if (isLoading) {
-    return (
-      <div className="space-y-2 animate-pulse">
-        {[1, 2, 3].map((i) => <div key={i} className="h-9 bg-gray-100 rounded-lg" />)}
-      </div>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-2 py-6">
-        <CheckSquare className="size-8 text-gray-200" />
-        <p className="text-xs text-gray-400 text-center">
-          오늘({todayLabel}) 체크리스트가<br />없습니다
-        </p>
-      </div>
-    );
-  }
-
   const checkedCount = items.filter((i) => i.is_checked).length;
 
   return (
-    <div className="flex flex-col gap-2">
-      {/* 완료율 바 */}
-      <div className="flex items-center gap-2 mb-1">
-        <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-mega-secondary rounded-full transition-all duration-300"
-            style={{ width: `${items.length ? (checkedCount / items.length) * 100 : 0}%` }}
-          />
-        </div>
-        <span className="text-xs text-muted-foreground shrink-0">
-          {checkedCount}/{items.length}
-        </span>
+    <>
+      <div className="flex items-baseline justify-between gap-3">
+        <SectionTitle>오늘의 체크리스트</SectionTitle>
+        {items.length > 0 && (
+          <span className="shrink-0 text-sm text-gray-500 tabular-nums">
+            {items.length}개 중 {checkedCount}개 완료
+          </span>
+        )}
       </div>
 
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          onClick={() => toggleMutation.mutate(item.id)}
-          disabled={toggleMutation.isPending}
-          className={cn(
-            'flex items-center gap-3 w-full px-3 py-2.5 rounded-xl border-2 transition-all duration-150 text-left',
-            'active:scale-[0.98] cursor-pointer select-none touch-manipulation',
-            item.is_checked
-              ? 'bg-mega-secondary/8 border-mega-secondary/30'
-              : 'bg-white border-gray-100 hover:border-gray-200',
-          )}
-        >
-          {/* 체크박스 */}
-          <div className={cn(
-            'flex items-center justify-center size-5 rounded-md border-2 shrink-0 transition-all',
-            item.is_checked
-              ? 'bg-mega-secondary border-mega-secondary'
-              : 'border-gray-300 bg-white',
-          )}>
-            {item.is_checked && (
-              <svg className="size-3 text-white" fill="none" viewBox="0 0 12 12">
-                <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            )}
+      {isLoading ? (
+        <div className="mt-4 animate-pulse space-y-2">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-11 rounded-lg bg-gray-100" />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <p className="mt-4 text-[15px] text-gray-500">
+          {todayLabel}요일에는 확인할 항목이 없습니다.
+        </p>
+      ) : (
+        <>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100">
+            <div
+              className="h-full rounded-full bg-leaf-accent transition-[width] duration-300"
+              style={{ width: `${(checkedCount / items.length) * 100}%` }}
+            />
           </div>
-
-          {/* 내용 */}
-          <span className={cn(
-            'text-sm font-medium transition-colors',
-            item.is_checked ? 'text-muted-foreground line-through' : 'text-foreground',
-          )}>
-            {item.content}
-          </span>
-        </button>
-      ))}
-    </div>
+          <ul className="mt-2 divide-y divide-gray-100">
+            {items.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={item.is_checked}
+                  onClick={() => toggleMutation.mutate(item.id)}
+                  disabled={toggleMutation.isPending}
+                  className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer touch-manipulation items-center gap-3 rounded-lg px-2 py-3.5 text-left transition-colors select-none hover:bg-gray-50 active:bg-gray-100"
+                >
+                  <span
+                    className={cn(
+                      'flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+                      item.is_checked
+                        ? 'border-green-600 bg-green-600 text-white'
+                        : 'border-gray-300 bg-white',
+                    )}
+                  >
+                    {item.is_checked && <Check className="size-3.5" strokeWidth={3} />}
+                  </span>
+                  <span
+                    className={cn(
+                      'text-[15px] leading-snug',
+                      item.is_checked ? 'text-gray-400 line-through' : 'text-gray-900',
+                    )}
+                  >
+                    {item.content}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
   );
 }
 
@@ -130,17 +127,16 @@ function NoticeSection() {
   if (notices.length === 0) return null;
 
   return (
-    <div className="bg-white rounded-2xl border border-amber-100 shadow-sm p-4 shrink-0">
-      <SectionLabel>공지사항</SectionLabel>
-      <div className="space-y-1.5">
+    <section className="shrink-0 rounded-2xl bg-warning-bg p-5 sm:p-6">
+      <SectionTitle>공지사항</SectionTitle>
+      <ul className="mt-2 space-y-2">
         {notices.map((notice) => (
-          <div key={notice.id} className="flex items-start gap-2">
-            <Megaphone className="size-3.5 text-amber-500 mt-0.5 shrink-0" />
-            <p className="text-sm text-gray-700 leading-snug">{notice.content}</p>
-          </div>
+          <li key={notice.id} className="text-[15px] leading-relaxed text-gray-800">
+            {notice.content}
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }
 
@@ -173,7 +169,10 @@ export function WorkStatusPanel() {
         {
           onSuccess: () => {
             const LABELS: Record<WorkAction, string> = {
-              CHECK_IN: '출근', BREAK_START: '휴식', BREAK_END: '복귀', CHECK_OUT: '퇴근',
+              CHECK_IN: '출근',
+              BREAK_START: '휴식',
+              BREAK_END: '복귀',
+              CHECK_OUT: '퇴근',
             };
             toast.success(`${selectedEmployee.name}님 ${LABELS[action]} 처리되었습니다.`);
           },
@@ -190,24 +189,21 @@ export function WorkStatusPanel() {
   }, []);
 
   return (
-    <div className="h-screen flex flex-col bg-app-bg overflow-hidden">
-
+    <div className="flex h-dvh flex-col overflow-hidden bg-app-bg">
       {/* ── 헤더 ── */}
-      <header className="bg-nav-bg text-white shrink-0">
-        <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-baseline gap-3">
-            <span className="text-4xl font-bold tracking-tight tabular-nums">{time}</span>
-            <div className="hidden sm:flex flex-col leading-tight">
-              <span className="text-white/70 text-sm font-medium">{date}</span>
-              <span className="text-white/50 text-xs">{dayOfWeek}</span>
-            </div>
-          </div>
-          <div className="sm:hidden text-right">
-            <p className="text-white/60 text-xs">{date} {dayOfWeek}</p>
+      <header className="shrink-0 bg-mega-light">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex flex-col gap-x-5 sm:flex-row sm:items-baseline">
+            <span className="text-5xl leading-none font-bold tracking-tight text-gray-900 tabular-nums sm:text-6xl">
+              {time}
+            </span>
+            <span className="mt-2 text-sm text-gray-600 sm:mt-0 sm:text-lg">
+              {date} {dayOfWeek}
+            </span>
           </div>
           <LogoutBtn
             variant="ghost"
-            className="flex items-center gap-1.5 text-white/60 hover:text-white hover:bg-white/10 rounded-xl px-3 py-2 text-sm"
+            className="gap-1.5 text-gray-600 hover:bg-white/70 hover:text-gray-900"
           >
             <LogOut className="size-4" />
             <span className="hidden sm:inline">로그아웃</span>
@@ -215,70 +211,56 @@ export function WorkStatusPanel() {
         </div>
       </header>
 
-      {/* ── 2컬럼 메인 ── */}
-      {/* 모바일·태블릿: 프로필이 커져도 잘리지 않도록 세로 스크롤 / 데스크탑: 기존 고정 높이 레이아웃 */}
-      <div className="flex-1 min-h-0 max-w-6xl mx-auto w-full px-4 py-4 overflow-y-auto overscroll-contain lg:overflow-hidden">
-        <div className="lg:h-full grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4">
+      {/* 모바일·태블릿: 화면 전체 스크롤 / 데스크탑: 좌우 각각 스크롤 */}
+      <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain lg:overflow-hidden">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:h-full lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+          {/* ── 근태 ── */}
+          <main className="flex min-h-0 flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7 lg:max-h-full lg:overflow-y-auto">
+            <WorkStatusUserSelect selected={selectedEmployee} onSelect={handleSelectEmployee} />
 
-          {/* ── LEFT: 근태 관리 ── */}
-          <div className="flex flex-col gap-3 min-h-0">
-
-            {/* 직원 선택 */}
-            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 shrink-0">
-              <SectionLabel>직원 선택</SectionLabel>
-              <WorkStatusUserSelect selected={selectedEmployee} onSelect={handleSelectEmployee} />
-            </section>
-
-            {/* 직원 정보 or 플레이스홀더 */}
-            {selectedEmployee ? (
-              <section className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-5 shrink-0">
-                {/* 선택 직원 프로필 — 큰 사진 + 아래 이름 */}
+            <div
+              className={cn(
+                'grid gap-6',
+                selectedEmployee &&
+                  'md:grid-cols-[minmax(0,220px)_minmax(0,1fr)] md:items-center md:gap-8',
+              )}
+            >
+              {/* 선택 직원 — 큰 사진 + 아래 이름 */}
+              {selectedEmployee && (
                 <div className="flex flex-col items-center text-center">
-                  <div className="flex items-center justify-center size-28 sm:size-32 xl:size-36 rounded-full bg-mega-secondary/10 ring-4 ring-mega-secondary/10 shadow-md shrink-0 overflow-hidden">
+                  <div className="flex size-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mega-light xl:size-40">
                     {selectedAvatarUrl ? (
                       <img
                         key={selectedEmployee.id}
                         src={selectedAvatarUrl}
                         alt={selectedEmployee.name}
-                        className="size-full object-cover animate-in fade-in zoom-in-95 duration-200"
+                        className="size-full animate-in object-cover duration-200 fade-in"
                       />
                     ) : (
-                      <span className="text-4xl sm:text-5xl font-bold text-mega-secondary">
+                      <span className="text-5xl font-bold text-mega">
                         {selectedEmployee.name.charAt(0)}
                       </span>
                     )}
                   </div>
-                  <p className="mt-3 text-2xl sm:text-3xl font-bold text-gray-900 leading-tight break-keep">
+                  <p className="mt-4 text-3xl leading-tight font-bold break-keep text-gray-900">
                     {selectedEmployee.name}
                   </p>
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-                    <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg">
-                      {POSITION_LABEL[selectedEmployee.position] ?? selectedEmployee.position}
-                    </span>
+                  <p className="mt-2 flex items-center justify-center gap-2 text-[15px] text-gray-500">
+                    {POSITION_LABEL[selectedEmployee.position] ?? selectedEmployee.position}
                     <span
                       className={cn(
-                        'flex items-center gap-1.5 px-2.5 py-1 rounded-lg',
+                        'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold',
                         statusMeta.bg,
+                        statusMeta.text,
                       )}
                     >
-                      <span className={cn('size-2 rounded-full shrink-0', statusMeta.dot)} />
-                      <span className={cn('text-xs font-semibold', statusMeta.text)}>
-                        {STATUS_LABELS[currentStatus]}
-                      </span>
+                      <span className={cn('size-2 shrink-0 rounded-full', statusMeta.dot)} />
+                      {STATUS_LABELS[currentStatus]}
                     </span>
-                  </div>
+                  </p>
                 </div>
-              </section>
-            ) : (
-              <section className="flex items-center justify-center gap-2.5 py-5 rounded-2xl border-2 border-dashed border-gray-200 bg-white/50 shrink-0">
-                <UserCircle2 className="size-6 text-gray-300" />
-                <p className="text-gray-400 text-sm">직원을 선택하면 근태 버튼이 활성화됩니다.</p>
-              </section>
-            )}
+              )}
 
-            {/* 근태 버튼 */}
-            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 shrink-0">
-              <SectionLabel>근태 입력</SectionLabel>
               <WorkStatusButtons
                 currentStatus={currentStatus}
                 isDisabled={!selectedEmployee}
@@ -287,31 +269,25 @@ export function WorkStatusPanel() {
                 record={todayRecord ?? null}
                 onAction={handleAction}
               />
-            </section>
+            </div>
 
             {/* 오늘 기록 — 직원 선택 시만 */}
-            {selectedEmployee && (
-              <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex-1 min-h-0 overflow-y-auto">
-                <WorkStatusHistory record={todayRecord} isLoading={isRecordLoading} />
-              </section>
+            {selectedEmployee ? (
+              <WorkStatusHistory record={todayRecord} isLoading={isRecordLoading} />
+            ) : (
+              <p className="text-center text-[15px] text-gray-500">
+                위에서 이름을 고르면 출근과 퇴근을 기록할 수 있습니다.
+              </p>
             )}
-          </div>
+          </main>
 
-          {/* ── RIGHT: 공지 + 체크리스트 ── */}
-          <div className="flex flex-col gap-3 min-h-0">
-
-            {/* 공지사항 (있을 때만) */}
+          {/* ── 공지 + 체크리스트 ── */}
+          <aside className="flex min-h-0 flex-col gap-5 lg:max-h-full">
             <NoticeSection />
-
-            {/* 체크리스트 */}
-            <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex-1 min-h-0 overflow-y-auto">
-              <div className="flex items-center justify-between mb-3">
-                <SectionLabel>오늘의 체크리스트</SectionLabel>
-              </div>
+            <section className="min-h-0 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
               <KioskChecklist />
             </section>
-          </div>
-
+          </aside>
         </div>
       </div>
     </div>

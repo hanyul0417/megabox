@@ -7,10 +7,10 @@ import { formatRelativeTime } from '../model/formatData';
 import { cn } from '@/shared/lib/utils';
 
 const CATEGORY_BADGE: Record<string, { label: string; className: string }> = {
-  공지: { label: '공지', className: 'bg-red-50 text-red-700 border-red-200' },
-  자유게시판: { label: '자유', className: 'bg-navy-50 text-navy-700 border-navy-200' },
-  휴무신청: { label: '휴무신청', className: 'bg-sky-50 text-sky-700 border-sky-200' },
-  근무교대: { label: '근무교대', className: 'bg-green-50 text-green-700 border-green-200' },
+  공지: { label: '공지', className: 'text-red-700' },
+  자유게시판: { label: '자유', className: 'text-navy-700' },
+  휴무신청: { label: '휴무신청', className: 'text-sky-700' },
+  근무교대: { label: '근무교대', className: 'text-green-700' },
 };
 
 interface PinnedPostListProps {
@@ -50,15 +50,12 @@ export function PinnedPostList({
   };
 
   return (
-    <section
-      aria-label="고정 게시글"
-      className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
-    >
-      <ul className="divide-y divide-gray-50">
+    <section aria-label="고정 게시글" className="overflow-hidden rounded-2xl bg-mega-soft">
+      <ul className="divide-y divide-mega-light">
         {pinned.map((post) => {
           const badge = CATEGORY_BADGE[post.category];
           return (
-            <li key={post.id} className="flex items-center gap-2 pl-4 pr-2">
+            <li key={post.id} className="flex items-center gap-3 pr-2 pl-4 sm:pl-6">
               <Pin className="size-3.5 shrink-0 fill-mega text-mega" aria-hidden />
               <button
                 type="button"
@@ -66,19 +63,14 @@ export function PinnedPostList({
                 className="flex min-w-0 flex-1 items-center gap-2 py-3 text-left"
               >
                 {showCategory && badge && (
-                  <span
-                    className={cn(
-                      'shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold',
-                      badge.className,
-                    )}
-                  >
+                  <span className={cn('shrink-0 text-[13px] font-semibold', badge.className)}>
                     {badge.label}
                   </span>
                 )}
-                <span className="truncate text-sm font-semibold text-gray-900 hover:underline">
+                <span className="truncate text-[15px] font-semibold text-gray-900 hover:underline">
                   {post.title}
                 </span>
-                <span className="ml-auto hidden shrink-0 text-[11px] text-gray-400 sm:inline">
+                <span className="ml-auto hidden shrink-0 text-[13px] text-gray-500 sm:inline">
                   {post.author_name} · {formatRelativeTime(post.created_at)}
                 </span>
               </button>
