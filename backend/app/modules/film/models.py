@@ -5,10 +5,7 @@ from app.core.database import Base
 
 
 class Film(CreatedAtMixin, Base):
-    """공용 > 영화목록: 입고된 영화 파일과 상영관 전송 현황
-
-    마이너스 시간은 어셔 스케줄과 같은 값이라 usher_movie 에만 저장한다 (영화명으로 연결).
-    """
+    """공용 > 영화목록: 입고된 영화 파일과 상영관 전송 현황"""
 
     __tablename__ = "film"
 
@@ -20,8 +17,10 @@ class Film(CreatedAtMixin, Base):
     rating = Column(String(20), nullable=False, default="", comment="관람등급")
     running_seconds = Column(Integer, nullable=True, comment="총시간(초)")
     ending_seconds = Column(Integer, nullable=True, comment="종료시간(초) - 엔딩크레딧 시작")
+    # 확인용 메모. 어셔 스케줄의 마이너스 시간(usher_movie)과 연동하지 않는다
+    minus_minutes = Column(Integer, nullable=True, comment="마이너스 시간(분) - 확인용")
     halls = Column(JSON, nullable=False, comment="전송된 상영관 번호 [1, 3]")
-    sound = Column(String(50), nullable=False, default="", comment="사운드 (5.1)")
+    sound = Column(String(50), nullable=False, default="5.0", comment="사운드 크기 (5.0)")
     screen_format = Column(String(10), nullable=False, default="", comment="scope / flat")
     cookie_count = Column(Integer, nullable=True, comment="쿠키 개수 (NULL=미확인, 0=없음)")
     has_kdm = Column(Boolean, nullable=False, default=False, comment="KDM 필요 여부")

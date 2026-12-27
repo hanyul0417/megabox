@@ -2,7 +2,6 @@ from datetime import date
 from typing import Annotated, Literal, Self
 
 from pydantic import (
-    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -25,12 +24,7 @@ def _text(max_length: int):
 
 class FilmRequest(BaseModel):
     release_date: date | None = None
-    # 엑셀에서 읽은 영화명과 같게 공백을 정리해야 마이너스 시간이 연결된다
-    title: Annotated[
-        str,
-        StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
-        AfterValidator(lambda title: " ".join(title.split())),
-    ]
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     file_title: _text(300) = ""
     kind: _text(50) = ""
     rating: _text(20) = ""
@@ -38,7 +32,8 @@ class FilmRequest(BaseModel):
     ending_seconds: Seconds | None = None
     minus_minutes: int | None = Field(None, ge=0, le=60)
     halls: list[Annotated[int, Field(ge=1, le=HALL_COUNT)]] = []
-    sound: _text(50) = ""
+    # 소수점 한 자리 (5.0)
+    sound: Annotated[str, StringConstraints(pattern=r"^(\d\.\d|10\.0)$")] = "5.0"
     screen_format: Literal["", "scope", "flat"] = ""
     cookie_count: int | None = Field(None, ge=0, le=9)
     has_kdm: bool = False
@@ -65,7 +60,7 @@ class FilmResponse(BaseModel):
     rating: str
     running_seconds: int | None
     ending_seconds: int | None
-    minus_minutes: int | None = None
+    minus_minutes: int | None
     halls: list[int]
     sound: str
     screen_format: str

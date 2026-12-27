@@ -7,12 +7,7 @@ import { getErrorMessage } from '@/shared/api/error';
 import { QUERY_KEYS } from '@/shared/api/queryKeys';
 
 export const useFilmsQuery = () =>
-  useQuery({
-    queryKey: QUERY_KEYS.film.list(),
-    queryFn: getFilms,
-    // 출력물 화면에서 바꾼 마이너스 시간이 바로 보이게 한다
-    staleTime: 0,
-  });
+  useQuery({ queryKey: QUERY_KEYS.film.list(), queryFn: getFilms });
 
 const useFilmMutation = <T>(mutationFn: (variables: T) => Promise<unknown>, message: string) => {
   const qc = useQueryClient();
@@ -20,11 +15,7 @@ const useFilmMutation = <T>(mutationFn: (variables: T) => Promise<unknown>, mess
     mutationFn,
     onSuccess: () => toast.success(message),
     onError: (error) => toast.error(getErrorMessage(error)),
-    onSettled: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.film.base }),
-        qc.invalidateQueries({ queryKey: QUERY_KEYS.printout.usherMovies() }),
-      ]),
+    onSettled: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.film.base }),
   });
 };
 

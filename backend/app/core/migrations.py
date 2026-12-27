@@ -268,6 +268,16 @@ def run_migrations(engine):
                 )
             )
 
+        # film.minus_minutes (영화목록 전용 확인용 값, 어셔 스케줄과 무관)
+        film_cols = [c["name"] for c in inspector.get_columns("film")]
+        if "minus_minutes" not in film_cols:
+            conn.execute(
+                text(
+                    "ALTER TABLE film ADD COLUMN minus_minutes INT NULL "
+                    "COMMENT '마이너스 시간(분) - 확인용' AFTER ending_seconds"
+                )
+            )
+
         # chat_room.singleton_key (전체 채팅방 중복 생성 방지용 UNIQUE 키)
         if "chat_room" in inspector.get_table_names():
             chat_cols = [c["name"] for c in inspector.get_columns("chat_room")]

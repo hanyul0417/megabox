@@ -11,10 +11,11 @@ export interface SaveFilmRequestDTO {
   running_seconds: number | null;
   /** 엔딩크레딧이 시작되는 시간 */
   ending_seconds: number | null;
-  /** 어셔 스케줄과 같은 값. 영화명이 같으면 함께 바뀐다 */
+  /** 확인용 값. 어셔 스케줄의 마이너스 시간과 연동하지 않는다 */
   minus_minutes: number | null;
   /** 전송된 상영관 번호 */
   halls: number[];
+  /** 사운드 크기, 소수점 한 자리 ('5.0') */
   sound: string;
   screen_format: ScreenFormat;
   /** null: 미확인, 0: 없음 */

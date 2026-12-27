@@ -6,6 +6,7 @@ import { useDeleteFilmMutation, useFilmsQuery } from '../api/queries';
 import { FORMAT_LABELS, formatCookie, formatDuration } from '../model/film';
 
 import FilmDialog from './FilmDialog';
+import HallChips from './HallChips';
 import KdmCell from './KdmCell';
 
 import type { FilmDTO } from '../api/dto';
@@ -22,7 +23,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/components/ui/table';
-import { cn } from '@/shared/lib/utils';
 
 type OpenDialog = { type: 'create' } | { type: 'edit' | 'delete'; film: FilmDTO };
 
@@ -34,7 +34,6 @@ const FilmManagement = () => {
   const closeDialog = () => setDialog(null);
 
   const { films: allFilms = [], hall_count: hallCount = 0 } = filmsQuery.data ?? {};
-  const halls = Array.from({ length: hallCount }, (_, i) => i + 1);
   const today = format(new Date(), 'yyyy-MM-dd');
   const keyword = search.trim().toLowerCase();
   const films = allFilms.filter(({ title, file_title }) =>
@@ -110,23 +109,7 @@ const FilmManagement = () => {
                       </dl>
                     </TableCell>
                     <TableCell>
-                      <ul className="flex gap-1">
-                        {halls.map((hall) => {
-                          const isSent = film.halls.includes(hall);
-                          return (
-                            <li
-                              key={hall}
-                              aria-label={`${hall}관 ${isSent ? '전송됨' : '전송 안 됨'}`}
-                              className={cn(
-                                'flex size-6 items-center justify-center rounded-md text-xs font-semibold tabular-nums',
-                                isSent ? 'bg-mega text-white' : 'bg-gray-100 text-gray-400',
-                              )}
-                            >
-                              {hall}
-                            </li>
-                          );
-                        })}
-                      </ul>
+                      <HallChips hallCount={hallCount} sent={film.halls} />
                     </TableCell>
                     <TableCell>
                       <p>{film.sound}</p>
@@ -174,7 +157,7 @@ const FilmManagement = () => {
         <ConfirmDialog
           open
           title="영화를 삭제하시겠습니까?"
-          description={`'${dialog.film.title}'의 전송 현황과 KDM 정보가 함께 삭제되며 되돌릴 수 없습니다. 마이너스 시간은 남습니다.`}
+          description={`'${dialog.film.title}'의 전송 현황과 KDM 정보가 함께 삭제되며 되돌릴 수 없습니다.`}
           confirmLabel="삭제"
           variant="destructive"
           isPending={deleteMutation.isPending}

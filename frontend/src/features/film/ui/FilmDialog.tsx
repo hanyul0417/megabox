@@ -30,7 +30,8 @@ import { cn } from '@/shared/lib/utils';
 
 /** 고를 수 있지만 다른 값을 직접 적어도 된다 */
 const KINDS = ['2D 자막', '2D 더빙', '2D', '3D 자막', '3D 더빙'];
-const SOUNDS = ['5.1', '7.1', 'Dolby Atmos'];
+const DEFAULT_SOUND = '5.0';
+const MAX_SOUND = 10;
 const RATINGS = ['전체', '12세', '15세', '청불', '미정'];
 /** Select 는 빈 값을 쓸 수 없다 */
 const NONE = 'none';
@@ -96,7 +97,7 @@ const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
     ending: formatDuration(film?.ending_seconds ?? null),
     minus: String(film?.minus_minutes ?? ''),
     halls: film?.halls ?? [],
-    sound: film?.sound ?? '',
+    sound: film?.sound ?? DEFAULT_SOUND,
     screen_format: film?.screen_format ?? '',
     cookie: String(film?.cookie_count ?? ''),
     has_kdm: film?.has_kdm ?? false,
@@ -138,7 +139,7 @@ const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
       ending_seconds: ending ?? null,
       minus_minutes: form.minus === '' ? null : Number(form.minus),
       halls: form.halls,
-      sound: form.sound,
+      sound: form.sound === '' ? DEFAULT_SOUND : Number(form.sound).toFixed(1),
       screen_format: form.screen_format,
       cookie_count: form.cookie === '' ? null : Number(form.cookie),
       has_kdm: form.has_kdm,
@@ -165,12 +166,7 @@ const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-6">
-            <Field
-              id="film-title"
-              label="영화명"
-              hint="상영시간표 엑셀의 영화명과 똑같이 적어야 마이너스 시간이 연결됩니다."
-              className="sm:col-span-4"
-            >
+            <Field id="film-title" label="영화명" className="sm:col-span-4">
               <Input
                 id="film-title"
                 maxLength={200}
@@ -236,7 +232,7 @@ const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
             <Field
               id="film-minus"
               label="마이너스 시간(분)"
-              hint="어셔 스케줄에 쓰입니다"
+              hint="확인용"
               className="sm:col-span-2"
             >
               <Input
@@ -290,16 +286,18 @@ const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
             <Field id="film-sound" label="사운드" className="sm:col-span-3">
               <Input
                 id="film-sound"
-                list="film-sounds"
-                maxLength={50}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder={DEFAULT_SOUND}
                 value={form.sound}
-                onChange={(e) => set({ sound: e.target.value })}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => {
+                  const text = e.target.value;
+                  if (/^(\d{1,2}(\.\d?)?)?$/.test(text) && Number(text) <= MAX_SOUND) {
+                    set({ sound: text });
+                  }
+                }}
               />
-              <datalist id="film-sounds">
-                {SOUNDS.map((sound) => (
-                  <option key={sound} value={sound} />
-                ))}
-              </datalist>
             </Field>
             <Field id="film-format" label="포맷" className="sm:col-span-3">
               <OptionSelect
