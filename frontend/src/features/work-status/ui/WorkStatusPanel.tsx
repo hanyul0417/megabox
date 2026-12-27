@@ -1,5 +1,5 @@
-import { Check, LogOut } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { LogOut } from 'lucide-react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 import { useTodayWorkRecordQuery, useWorkStatusActionMutation } from '../api/queries';
@@ -16,11 +16,6 @@ import type {
 } from '@/entities/work-status/api/dto';
 
 import { STATUS_COLORS, STATUS_LABELS, deriveCurrentStatus } from '@/entities/work-status/api/dto';
-import {
-  useActiveKioskNoticesQuery,
-  useChecklistTodayQuery,
-  useToggleChecklistMutation,
-} from '@/features/admin/api/queries';
 // eslint-disable-next-line fsd-import/layer-imports
 import LogoutBtn from '@/features/login/ui/LogoutBtn';
 import { getAvatarSrc } from '@/shared/lib/avatar';
@@ -37,111 +32,13 @@ const POSITION_LABEL: Record<string, string> = {
   미화: '미화',
 };
 
-// ── 섹션 헤더 ─────────────────────────────────────────────────────────────
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-lg font-bold text-gray-900">{children}</h2>;
-}
-
-// ── 키오스크 체크리스트 ────────────────────────────────────────────────────
-function KioskChecklist() {
-  const { data: items = [], isLoading } = useChecklistTodayQuery();
-  const toggleMutation = useToggleChecklistMutation();
-
-  const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
-  const todayLabel = DAY_NAMES[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1];
-
-  const checkedCount = items.filter((i) => i.is_checked).length;
-
-  return (
-    <>
-      <div className="flex items-baseline justify-between gap-3">
-        <SectionTitle>오늘의 체크리스트</SectionTitle>
-        {items.length > 0 && (
-          <span className="shrink-0 text-sm text-gray-500 tabular-nums">
-            {items.length}개 중 {checkedCount}개 완료
-          </span>
-        )}
-      </div>
-
-      {isLoading ? (
-        <div className="mt-4 animate-pulse space-y-2">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-11 rounded-lg bg-gray-100" />
-          ))}
-        </div>
-      ) : items.length === 0 ? (
-        <p className="mt-4 text-[15px] text-gray-500">
-          {todayLabel}요일에는 확인할 항목이 없습니다.
-        </p>
-      ) : (
-        <>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100">
-            <div
-              className="h-full rounded-full bg-mega-secondary transition-[width] duration-300"
-              style={{ width: `${(checkedCount / items.length) * 100}%` }}
-            />
-          </div>
-          <ul className="mt-2 divide-y divide-gray-100">
-            {items.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={item.is_checked}
-                  onClick={() => toggleMutation.mutate(item.id)}
-                  disabled={toggleMutation.isPending}
-                  className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer touch-manipulation items-center gap-3 rounded-lg px-2 py-3.5 text-left transition-colors select-none hover:bg-gray-50 active:bg-gray-100"
-                >
-                  <span
-                    className={cn(
-                      'flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
-                      item.is_checked
-                        ? 'border-mega-secondary bg-mega-secondary text-white'
-                        : 'border-gray-300 bg-white',
-                    )}
-                  >
-                    {item.is_checked && <Check className="size-3.5" strokeWidth={3} />}
-                  </span>
-                  <span
-                    className={cn(
-                      'text-[15px] leading-snug',
-                      item.is_checked ? 'text-gray-400 line-through' : 'text-gray-900',
-                    )}
-                  >
-                    {item.content}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
-  );
-}
-
-// ── 공지사항 섹션 ─────────────────────────────────────────────────────────
-function NoticeSection() {
-  const { data: notices = [] } = useActiveKioskNoticesQuery();
-
-  if (notices.length === 0) return null;
-
-  return (
-    <section className="shrink-0 rounded-2xl border border-amber-200 bg-white p-5 sm:p-6">
-      <SectionTitle>공지사항</SectionTitle>
-      <ul className="mt-2 space-y-2">
-        {notices.map((notice) => (
-          <li key={notice.id} className="text-[15px] leading-relaxed text-gray-800">
-            {notice.content}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 // ── 메인 패널 ─────────────────────────────────────────────────────────────
-export function WorkStatusPanel() {
+interface WorkStatusPanelProps {
+  /** 근태 옆에 놓을 내용 */
+  aside: ReactNode;
+}
+
+export function WorkStatusPanel({ aside }: WorkStatusPanelProps) {
   const [selectedEmployee, setSelectedEmployee] = useState<WorkStatusEmployee | null>(null);
   const [submittingAction, setSubmittingAction] = useState<WorkAction | null>(null);
 
@@ -213,7 +110,7 @@ export function WorkStatusPanel() {
 
       {/* 직원 목록이 카드 밖으로 펼쳐지므로 카드가 아니라 이 영역이 스크롤된다 */}
       <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
           {/* ── 근태 ── */}
           <main className="flex min-h-0 flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
             <WorkStatusUserSelect selected={selectedEmployee} onSelect={handleSelectEmployee} />
@@ -281,13 +178,7 @@ export function WorkStatusPanel() {
             )}
           </main>
 
-          {/* ── 공지 + 체크리스트 ── */}
-          <aside className="flex min-h-0 flex-col gap-5">
-            <NoticeSection />
-            <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
-              <KioskChecklist />
-            </section>
-          </aside>
+          <aside className="min-w-0">{aside}</aside>
         </div>
       </div>
     </div>

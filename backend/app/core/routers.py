@@ -3,9 +3,7 @@ from fastapi import APIRouter
 from app.modules.admin.routers import admin_router, dayoff_setting_router, users_router
 from app.modules.admin.routers.admin import (
     broadcast_router,
-    checklist_router,
     holiday_router,
-    kiosk_notice_router,
     shift_preset_router,
 )
 from app.modules.admin.routers.dashboard import router as dashboard_router
@@ -30,6 +28,7 @@ routers = [
     ("/printouts", "출력물", "app.modules.printout.routers"),
     ("/accounting", "경리", "app.modules.accounting.routers"),
     ("/films", "영화목록", "app.modules.film.routers"),
+    ("/lost-found", "분실물", "app.modules.lostfound.routers"),
 ]
 
 for prefix, tag, module_path in routers:
@@ -79,18 +78,6 @@ api_router.include_router(
     dayoff_setting_router,
     prefix="/admin",
     tags=["휴무한도설정"],
-)
-
-api_router.include_router(
-    kiosk_notice_router,
-    prefix="/admin",
-    tags=["키오스크공지사항"],
-)
-
-api_router.include_router(
-    checklist_router,
-    prefix="/admin",
-    tags=["체크리스트"],
 )
 
 api_router.include_router(

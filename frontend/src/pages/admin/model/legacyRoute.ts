@@ -14,8 +14,6 @@ const LEGACY_TABS: Record<string, string> = {
   'pay-date': ADMIN_ROUTES.PAY_DATES,
   'shift-presets': ADMIN_ROUTES.SHIFT_PRESETS,
   'dayoff-limit': ADMIN_ROUTES.WORK_RULES,
-  'kiosk-notice': ADMIN_ROUTES.KIOSK_NOTICES,
-  'kiosk-checklist': ADMIN_ROUTES.KIOSK_CHECKLIST,
   broadcast: ADMIN_ROUTES.BROADCAST,
 };
 

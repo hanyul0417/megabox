@@ -42,7 +42,5 @@ export const ADMIN_ROUTES = {
   PAY_DATES: '/admin/cs/pay-standards/pay-dates',
   SHIFT_PRESETS: '/admin/cs/operations/shift-presets',
   WORK_RULES: '/admin/cs/operations/work-rules',
-  KIOSK_NOTICES: '/admin/cs/operations/kiosk-notices',
-  KIOSK_CHECKLIST: '/admin/cs/operations/kiosk-checklist',
   BROADCAST: '/admin/cs/operations/broadcast',
 } as const;

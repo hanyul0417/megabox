@@ -53,8 +53,6 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
 
   'shift-presets': lazy(() => import('@/features/admin/ui/ShiftPresetManagement')),
   'work-rules': lazy(() => import('@/features/admin/ui/DayoffLimitManagement')),
-  'kiosk-notices': lazy(() => import('@/features/admin/ui/KioskNoticeManagement')),
-  'kiosk-checklist': lazy(() => import('@/features/admin/ui/KioskChecklistManagement')),
   broadcast: lazy(() => import('@/features/admin/ui/AdminBroadcast')),
 };
 

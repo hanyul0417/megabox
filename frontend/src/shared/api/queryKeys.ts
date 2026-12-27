@@ -71,10 +71,6 @@
     uniformStock: () => [...QUERY_KEYS.admin.base, 'uniform-stock'] as const,
     dayoffSetting: () => [...QUERY_KEYS.admin.base, 'dayoff-setting'] as const,
     deletedUsers: () => [...QUERY_KEYS.admin.base, 'deleted-users'] as const,
-    kioskNotices: () => [...QUERY_KEYS.admin.base, 'kiosk-notices'] as const,
-    activeKioskNotices: () => [...QUERY_KEYS.admin.base, 'kiosk-notices', 'active'] as const,
-    checklistItems: () => [...QUERY_KEYS.admin.base, 'checklist'] as const,
-    checklistToday: () => [...QUERY_KEYS.admin.base, 'checklist', 'today'] as const,
     broadcastContacts: () => [...QUERY_KEYS.admin.base, 'broadcast-contacts'] as const,
   },
 
@@ -94,6 +90,14 @@
   film: {
     base: ['film'] as const,
     list: () => [...QUERY_KEYS.film.base, 'list'] as const,
+  },
+
+  lostFound: {
+    base: ['lost-found'] as const,
+    staff: () => [...QUERY_KEYS.lostFound.base, 'staff'] as const,
+    found: (done: boolean, q: string) => [...QUERY_KEYS.lostFound.base, 'found', done, q] as const,
+    reports: (done: boolean, q: string) =>
+      [...QUERY_KEYS.lostFound.base, 'reports', done, q] as const,
   },
 
   printout: {

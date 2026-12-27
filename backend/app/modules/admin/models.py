@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from sqlalchemy import DECIMAL, Boolean, Column, Date, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, UniqueConstraint
+from sqlalchemy import DECIMAL, Column, Date, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 
-from app.core.config import TimeStampedMixin, now_kst
+from app.core.config import TimeStampedMixin
 from app.core.database import Base
 
 
@@ -134,50 +134,6 @@ class InsuranceRate(TimeStampedMixin, Base):
         nullable=False,
         default=Decimal("0.00"),
     )
-
-
-class ChecklistItem(Base):
-    """요일별 체크리스트 항목 (요일당 최대 5개)"""
-
-    __tablename__ = "checklist_items"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    day_of_week = Column(SmallInteger, nullable=False, comment="요일 (0=월 ~ 6=일)")
-    content = Column(String(100), nullable=False, comment="항목 내용")
-    sort_order = Column(Integer, nullable=False, default=0, comment="표시 순서")
-    is_active = Column(Boolean, nullable=False, default=True, comment="활성 여부")
-    created_at = Column(DateTime, nullable=False, default=now_kst)
-
-    checks = relationship("ChecklistCheck", back_populates="item", cascade="all, delete-orphan")
-
-
-class ChecklistCheck(Base):
-    """체크리스트 일별 완료 기록"""
-
-    __tablename__ = "checklist_checks"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    item_id = Column(Integer, ForeignKey("checklist_items.id", ondelete="CASCADE"), nullable=False)
-    check_date = Column(Date, nullable=False, comment="체크한 날짜")
-    checked_at = Column(DateTime, nullable=False, default=now_kst)
-
-    item = relationship("ChecklistItem", back_populates="checks")
-
-    __table_args__ = (UniqueConstraint("item_id", "check_date", name="uq_checklist_item_date"),)
-
-
-class KioskNotice(Base):
-    """키오스크 한 줄 공지사항 (최대 5개, 게시 기간 설정)"""
-
-    __tablename__ = "kiosk_notices"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    content = Column(String(200), nullable=False, comment="공지 내용 (한 줄)")
-    start_date = Column(Date, nullable=False, comment="게시 시작일")
-    end_date = Column(Date, nullable=False, comment="게시 종료일")
-    is_active = Column(Boolean, nullable=False, default=True, comment="수동 활성 여부")
-    sort_order = Column(Integer, nullable=False, default=0, comment="표시 순서")
-    created_at = Column(DateTime, nullable=False, default=now_kst, comment="생성 시각")
 
 
 class MonthlyAudience(TimeStampedMixin, Base):

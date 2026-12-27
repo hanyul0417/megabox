@@ -196,6 +196,8 @@ src/
 
 **백엔드 응답 형식**: 시간 필드(`check_in` 등)는 `HH:MM:SS` 문자열 (ISO datetime 아님). 프론트에서 `timeString.slice(0, 5)`로 `HH:MM` 파싱.
 
+**분실물** (출퇴근 화면 오른쪽): `features/lost-found`, 백엔드 `modules/lostfound` (`/api/lost-found`, system 계정 전용). 습득물은 등록할 때 접수번호(영문+숫자 4자리)가 만들어지고, 고객 정보는 목록에서 가린다. 습득자·전달한 직원은 미화를 뺀 재직자만 고를 수 있다
+
 ### 상태 관리
 
 - **서버 상태**: TanStack React Query (캐싱, 재조회)

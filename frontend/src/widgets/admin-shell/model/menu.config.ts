@@ -251,18 +251,6 @@ const SECTIONS = [
             description: '휴무 한도, 소정근로시간, 연차수당 지급 방식을 설정합니다.',
           },
           {
-            key: 'kiosk-notices',
-            label: '키오스크 공지',
-            path: ADMIN_ROUTES.KIOSK_NOTICES,
-            description: '근태 화면에 표시할 공지사항을 관리합니다. 게시 기간 안에서만 표시됩니다.',
-          },
-          {
-            key: 'kiosk-checklist',
-            label: '체크리스트',
-            path: ADMIN_ROUTES.KIOSK_CHECKLIST,
-            description: '키오스크 화면에 표시할 요일별 체크 항목을 관리합니다.',
-          },
-          {
             key: 'broadcast',
             label: '알림 발송',
             path: ADMIN_ROUTES.BROADCAST,

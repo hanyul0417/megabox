@@ -10,7 +10,5 @@ export { default as PayDateManagement } from './ui/PayDateManagement';
 export { default as UserPayrollHistoryTab } from './ui/UserPayrollHistoryTab';
 export { default as UniformManagement } from './ui/UniformManagement';
 export { default as DayoffLimitManagement } from './ui/DayoffLimitManagement';
-export { default as KioskNoticeManagement } from './ui/KioskNoticeManagement';
-export { default as KioskChecklistManagement } from './ui/KioskChecklistManagement';
 export { default as FixedDayoffManagement } from './ui/FixedDayoffManagement';
 export { default as AdminBroadcast } from './ui/AdminBroadcast';
