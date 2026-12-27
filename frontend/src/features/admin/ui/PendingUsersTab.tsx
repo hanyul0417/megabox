@@ -203,10 +203,16 @@ function PendingUserCard({ user, onApprove, onReject, isLoading }: PendingUserCa
               label={`입사 예정 ${user.hire_date}`}
             />
           )}
-          {user.health_cert_expire && (
+          {user.terms_agreed_at && (
             <InfoChip
               icon={<Shield className="size-3" />}
-              label={`보건증 ${user.health_cert_expire}`}
+              label={`약관 동의 ${user.terms_agreed_at.slice(0, 10)}`}
+            />
+          )}
+          {(user.share_phone || user.show_birth_date) && (
+            <InfoChip
+              icon={<Shield className="size-3" />}
+              label={`동료에게 공개: ${[user.share_phone && '연락처', user.show_birth_date && '생년월일'].filter(Boolean).join(', ')}`}
             />
           )}
           {user.unavailable_days && user.unavailable_days.length > 0 && (

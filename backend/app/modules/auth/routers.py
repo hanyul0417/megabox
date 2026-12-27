@@ -15,8 +15,9 @@ from app.core.config import KST, settings
 from app.core.database import get_db
 from app.core.redis import RedisKeys, get_redis
 from app.core.security import get_current_user
-from app.modules.auth import schemas, services
+from app.modules.auth import consents, schemas, services
 from app.modules.auth.models import PositionEnum, RefreshToken, StatusEnum, User
+from app.modules.auth.terms import TERMS
 from app.modules.admin.services import get_dayoff_setting
 from app.utils.audit import write_audit_log
 from app.utils.permission_utils import is_system
@@ -65,6 +66,47 @@ def check_username(
     return {"available": True, "message": "사용 가능한 아이디입니다."}
 
 
+def _me(user: User) -> schemas.UserMeResponse:
+    return schemas.UserMeResponse(
+        id=user.id,
+        username=user.username,
+        name=user.name,
+        position=user.position,
+        is_active=user.is_active,
+        is_system=user.position == PositionEnum.system,
+        is_admin=user.position in {PositionEnum.admin, PositionEnum.system},
+        status=user.status,
+        needs_consent=consents.needs_consent(user),
+        needs_details=consents.needs_details(user),
+    )
+
+
+def _profile(user: User) -> schemas.MyProfileResponse:
+    return schemas.MyProfileResponse(
+        id=user.id,
+        username=user.username,
+        name=user.name,
+        position=user.position.value if user.position else "",
+        gender=user.gender.value if user.gender else None,
+        birth_date=user.birth_date,
+        phone=user.phone,
+        email=user.email,
+        bank_name=user.bank_name,
+        account_number=user.account_number,
+        hire_date=user.hire_date,
+        profile_image=user.profile_image,
+        show_birth_date=bool(user.show_birth_date),
+        share_phone=bool(user.share_phone),
+        terms_agreed_at=user.terms_agreed_at,
+    )
+
+
+# ── 약관 ──────────────────────────────────────────────────────────────────
+@router.get("/terms", response_model=schemas.TermsResponse, summary="약관 내용 (로그인 불필요)")
+def terms():
+    return TERMS
+
+
 # ── 회원가입 신청 ─────────────────────────────────────────────────────────
 @router.post(
     "/register",
@@ -73,6 +115,8 @@ def check_username(
     summary="회원가입 신청 (PENDING 상태)",
 )
 def register(payload: schemas.RegisterRequest, db: Session = Depends(get_db)):
+    consents.validate(payload.consent)
+
     # 아이디 중복
     if services.get_user_by_username(db, payload.username):
         raise HTTPException(status_code=409, detail="이미 사용 중인 아이디입니다.")
@@ -89,19 +133,16 @@ def register(payload: schemas.RegisterRequest, db: Session = Depends(get_db)):
         position=PositionEnum.crew,
         gender=payload.gender,
         birth_date=payload.birth_date,
-        ssn=services.encrypt_ssn(payload.ssn),
         phone=payload.phone,
         email=str(payload.email),
-        bank_name=payload.bank_name,
-        account_number=payload.account_number,
         hire_date=payload.hire_date,
-        health_cert_expire=payload.health_cert_expire,
         unavailable_days=payload.unavailable_days,
         annual_leave_hours=setting.default_annual_leave_hours,
         is_active=True,
         status=StatusEnum.pending,
     )
     db.add(user)
+    consents.apply(db, user, payload.consent)
     try:
         db.commit()
     except IntegrityError:
@@ -185,16 +226,7 @@ async def login(
         access_token=access_token,
         token_type="bearer",
         expires_in=expires_in,
-        user=schemas.UserMeResponse(
-            id=user.id,
-            username=user.username,
-            name=user.name,
-            position=user.position,
-            is_active=user.is_active,
-            is_system=user.position == PositionEnum.system,
-            is_admin=user.position in {PositionEnum.admin, PositionEnum.system},
-            status=user.status,
-        ),
+        user=_me(user),
     )
 
 
@@ -307,36 +339,45 @@ async def logout(
 # ── 내 정보 조회 ──────────────────────────────────────────────────────────
 @router.get("/me", response_model=schemas.UserMeResponse, summary="내 정보 조회")
 async def me(current_user: User = Depends(get_current_user)):
-    return schemas.UserMeResponse(
-        id=current_user.id,
-        username=current_user.username,
-        name=current_user.name,
-        position=current_user.position,
-        is_active=current_user.is_active,
-        is_system=current_user.position == PositionEnum.system,
-        is_admin=current_user.position in {PositionEnum.admin, PositionEnum.system},
-        status=current_user.status,
-    )
+    return _me(current_user)
+
+
+@router.post("/me/consent", response_model=schemas.UserMeResponse, summary="약관 동의")
+def agree_terms(
+    payload: schemas.ConsentRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if is_system(current_user):
+        raise HTTPException(status_code=403, detail="시스템 계정은 동의 대상이 아닙니다.")
+    consents.apply(db, current_user, payload)
+    db.commit()
+    return _me(current_user)
+
+
+@router.post("/me/details", response_model=schemas.UserMeResponse, summary="승인 후 정보 입력 (1회)")
+def save_my_details(
+    payload: schemas.MyDetailsRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if consents.needs_consent(current_user):
+        raise HTTPException(status_code=403, detail="약관에 먼저 동의해 주세요.")
+    if not consents.needs_details(current_user):
+        raise HTTPException(status_code=409, detail="이미 입력했습니다. 수정은 관리자에게 요청해 주세요.")
+    current_user.ssn = services.encrypt_ssn(payload.ssn)
+    for field in ("bank_name", "account_number", "health_cert_expire"):
+        value = getattr(payload, field)
+        if value:
+            setattr(current_user, field, value)
+    db.commit()
+    return _me(current_user)
 
 
 # ── 마이페이지: 내 프로필 상세 조회 ──────────────────────────────────────
 @router.get("/me/profile", response_model=schemas.MyProfileResponse, summary="내 상세 프로필")
 def my_profile(current_user: User = Depends(get_current_user)):
-    return schemas.MyProfileResponse(
-        id=current_user.id,
-        username=current_user.username,
-        name=current_user.name,
-        position=current_user.position.value if current_user.position else "",
-        gender=current_user.gender.value if current_user.gender else None,
-        birth_date=current_user.birth_date,
-        phone=current_user.phone,
-        email=current_user.email,
-        bank_name=current_user.bank_name,
-        account_number=current_user.account_number,
-        hire_date=current_user.hire_date,
-        profile_image=current_user.profile_image,
-        show_birth_date=bool(current_user.show_birth_date),
-    )
+    return _profile(current_user)
 
 
 # ── 마이페이지: 내 정보 수정 ──────────────────────────────────────────────
@@ -355,23 +396,11 @@ def update_my_profile(
         update_data["email"] = email_str
     for field, value in update_data.items():
         setattr(current_user, field, value)
+    if current_user.terms_version and update_data.keys() & {"show_birth_date", "share_phone"}:
+        consents.record(db, current_user)
     db.commit()
     db.refresh(current_user)
-    return schemas.MyProfileResponse(
-        id=current_user.id,
-        username=current_user.username,
-        name=current_user.name,
-        position=current_user.position.value if current_user.position else "",
-        gender=current_user.gender.value if current_user.gender else None,
-        birth_date=current_user.birth_date,
-        phone=current_user.phone,
-        email=current_user.email,
-        bank_name=current_user.bank_name,
-        account_number=current_user.account_number,
-        hire_date=current_user.hire_date,
-        profile_image=current_user.profile_image,
-        show_birth_date=bool(current_user.show_birth_date),
-    )
+    return _profile(current_user)
 
 
 # ── 마이페이지: 비밀번호 변경 ────────────────────────────────────────────
@@ -423,21 +452,7 @@ async def upload_avatar(
     db.commit()
     db.refresh(current_user)
 
-    return schemas.MyProfileResponse(
-        id=current_user.id,
-        username=current_user.username,
-        name=current_user.name,
-        position=current_user.position.value if current_user.position else "",
-        gender=current_user.gender.value if current_user.gender else None,
-        birth_date=current_user.birth_date,
-        phone=current_user.phone,
-        email=current_user.email,
-        bank_name=current_user.bank_name,
-        account_number=current_user.account_number,
-        hire_date=current_user.hire_date,
-        profile_image=current_user.profile_image,
-        show_birth_date=bool(current_user.show_birth_date),
-    )
+    return _profile(current_user)
 
 
 # ── 유저 프로필 카드 ──────────────────────────────────────────────────────
@@ -458,20 +473,20 @@ async def user_card(
     if not target or target.deleted_at is not None:
         raise HTTPException(status_code=404, detail="사용자를 찾을 수 없습니다.")
 
+    is_mine = target.id == current_user.id
+    share_phone = bool(target.terms_version and target.share_phone)
+    share_birth_date = bool(target.terms_version and target.show_birth_date)
     return schemas.UserCardResponse(
         id=target.id,
         name=target.name,
         position=target.position.value if target.position else "",
         gender=target.gender.value if target.gender else None,
         profile_image=target.profile_image,
-        phone=target.phone,  # 연락처는 항상 노출
-        # 생년월일은 본인이거나 공개 설정한 경우에만 노출
-        birth_date=(
-            target.birth_date
-            if target.show_birth_date or target.id == current_user.id
-            else None
-        ),
-        show_birth_date=bool(target.show_birth_date),
+        # 연락처와 생년월일은 본인이거나, 약관에 동의하면서 공개를 선택한 경우에만 노출
+        phone=target.phone if is_mine or share_phone else None,
+        birth_date=target.birth_date if is_mine or share_birth_date else None,
+        show_birth_date=share_birth_date,
+        share_phone=share_phone,
     )
 
 

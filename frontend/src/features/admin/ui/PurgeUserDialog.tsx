@@ -72,6 +72,10 @@ const PurgeUserDialog = ({
             <span className="font-semibold">{userName}</span>
             <span className="text-muted-foreground ml-1">({username})</span> 직원을 영구 삭제합니다.
           </p>
+          <p className="text-xs text-muted-foreground">
+            근로계약 관련 서류와 급여 기록은 퇴사 후 3년간 보관해야 합니다. 그 전이라면 따로 보관했는지
+            먼저 확인하세요.
+          </p>
 
           <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-1.5">
             <p className="text-xs font-semibold text-destructive">삭제되는 데이터 (복구 불가)</p>

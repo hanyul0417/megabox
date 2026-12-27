@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime
 from typing import List, Optional
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
@@ -15,27 +15,49 @@ class UsernameCheckResponse(BaseModel):
     message: str
 
 
+# ── 약관 동의 ─────────────────────────────────────────────────────────────
+class TermsItem(BaseModel):
+    key: str
+    title: str
+    required: bool
+    summary: str
+    body: str
+
+
+class TermsResponse(BaseModel):
+    version: str
+    items: List[TermsItem]
+
+
+class ConsentRequest(BaseModel):
+    terms_version: str
+    agree_service: bool
+    agree_privacy: bool
+    share_phone: bool = False
+    share_birth_date: bool = False
+
+
 # ── 회원가입 ─────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):
-    """직원 자가 회원가입 요청 — PENDING 상태로 저장"""
+    """직원 자가 회원가입 요청 — PENDING 상태로 저장
 
-    # Step 1 (필수)
+    주민등록번호·계좌·보건증은 승인된 뒤 MyDetailsRequest 로 받는다
+    """
+
+    consent: ConsentRequest
+
+    # 필수
     username:   str = Field(min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9_]+$")
     password:   str = Field(min_length=8, max_length=100)
     name:       str = Field(min_length=2, max_length=20)
     gender:     GenderEnum
     birth_date: date
 
-    # Step 2 (필수)
-    ssn:   str = Field(min_length=14, max_length=14, description="XXXXXX-XXXXXXX 형식")
     phone: str = Field(min_length=10, max_length=13)
     email: EmailStr
 
-    # Step 3 (선택)
-    bank_name:          Optional[str]       = None
-    account_number:     Optional[str]       = None
+    # 선택
     hire_date:          Optional[date]      = None
-    health_cert_expire: Optional[date]      = None
     unavailable_days:   Optional[List[int]] = Field(
         default=None, description="0=일요일 ~ 6=토요일"
     )
@@ -51,12 +73,23 @@ class RegisterRequest(BaseModel):
             raise ValueError("비밀번호에 특수문자(!@#$%^&*)가 포함되어야 합니다.")
         return v
 
-    @field_validator("ssn")
+    @field_validator("birth_date")
     @classmethod
-    def validate_ssn_format(cls, v: str) -> str:
-        if not re.match(r"^\d{6}-\d{7}$", v):
-            raise ValueError("주민등록번호 형식이 올바르지 않습니다. (XXXXXX-XXXXXXX)")
+    def validate_age(cls, v: date) -> date:
+        today = date.today()
+        age = today.year - v.year - ((today.month, today.day) < (v.month, v.day))
+        if age < 14:
+            raise ValueError("만 14세 미만은 가입할 수 없습니다.")
         return v
+
+
+class MyDetailsRequest(BaseModel):
+    """승인된 직원이 처음 로그인했을 때 직접 입력하는 정보"""
+
+    ssn: str = Field(pattern=r"^\d{6}-\d{7}$", description="XXXXXX-XXXXXXX")
+    bank_name: Optional[str] = Field(default=None, max_length=50)
+    account_number: Optional[str] = Field(default=None, max_length=50)
+    health_cert_expire: Optional[date] = None
 
 
 class RegisterResponse(BaseModel):
@@ -80,6 +113,9 @@ class UserMeResponse(BaseModel):
     is_system: bool
     is_admin:  bool
     status:    StatusEnum
+    # 약관 동의 / 승인 후 정보 입력이 필요한지
+    needs_consent: bool = False
+    needs_details: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -130,6 +166,7 @@ class UserCardResponse(BaseModel):
     phone:         Optional[str] = None
     birth_date:    Optional[date] = None  # 비공개 설정 시 타인에게는 None
     show_birth_date: bool = True
+    share_phone:   bool = False
 
 
 # ── 마이페이지 ─────────────────────────────────────────────────────────────
@@ -147,6 +184,8 @@ class MyProfileResponse(BaseModel):
     hire_date:        Optional[date] = None
     profile_image:    Optional[str] = None
     show_birth_date:  bool = True
+    share_phone:      bool = False
+    terms_agreed_at:  Optional[datetime] = None
     unavailable_days: Optional[List[int]] = None
 
     model_config = {"from_attributes": True}
@@ -158,6 +197,7 @@ class UpdateMyProfileRequest(BaseModel):
     bank_name:      Optional[str] = None
     account_number: Optional[str] = None
     show_birth_date: Optional[bool] = None
+    share_phone:    Optional[bool] = None
 
 
 class ChangePasswordRequest(BaseModel):

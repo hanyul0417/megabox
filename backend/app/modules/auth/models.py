@@ -55,6 +55,9 @@ class User(Base):
     gender   = Column(Enum(GenderEnum),   nullable=True,        comment="성별")
     birth_date = Column(Date, nullable=True, comment="생년월일")
     show_birth_date = Column(Boolean, default=True, server_default="1", nullable=False, comment="프로필 카드 생년월일 공개 여부")
+    share_phone     = Column(Boolean, default=False, server_default="0", nullable=False, comment="프로필 카드 연락처 공개 여부")
+    terms_version   = Column(String(10), nullable=True, comment="동의한 약관 버전 (NULL=동의 전)")
+    terms_agreed_at = Column(DateTime, nullable=True, comment="약관에 동의한 시각")
 
     ssn            = Column(String(255), nullable=True, comment="주민등록번호(Fernet 암호화)")
     phone          = Column(String(20),  nullable=True, comment="휴대폰번호")
@@ -140,10 +143,25 @@ class User(Base):
         back_populates="target_user",
     )
     refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete")
+    consents       = relationship("UserConsent", back_populates="user", cascade="all, delete")
     notifications  = relationship("Notification", back_populates="recipient", cascade="all, delete")
 
     def __repr__(self) -> str:
         return f"<User(username={self.username}, position={self.position}, status={self.status})>"
+
+
+class UserConsent(Base):
+    """약관 동의·공개 설정 이력 — 바뀔 때마다 한 줄씩 남긴다"""
+    __tablename__ = "user_consent"
+
+    id               = Column(Integer, primary_key=True)
+    user_id          = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    terms_version    = Column(String(10), nullable=False, comment="동의한 약관 버전")
+    share_phone      = Column(Boolean, nullable=False, comment="연락처 공개 동의")
+    share_birth_date = Column(Boolean, nullable=False, comment="생년월일 공개 동의")
+    created_at       = Column(DateTime, nullable=False)
+
+    user = relationship("User", back_populates="consents")
 
 
 class RefreshToken(Base):

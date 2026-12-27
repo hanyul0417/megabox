@@ -1,13 +1,14 @@
 ﻿# app/modules/admin/services.py
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import List, Optional, Tuple
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.config import now_kst
+from app.core.config import now_kst, settings
 from app.modules.admin import schemas
 from app.modules.admin.models import DayoffSetting, Holiday, InsuranceRate, UserUniform, UniformStock
 from app.modules.admin.schemas import InsuranceRateCreate, InsuranceRateUpdate
@@ -172,11 +173,25 @@ def bulk_update_wage(db: Session, wage: int, zero_only: bool) -> int:
     return len(users)
 
 
-SOFT_DELETE_RETENTION_DAYS = 30
+# 약관(auth/terms.py)에 적은 보관 기간과 같아야 한다
+RETENTION_YEARS = 3
+REJECTED_RETENTION_DAYS = 30
+
+
+def _add_years(day: date, years: int) -> date:
+    try:
+        return day.replace(year=day.year + years)
+    except ValueError:  # 2월 29일
+        return day.replace(year=day.year + years, day=28)
+
+
+def _purge_date(user: User) -> date:
+    """퇴사일(없으면 삭제한 날)부터 보관 기간이 지난 날"""
+    return _add_years(user.retire_date or user.deleted_at.date(), RETENTION_YEARS)
 
 
 def delete_user(db: Session, user_id: int, admin: User, admin_password: str, delete_reason: Optional[str] = None) -> None:
-    """관리자 비밀번호 검증 후 소프트 삭제 (30일 후 자동 하드 삭제)"""
+    """관리자 비밀번호 검증 후 소프트 삭제 (보관 기간이 지나면 자동 하드 삭제)"""
     if not verify_password(admin_password, admin.password):
         raise PermissionError("관리자 비밀번호가 올바르지 않습니다.")
     user = db.get(User, user_id)
@@ -194,30 +209,19 @@ def delete_user(db: Session, user_id: int, admin: User, admin_password: str, del
 
 
 def list_deleted_users(db: Session, limit: int, offset: int):
-    """소프트 삭제된 직원 목록 (30일 이내 복구 가능)"""
-    cutoff = now_kst() - timedelta(days=SOFT_DELETE_RETENTION_DAYS)
+    """소프트 삭제된 직원 목록 (보관 기간 안에는 복구 가능)"""
     stmt = (
         select(User)
         .where(User.deleted_at != None)  # noqa: E711
-        .where(User.deleted_at >= cutoff)
         .order_by(User.deleted_at.desc())
     )
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = db.execute(count_stmt).scalar_one()
     items = db.execute(stmt.limit(limit).offset(offset)).scalars().all()
-    from datetime import timezone
-    now = now_kst()
+    today = now_kst().date()
     result = []
     for u in items:
-        deleted_dt = u.deleted_at
-        if deleted_dt.tzinfo is None:
-            from app.core.config import KST
-            deleted_dt = deleted_dt.replace(tzinfo=KST)
-        if now.tzinfo is None:
-            from app.core.config import KST
-            now = now.replace(tzinfo=KST)
-        days_elapsed = (now - deleted_dt).days
-        days_remaining = max(0, SOFT_DELETE_RETENTION_DAYS - days_elapsed)
+        purge_date = _purge_date(u)
         result.append({
             "id": u.id,
             "username": u.username,
@@ -226,28 +230,54 @@ def list_deleted_users(db: Session, limit: int, offset: int):
             "hire_date": u.hire_date,
             "deleted_at": u.deleted_at,
             "delete_reason": u.delete_reason,
-            "days_remaining": days_remaining,
+            "days_remaining": max(0, (purge_date - today).days),
+            "purge_date": purge_date,
         })
     return total, result
 
 
 def restore_user(db: Session, user_id: int) -> User:
     """소프트 삭제된 직원 복구"""
-    cutoff = now_kst() - timedelta(days=SOFT_DELETE_RETENTION_DAYS)
     user = db.get(User, user_id)
     if not user or user.deleted_at is None:
         raise LookupError("삭제된 사용자를 찾을 수 없습니다.")
-    deleted_dt = user.deleted_at
-    if deleted_dt.tzinfo is None:
-        from app.core.config import KST
-        deleted_dt = deleted_dt.replace(tzinfo=KST)
-    if deleted_dt < cutoff:
-        raise ValueError("복구 가능 기간(30일)이 지났습니다.")
     user.deleted_at    = None
     user.deleted_by    = None
     user.delete_reason = None
     db.flush()
     return user
+
+
+def _hard_delete(db: Session, user: User) -> None:
+    """직원과 관련 기록을 완전히 삭제한다. DB 가 자동으로 정리하지 않는 참조를 먼저 정리한다"""
+    from app.modules.payroll.models import PayrollBulkEmailLog
+    from app.modules.schedule.models.dayoff_models import DayOffRequest
+    from app.modules.schedule.models.fixed_dayoff_models import FixedDayOffRequest
+    from app.modules.schedule.models.schedule_models import ScheduleWeek
+    from app.modules.schedule.models.shift_models import ShiftRequest
+
+    uid = user.id
+    db.execute(delete(FixedDayOffRequest).where(FixedDayOffRequest.user_id == uid))
+    db.execute(
+        delete(ShiftRequest).where(
+            or_(ShiftRequest.requester_id == uid, ShiftRequest.target_user_id == uid)
+        )
+    )
+    for model in (DayOffRequest, FixedDayOffRequest, ShiftRequest):
+        db.execute(update(model).where(model.processed_by == uid).values(processed_by=None))
+
+    # 다른 직원의 근무표·발송 기록까지 지워지지 않게 작성자만 시스템 계정으로 바꾼다
+    system_id = db.scalar(select(User.id).where(User.position == PositionEnum.system))
+    if system_id is not None:
+        for column in (ScheduleWeek.created_by, PayrollBulkEmailLog.sent_by_id):
+            db.execute(update(column.class_).where(column == uid).values({column.key: system_id}))
+
+    image = user.profile_image
+    db.expire_all()
+    db.delete(user)
+    db.flush()
+    if image:
+        (Path(settings.UPLOAD_DIR) / "profiles" / image).unlink(missing_ok=True)
 
 
 def purge_user(db: Session, user_id: int, admin: User, admin_password: str) -> dict:
@@ -272,21 +302,42 @@ def purge_user(db: Session, user_id: int, admin: User, admin_password: str) -> d
     name     = user.name
     username = user.username
 
-    db.delete(user)
-    db.flush()
+    _hard_delete(db, user)
 
     return {"name": name, "username": username, "deleted_counts": deleted_counts}
 
 
-def purge_expired_deleted_users(db: Session) -> int:
-    """30일 초과 소프트 삭제 직원 하드 삭제 (스케줄러에서 주기적으로 호출)"""
-    cutoff = now_kst() - timedelta(days=SOFT_DELETE_RETENTION_DAYS)
-    stmt = select(User).where(User.deleted_at != None).where(User.deleted_at < cutoff)  # noqa: E711
-    expired = db.execute(stmt).scalars().all()
-    count = len(expired)
-    for user in expired:
-        db.delete(user)
-    db.flush()
+def purge_expired_users(db: Session) -> int:
+    """보관 기간이 지난 퇴사자와 거절된 신청자 삭제 (매일 실행)
+
+    퇴사자는 퇴사일(없으면 직원 목록에서 삭제한 날)부터 3년, 거절된 신청자는 거절일부터 30일.
+    """
+    now = now_kst().replace(tzinfo=None)
+    today = now.date()
+    left_on = func.coalesce(User.retire_date, func.date(User.deleted_at))
+    stmt = select(User.id).where(
+        User.position != PositionEnum.system,
+        or_(
+            and_(
+                or_(User.deleted_at.isnot(None), User.is_active.is_(False)),
+                left_on <= _add_years(today, -RETENTION_YEARS),
+            ),
+            and_(
+                User.status == StatusEnum.rejected,
+                User.approved_at <= now - timedelta(days=REJECTED_RETENTION_DAYS),
+            ),
+        ),
+    )
+    count = 0
+    for user_id in db.scalars(stmt).all():
+        # 한 명이 실패해도 나머지는 삭제한다
+        try:
+            _hard_delete(db, db.get(User, user_id))
+            db.commit()
+            count += 1
+        except Exception as e:
+            db.rollback()
+            print(f"[purge] 사용자 {user_id} 삭제 오류: {type(e).__name__}")
     return count
 
 

@@ -18,6 +18,13 @@ const passwordSchema = z
   .regex(/[0-9]/, '숫자를 포함해야 합니다.')
   .regex(/[!@#$%^&*]/, '특수문자(!@#$%^&*)를 포함해야 합니다.');
 
+/** 만 14세 이상인지 (YYYY-MM-DD) */
+const isOldEnough = (birthDate: string) => {
+  const limit = new Date();
+  limit.setFullYear(limit.getFullYear() - 14);
+  return new Date(`${birthDate}T00:00:00`) <= limit;
+};
+
 export const registerStep1Schema = z
   .object({
     username: z
@@ -32,7 +39,10 @@ export const registerStep1Schema = z
       .min(2, '이름은 2자 이상이어야 합니다.')
       .max(20, '이름은 20자 이하여야 합니다.'),
     gender: z.enum(['남', '여'], { message: '성별을 선택해주세요.' }),
-    birth_date: z.string().min(1, '생년월일을 입력해주세요.'),
+    birth_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, '생년월일 8자리를 입력해주세요.')
+      .refine((value) => isOldEnough(value), '만 14세 미만은 가입할 수 없습니다.'),
   })
   .refine((data) => data.password === data.passwordConfirm, {
     message: '비밀번호가 일치하지 않습니다.',
@@ -42,25 +52,16 @@ export const registerStep1Schema = z
 export type RegisterStep1Type = z.infer<typeof registerStep1Schema>;
 
 export const registerStep2Schema = z.object({
-  ssn: z.string().regex(/^\d{6}-\d{7}$/, '주민등록번호 형식이 올바르지 않습니다. (XXXXXX-XXXXXXX)'),
   phone: z
     .string()
     .min(10, '연락처를 입력해주세요.')
     .regex(/^[0-9-]+$/, '숫자와 하이픈(-)만 입력 가능합니다.'),
   email: z.string().email('올바른 이메일 형식이 아닙니다.'),
+  hire_date: z.string().optional(),
+  unavailable_days: z.array(z.number()).optional(),
 });
 
 export type RegisterStep2Type = z.infer<typeof registerStep2Schema>;
 
-export const registerStep3Schema = z.object({
-  bank_name: z.string().optional(),
-  account_number: z.string().optional(),
-  hire_date: z.string().optional(),
-  health_cert_expire: z.string().optional(),
-  unavailable_days: z.array(z.number()).optional(),
-});
-
-export type RegisterStep3Type = z.infer<typeof registerStep3Schema>;
-
 // 전체 회원가입 폼 타입
-export type RegisterFormData = RegisterStep1Type & RegisterStep2Type & RegisterStep3Type;
+export type RegisterFormData = RegisterStep1Type & RegisterStep2Type;

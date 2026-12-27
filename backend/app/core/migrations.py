@@ -334,6 +334,16 @@ def run_migrations(engine):
                     "REFERENCES concession_order_line (id)"
                 ))
 
+        # 약관 동의와 연락처 공개 설정
+        user_cols_terms = [c["name"] for c in inspector.get_columns("users")]
+        if "terms_version" not in user_cols_terms:
+            conn.execute(text(
+                "ALTER TABLE users "
+                "ADD COLUMN share_phone BOOLEAN NOT NULL DEFAULT FALSE COMMENT '프로필 카드 연락처 공개 여부', "
+                "ADD COLUMN terms_version VARCHAR(10) NULL COMMENT '동의한 약관 버전 (NULL=동의 전)', "
+                "ADD COLUMN terms_agreed_at DATETIME NULL COMMENT '약관에 동의한 시각'"
+            ))
+
         # 쪽지(message) 기능 제거 — 채팅으로 대체. 테이블과 쪽지 알림을 삭제한다
         if inspector.has_table("messages"):
             conn.execute(text("DROP TABLE messages"))

@@ -9,7 +9,8 @@ export interface UserCardDTO {
   position: string;
   gender?: string | null;
   profile_image?: string | null;
-  phone?: string | null;
+  phone?: string | null; // 비공개 시 타인에게는 null
+  share_phone?: boolean;
   birth_date?: string | null; // YYYY-MM-DD (비공개 시 타인에게는 null)
   show_birth_date?: boolean;
 }

@@ -146,8 +146,11 @@ class PendingUserOut(BaseModel):
     phone:              Optional[str]
     email:              Optional[EmailStr]
     hire_date:          Optional[date]
-    health_cert_expire: Optional[date]
     unavailable_days:   Optional[list[int]]
+    # 약관 동의 내용
+    terms_agreed_at: Optional[datetime] = None
+    share_phone:     bool = False
+    show_birth_date: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -345,7 +348,8 @@ class DeletedUserOut(BaseModel):
     hire_date:    Optional[date] = None
     deleted_at:   datetime
     delete_reason: Optional[str] = None
-    days_remaining: int  # 복구 가능 잔여일
+    days_remaining: int
+    purge_date: date  # 복구 가능 잔여일
 
     model_config = {"from_attributes": True}
 

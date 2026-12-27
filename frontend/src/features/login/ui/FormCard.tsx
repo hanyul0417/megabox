@@ -4,6 +4,8 @@ import { useState } from 'react';
 import LoginForm from './LoginForm';
 import { RegisterFunnel } from './RegisterFunnel';
 
+import TermsDialog from '@/entities/terms/ui/TermsDialog';
+
 type Mode = 'login' | 'register';
 
 const FormCard = () => {
@@ -43,6 +45,15 @@ const FormCard = () => {
             <UserPlus2 className="size-4" />
             가입 신청하기
           </button>
+
+          <TermsDialog>
+            <button
+              type="button"
+              className="mx-auto rounded py-1 text-xs text-gray-500 underline-offset-2 hover:text-gray-900 hover:underline"
+            >
+              이용약관 · 개인정보 안내
+            </button>
+          </TermsDialog>
         </div>
       ) : (
         <div className="flex flex-col gap-6">

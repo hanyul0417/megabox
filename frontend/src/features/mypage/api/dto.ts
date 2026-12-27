@@ -12,6 +12,9 @@ export interface MyProfileDTO {
   hire_date?: string | null;
   profile_image?: string | null;
   show_birth_date?: boolean;
+  share_phone?: boolean;
+  /** 약관에 동의한 시각 */
+  terms_agreed_at?: string | null;
   unavailable_days?: number[] | null;
 }
 
@@ -21,6 +24,7 @@ export interface UpdateMyProfileDTO {
   bank_name?: string;
   account_number?: string;
   show_birth_date?: boolean;
+  share_phone?: boolean;
 }
 
 export interface ChangePasswordDTO {

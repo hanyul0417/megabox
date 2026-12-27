@@ -64,10 +64,10 @@ const DeleteWithPasswordDialog = ({ open, user, isPending, onConfirm, onCancel }
                 삭제하시겠습니까?
               </p>
               <p className="text-xs text-emerald-600 font-medium">
-                ✓ 삭제 후 30일 이내에 복구할 수 있습니다.
+                ✓ 보관 기간 안에는 복구할 수 있습니다.
               </p>
               <p className="text-xs text-muted-foreground">
-                30일이 지나면 모든 관련 데이터가 영구 삭제됩니다.
+                퇴사일(없으면 삭제한 날)부터 3년이 지나면 모든 관련 데이터가 영구 삭제됩니다.
               </p>
             </div>
           </DialogDescription>

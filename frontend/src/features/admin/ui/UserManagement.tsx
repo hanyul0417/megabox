@@ -263,7 +263,7 @@ const UserManagement = () => {
       { memberId: pendingDelete.id, data: { admin_password: adminPassword, delete_reason: deleteReason } },
       {
         onSuccess: () => {
-          toast.success(`'${pendingDelete.name}' 직원이 삭제되었습니다. 30일 이내 복구 가능합니다.`);
+          toast.success(`'${pendingDelete.name}' 직원이 삭제되었습니다. 삭제된 직원 탭에서 복구할 수 있습니다.`);
           setPendingDelete(null);
         },
         onError: (err: unknown) => {
@@ -462,7 +462,7 @@ const UserManagement = () => {
       {activeTab === 'deleted' && (
         <div>
           <p className="text-sm text-muted-foreground mb-4">
-            삭제된 직원은 삭제 후 <span className="font-semibold text-foreground">30일</span> 이내에 복구할 수 있습니다.
+            삭제된 직원은 보관 기간(3년) 안에 복구할 수 있습니다.
           </p>
           <DeletedUsersPanel />
         </div>

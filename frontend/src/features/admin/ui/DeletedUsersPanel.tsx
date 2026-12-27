@@ -89,7 +89,7 @@ const DeletedUsersPanel = () => {
         <div className="flex items-center gap-1.5 mb-3">
           <AlertTriangle className="size-3.5 text-amber-500" />
           <p className="text-xs text-muted-foreground">
-            삭제 후 30일이 지나면 영구 삭제됩니다. 필요한 경우 빠르게 복구하세요.
+            퇴사일(없으면 삭제한 날)부터 3년 동안 보관한 뒤 자동으로 영구 삭제됩니다.
           </p>
         </div>
 
@@ -123,7 +123,7 @@ const DeletedUsersPanel = () => {
 
             <div className="flex items-center gap-2 flex-shrink-0 ml-2">
               <Badge variant={getDaysBadgeVariant(user.days_remaining)} className="text-xs">
-                D-{user.days_remaining}
+                {user.purge_date?.replaceAll('-', '.')} 영구 삭제
               </Badge>
               <Button
                 size="sm"

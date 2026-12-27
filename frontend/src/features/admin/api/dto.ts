@@ -125,9 +125,12 @@ export interface PendingUserDTO {
   phone?: string;
   email?: string;
   hire_date?: string;
-  health_cert_expire?: string;
   unavailable_days?: number[];
   profile_image?: string | null;
+  /** 약관에 동의한 시각 */
+  terms_agreed_at?: string | null;
+  share_phone?: boolean;
+  show_birth_date?: boolean;
 }
 
 export interface PendingUsersResponseDTO {
@@ -345,7 +348,9 @@ export interface DeletedUserDTO {
   hire_date?: string;
   deleted_at: string; // ISO datetime
   delete_reason?: string;
-  days_remaining: number; // 복구 가능 잔여일 (0이면 당일)
+  days_remaining: number;
+  /** 보관 기간이 끝나 영구 삭제되는 날 (YYYY-MM-DD) */
+  purge_date: string;
 }
 
 export interface DeletedUsersResponseDTO {

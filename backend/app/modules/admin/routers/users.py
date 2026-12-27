@@ -87,7 +87,7 @@ def list_users(
 @router.get(
     "/users/deleted",
     response_model=schemas.PaginatedDeletedUsers,
-    summary="소프트 삭제된 직원 목록 (30일 이내 복구 가능)",
+    summary="소프트 삭제된 직원 목록 (보관 기간 안에는 복구 가능)",
 )
 def list_deleted_users(
     limit:  int = Query(50, ge=1, le=100),
@@ -129,7 +129,7 @@ def purge_user(
 @router.post(
     "/users/{memberId}/restore",
     response_model=schemas.UserOut,
-    summary="소프트 삭제된 직원 복구 (30일 이내)",
+    summary="소프트 삭제된 직원 복구",
 )
 def restore_user(
     memberId: int = Path(..., ge=1),
@@ -257,7 +257,7 @@ def admin_delete_user_avatar(
 @router.delete(
     "/users/{memberId}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="유저 소프트 삭제 (관리자 비밀번호 검증 필수, 30일 내 복구 가능)",
+    summary="유저 소프트 삭제 (관리자 비밀번호 검증 필수, 보관 기간 안에는 복구 가능)",
 )
 def delete_user(
     memberId: int = Path(..., ge=1),

@@ -24,7 +24,7 @@ from app.modules.auth.models import (
 from app.modules.accounting.models import Distributor  # noqa: F401 — create_all 인식
 from app.modules.admin.models import DayoffSetting, MonthlyAudience, ShiftPreset, UserUniform, UniformStock  # noqa: F401 — create_all 인식
 from app.modules.auth.services import hash_password
-from app.modules.admin.services import purge_expired_deleted_users
+from app.modules.admin.services import purge_expired_users
 from app.modules.workstatus.models import AttendanceEvent, AttendanceRoundingHistory  # noqa: F401 — create_all 인식
 from app.modules.payroll.models import Payroll, PayrollBulkEmailLog, PayrollPayDate  # noqa: F401
 from app.modules.notification.models import Notification, PushSubscription  # noqa: F401 — create_all 인식
@@ -100,12 +100,12 @@ async def on_startup():
     # 채팅 실시간 이벤트 구독 (워커마다 1개)
     asyncio.create_task(run_chat_subscriber())
 
-    # 소프트 삭제 30일 만료 자동 정리 태스크 시작
+    # 보관 기간이 지난 회원 자동 정리 태스크 시작
     asyncio.create_task(_daily_purge_task())
 
 
 async def _daily_purge_task():
-    """매일 00:05 KST에 소프트 삭제 30일 초과 직원 하드 삭제"""
+    """매일 00:05 KST에 보관 기간이 지난 퇴사자와 거절된 신청자 삭제"""
     import asyncio
     from datetime import datetime, timedelta
     from app.core.config import KST
@@ -119,10 +119,9 @@ async def _daily_purge_task():
         await asyncio.sleep(wait_seconds)
         db = SessionLocal()
         try:
-            count = purge_expired_deleted_users(db)
-            db.commit()
+            count = purge_expired_users(db)
             if count > 0:
-                print(f"[purge] 소프트 삭제 만료 직원 {count}명 하드 삭제 완료")
+                print(f"[purge] 보관 기간이 지난 회원 {count}명 삭제 완료")
         except Exception as e:
             db.rollback()
             print(f"[purge] 하드 삭제 오류: {e}")

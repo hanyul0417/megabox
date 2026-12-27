@@ -34,17 +34,16 @@ export function useUpdateMyProfileMutation() {
   });
 }
 
-/** 프로필 카드 생년월일 공개 여부 토글 (연락처는 항상 공개) */
-export function useBirthDateVisibilityMutation() {
+/** 프로필 카드에 연락처·생년월일을 공개할지 */
+export function useVisibilityMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (show: boolean) => updateMyProfile({ show_birth_date: show }),
-    onSuccess: (_, show) => {
+    mutationFn: (data: Pick<UpdateMyProfileDTO, 'share_phone' | 'show_birth_date'>) =>
+      updateMyProfile(data),
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.mypage.profile() });
       void queryClient.invalidateQueries({ queryKey: ['user-card'] });
-      toast.success(
-        show ? '생년월일이 프로필에 공개됩니다.' : '생년월일이 비공개로 전환되었습니다.',
-      );
+      toast.success('공개 설정을 바꿨습니다.');
     },
     onError: () => {
       toast.error('공개 설정 변경에 실패했습니다.');

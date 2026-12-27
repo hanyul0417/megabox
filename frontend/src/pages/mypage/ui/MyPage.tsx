@@ -15,13 +15,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
+import TermsDialog from '@/entities/terms/ui/TermsDialog';
 import {
-  useBirthDateVisibilityMutation,
   useChangePasswordMutation,
   useMyMonthlyAttendanceQuery,
   useMyProfileQuery,
   useUpdateMyProfileMutation,
   useUploadAvatarMutation,
+  useVisibilityMutation,
 } from '@/features/mypage';
 import { useRequestPushPermission } from '@/features/notification';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
@@ -100,31 +101,56 @@ function PushNotificationSection() {
   );
 }
 
-// ── 생년월일 공개 설정 ─────────────────────────────────
-function BirthDateVisibilitySection({ checked }: { checked: boolean }) {
-  const { mutate: setVisibility, isPending } = useBirthDateVisibilityMutation();
+// ── 연락처·생년월일 공개 설정 ──────────────────────────
+function VisibilitySection({
+  field,
+  label,
+  checked,
+}: {
+  field: 'share_phone' | 'show_birth_date';
+  label: string;
+  checked: boolean;
+}) {
+  const { mutate: setVisibility, isPending } = useVisibilityMutation();
 
   return (
     <div className="flex items-center justify-between gap-3 py-4">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="min-w-0">
-          <Label htmlFor="show_birth_date" className="text-sm font-semibold text-gray-900">
-            생년월일 공개
-          </Label>
-          <p className="text-xs text-muted-foreground truncate">
-            {checked
-              ? '프로필 카드에서 다른 직원에게 생년월일이 보입니다.'
-              : '프로필 카드에서 생년월일이 숨겨집니다.'}
-          </p>
-        </div>
+      <div className="min-w-0">
+        <Label htmlFor={field} className="text-sm font-semibold text-gray-900">
+          {label} 공개
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          {checked ? '프로필 카드에서 동료에게 보입니다.' : '동료에게 보이지 않습니다.'}
+        </p>
       </div>
       <Switch
-        id="show_birth_date"
+        id={field}
         checked={checked}
         disabled={isPending}
-        onCheckedChange={(v) => setVisibility(v)}
+        onCheckedChange={(value) => setVisibility({ [field]: value })}
         className="shrink-0"
       />
+    </div>
+  );
+}
+
+// ── 동의한 약관 ───────────────────────────────────────
+function TermsSection({ agreedAt }: { agreedAt?: string | null }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-4">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-gray-900">이용약관 · 개인정보 안내</p>
+        {agreedAt && (
+          <p className="text-xs text-muted-foreground">
+            {agreedAt.slice(0, 10).replaceAll('-', '.')} 동의
+          </p>
+        )}
+      </div>
+      <TermsDialog>
+        <Button size="sm" variant="outline" className="shrink-0">
+          내용 보기
+        </Button>
+      </TermsDialog>
     </div>
   );
 }
@@ -188,7 +214,17 @@ function ProfileTab() {
 
       <div className="divide-y divide-gray-100 border-y border-gray-100">
         <PushNotificationSection />
-        <BirthDateVisibilitySection checked={profile?.show_birth_date ?? true} />
+        <VisibilitySection
+          field="share_phone"
+          label="연락처"
+          checked={profile?.share_phone ?? false}
+        />
+        <VisibilitySection
+          field="show_birth_date"
+          label="생년월일"
+          checked={profile?.show_birth_date ?? false}
+        />
+        <TermsSection agreedAt={profile?.terms_agreed_at} />
       </div>
 
       {/* 기본 정보 */}

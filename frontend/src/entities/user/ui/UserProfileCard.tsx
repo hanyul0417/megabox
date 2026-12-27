@@ -59,6 +59,7 @@ export const UserProfileCardDialog = ({
   // 비공개 설정이면 생년월일 행 자체를 숨긴다. 단, 본인 카드에는 값이 내려오므로 그대로 노출.
   const showBirthDate = data?.show_birth_date !== false || !!data?.birth_date;
   const phone = data?.phone ?? null;
+  const showPhone = data?.share_phone !== false || !!phone;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -100,21 +101,28 @@ export const UserProfileCardDialog = ({
             </p>
           ) : (
             <>
-              <InfoRow
-                icon={<Phone className="size-4" />}
-                label="연락처"
-                isLoading={isLoading}
-                value={
-                  phone ? (
-                    <a
-                      href={toTelHref(phone)}
-                      className="font-mono tabular-nums text-mega-secondary hover:underline"
-                    >
-                      {phone}
-                    </a>
-                  ) : null
-                }
-              />
+              {!showPhone && !showBirthDate && (
+                <p className="rounded-xl bg-gray-50 py-4 text-center text-sm text-gray-500">
+                  공개한 정보가 없습니다.
+                </p>
+              )}
+              {showPhone && (
+                <InfoRow
+                  icon={<Phone className="size-4" />}
+                  label="연락처"
+                  isLoading={isLoading}
+                  value={
+                    phone ? (
+                      <a
+                        href={toTelHref(phone)}
+                        className="font-mono tabular-nums text-mega-secondary hover:underline"
+                      >
+                        {phone}
+                      </a>
+                    ) : null
+                  }
+                />
+              )}
               {showBirthDate && (
                 <InfoRow
                   icon={<Cake className="size-4" />}

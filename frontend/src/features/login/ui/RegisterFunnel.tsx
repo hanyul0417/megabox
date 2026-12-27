@@ -8,16 +8,18 @@ import { useCheckUsernameQuery, useRegisterMutation } from '../api/queries';
 import {
   registerStep1Schema,
   registerStep2Schema,
-  registerStep3Schema,
   type RegisterStep1Type,
   type RegisterStep2Type,
-  type RegisterStep3Type,
   type RegisterFormData,
 } from '../model/schema';
 
+import { useTermsQuery } from '@/entities/terms/api/queries';
+import { NOT_AGREED, toConsent, type Agreement } from '@/entities/terms/model/agreement';
+import TermsAgreement from '@/entities/terms/ui/TermsAgreement';
 import { isApiError } from '@/shared/api/error';
 import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
+import QueryState from '@/shared/components/ui/QueryState';
 import RHFInput from '@/shared/components/ui/RHFInput';
 
 type FunnelStep = 1 | 2 | 3 | 'done';
@@ -29,13 +31,6 @@ interface RegisterFunnelProps {
 }
 
 // ── Auto-format helpers ────────────────────────────────────────────────────
-
-/** XXXXXX-XXXXXXX — only digits, auto-insert dash at position 6 */
-function formatSSN(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 13);
-  if (digits.length <= 6) return digits;
-  return `${digits.slice(0, 6)}-${digits.slice(6)}`;
-}
 
 /** 010-XXXX-XXXX — only digits, auto-insert dashes */
 function formatPhone(raw: string): string {
@@ -57,27 +52,32 @@ function formatBirthDate(raw: string): string {
 
 export function RegisterFunnel({ onBack }: RegisterFunnelProps) {
   const [step, setStep] = useState<FunnelStep>(1);
+  const [agreed, setAgreed] = useState(NOT_AGREED);
+  const { data: terms } = useTermsQuery();
   const [formData, setFormData] = useState<Partial<RegisterFormData>>({});
 
   const { mutate: register, isPending } = useRegisterMutation();
 
-  const handleComplete = (step3Data: RegisterStep3Type) => {
-    const merged = { ...formData, ...step3Data } as RegisterFormData;
+  const handleComplete = (contact: RegisterStep2Type) => {
+    const consent = toConsent(terms, agreed);
+    if (!consent) {
+      setStep(1);
+      return;
+    }
+    const merged = { ...formData, ...contact } as RegisterFormData;
+    setFormData(merged);
 
     register(
       {
+        consent,
         username: merged.username,
         password: merged.password,
         name: merged.name,
         gender: merged.gender,
         birth_date: merged.birth_date,
-        ssn: merged.ssn,
         phone: merged.phone,
         email: merged.email,
-        bank_name: merged.bank_name || undefined,
-        account_number: merged.account_number || undefined,
         hire_date: merged.hire_date || undefined,
-        health_cert_expire: merged.health_cert_expire || undefined,
         unavailable_days: merged.unavailable_days || undefined,
       },
       {
@@ -124,17 +124,9 @@ export function RegisterFunnel({ onBack }: RegisterFunnelProps) {
         <div className="w-[28px]" />
       </div>
 
-      {step === 1 && (
-        <Step1
-          defaultValues={formData}
-          onNext={(data) => {
-            setFormData((prev) => ({ ...prev, ...data }));
-            setStep(2);
-          }}
-        />
-      )}
+      {step === 1 && <TermsStep agreed={agreed} onChange={setAgreed} onNext={() => setStep(2)} />}
       {step === 2 && (
-        <Step2
+        <BasicStep
           defaultValues={formData}
           onNext={(data) => {
             setFormData((prev) => ({ ...prev, ...data }));
@@ -143,14 +135,44 @@ export function RegisterFunnel({ onBack }: RegisterFunnelProps) {
         />
       )}
       {step === 3 && (
-        <Step3 defaultValues={formData} onSubmit={handleComplete} isPending={isPending} />
+        <ContactStep defaultValues={formData} onSubmit={handleComplete} isPending={isPending} />
       )}
     </div>
   );
 }
 
-// ── Step 1: 기본 정보 ──────────────────────────────────────────────────────
-function Step1({
+// ── 1단계: 약관 동의 ───────────────────────────────────────────────────────
+function TermsStep({
+  agreed,
+  onChange,
+  onNext,
+}: {
+  agreed: Agreement;
+  onChange: (agreed: Agreement) => void;
+  onNext: () => void;
+}) {
+  const termsQuery = useTermsQuery();
+
+  return (
+    <div className="flex flex-col">
+      <h3 className="font-semibold text-sm text-mega mb-4">약관 동의</h3>
+      <QueryState query={termsQuery}>
+        <TermsAgreement items={termsQuery.data?.items ?? []} value={agreed} onChange={onChange} />
+      </QueryState>
+      <Button
+        type="button"
+        className="mt-5 w-full bg-mega hover:bg-mega/90 active:scale-[0.98] transition-all"
+        disabled={!toConsent(termsQuery.data, agreed)}
+        onClick={onNext}
+      >
+        다음
+      </Button>
+    </div>
+  );
+}
+
+// ── 2단계: 기본 정보 ───────────────────────────────────────────────────────
+function BasicStep({
   defaultValues,
   onNext,
 }: {
@@ -296,85 +318,22 @@ function Step1({
   );
 }
 
-// ── Step 2: 인증 정보 ──────────────────────────────────────────────────────
-function Step2({
-  defaultValues,
-  onNext,
-}: {
-  defaultValues: Partial<RegisterFormData>;
-  onNext: (data: RegisterStep2Type) => void;
-}) {
-  const form = useForm<RegisterStep2Type>({
-    resolver: zodResolver(registerStep2Schema),
-    defaultValues: {
-      ssn: defaultValues.ssn ?? '',
-      phone: defaultValues.phone ?? '',
-      email: defaultValues.email ?? '',
-    },
-  });
-
-  return (
-    <Form {...form}>
-      <form onSubmit={(e) => void form.handleSubmit(onNext)(e)} className="flex flex-col">
-        <h3 className="font-semibold text-sm text-mega mb-4">인증 정보 입력</h3>
-
-        {/* 주민등록번호 */}
-        <RHFInput
-          form={form}
-          name="ssn"
-          label="주민등록번호 *"
-          placeholder="XXXXXX-XXXXXXX"
-          maxLength={14}
-          transform={formatSSN}
-        />
-
-        {/* 연락처 */}
-        <RHFInput
-          form={form}
-          name="phone"
-          label="연락처 *"
-          placeholder="010-0000-0000"
-          maxLength={13}
-          transform={formatPhone}
-        />
-
-        {/* 이메일 */}
-        <RHFInput
-          form={form}
-          name="email"
-          label="이메일 *"
-          type="email"
-          placeholder="example@email.com"
-        />
-
-        <Button
-          type="submit"
-          className="mt-1 w-full bg-mega hover:bg-mega/90 active:scale-[0.98] transition-all"
-        >
-          다음
-        </Button>
-      </form>
-    </Form>
-  );
-}
-
-// ── Step 3: 선택 정보 ──────────────────────────────────────────────────────
-function Step3({
+// ── 3단계: 연락처·근무 정보 ────────────────────────────────────────────────
+function ContactStep({
   defaultValues,
   onSubmit,
   isPending,
 }: {
   defaultValues: Partial<RegisterFormData>;
-  onSubmit: (data: RegisterStep3Type) => void;
+  onSubmit: (data: RegisterStep2Type) => void;
   isPending: boolean;
 }) {
-  const form = useForm<RegisterStep3Type>({
-    resolver: zodResolver(registerStep3Schema),
+  const form = useForm<RegisterStep2Type>({
+    resolver: zodResolver(registerStep2Schema),
     defaultValues: {
-      bank_name: defaultValues.bank_name ?? '',
-      account_number: defaultValues.account_number ?? '',
+      phone: defaultValues.phone ?? '',
+      email: defaultValues.email ?? '',
       hire_date: defaultValues.hire_date ?? '',
-      health_cert_expire: defaultValues.health_cert_expire ?? '',
       unavailable_days: defaultValues.unavailable_days ?? [],
     },
   });
@@ -392,40 +351,29 @@ function Step3({
   return (
     <Form {...form}>
       <form onSubmit={(e) => void form.handleSubmit(onSubmit)(e)} className="flex flex-col">
-        <h3 className="font-semibold text-sm text-mega mb-4">
-          추가 정보 <span className="text-gray-600 font-normal">(선택)</span>
-        </h3>
+        <h3 className="font-semibold text-sm text-mega mb-4">연락처와 근무 정보</h3>
 
-        {/* 은행 + 계좌번호 */}
-        <div className="flex gap-2">
-          <div className="flex-1">
-            <RHFInput form={form} name="bank_name" label="은행명" placeholder="SC제일은행" />
-          </div>
-          <div className="flex-[2]">
-            <RHFInput
-              form={form}
-              name="account_number"
-              label="계좌번호"
-              placeholder="계좌번호 입력"
-            />
-          </div>
-        </div>
+        <RHFInput
+          form={form}
+          name="phone"
+          label="연락처 *"
+          placeholder="010-0000-0000"
+          maxLength={13}
+          transform={formatPhone}
+        />
+        <RHFInput
+          form={form}
+          name="email"
+          label="이메일 *"
+          type="email"
+          placeholder="example@email.com"
+        />
 
         {/* 입사일 */}
         <RHFInput
           form={form}
           name="hire_date"
-          label="입사 예정일"
-          placeholder="YYYY-MM-DD"
-          maxLength={10}
-          transform={formatBirthDate}
-        />
-
-        {/* 보건증 만료일 */}
-        <RHFInput
-          form={form}
-          name="health_cert_expire"
-          label="보건증 만료일"
+          label="입사 예정일 (선택)"
           placeholder="YYYY-MM-DD"
           maxLength={10}
           transform={formatBirthDate}
@@ -433,7 +381,7 @@ function Step3({
 
         {/* 고정 불가 요일 */}
         <div className="flex flex-col gap-2 mb-4">
-          <label className="text-sm font-medium">고정 불가 요일</label>
+          <label className="text-sm font-medium">고정 불가 요일 (선택)</label>
           <div className="flex gap-1">
             {DAYS.map((day, i) => (
               <button
@@ -481,6 +429,9 @@ function CompletedStep({ onBack }: { onBack: () => void }) {
       <div>
         <h3 className="font-semibold text-base">가입 신청 완료!</h3>
         <p className="text-sm text-gray-600 mt-1">관리자 승인 후 로그인하실 수 있습니다.</p>
+        <p className="text-sm text-gray-600">
+          주민등록번호와 급여 계좌는 승인 후 처음 로그인할 때 입력합니다.
+        </p>
       </div>
       <Button
         variant="outline"

@@ -5,6 +5,8 @@ import { ROUTES } from '../../shared/constants/routes';
 import type { PropsWithChildren, ReactNode } from 'react';
 
 import { useUserQuery } from '@/entities/user/api/queries';
+import LogoutBtn from '@/features/login/ui/LogoutBtn';
+import OnboardingGate from '@/features/onboarding/ui/OnboardingGate';
 import { Loading } from '@/pages/404';
 import { useAuthStore } from '@/shared/model/authStore';
 
@@ -60,6 +62,14 @@ export const AuthRoute = ({
     // 관리자 전용 페이지에 일반 유저 접근 차단
     if (requireAdmin && !user.is_admin) {
       return <Navigate to={ROUTES.ROOT} replace />;
+    }
+
+    if (!isPublic) {
+      return (
+        <OnboardingGate user={user} logout={<LogoutBtn variant="ghost">로그아웃</LogoutBtn>}>
+          {children}
+        </OnboardingGate>
+      );
     }
   }
 

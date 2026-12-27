@@ -118,6 +118,13 @@ backend/app/
 - 유저 상태: `pending` → `approved` / `rejected` (관리자 승인 필요)
 - SSN은 Fernet 암호화, 패스워드는 bcrypt_sha256
 
+**가입과 약관**: 약관 동의 → 가입 신청 → 관리자 승인 → 첫 로그인 때 주민등록번호·계좌 입력 순서다. 주민등록번호는 신청 단계에서 받지 않는다
+
+- 약관 문구는 `modules/auth/terms.py`. 내용을 바꾸면 `TERMS_VERSION`도 바꾼다 (전 직원이 다시 동의한다). 수집 항목이나 보관 기간이 달라지면 문구도 함께 고친다
+- 동의 이력은 `user_consent`. 동료에게 연락처·생년월일은 약관에 동의하면서 공개를 선택한 경우에만 보여준다
+- 화면: `entities/terms`(약관 표시), `features/onboarding`(기존 직원 동의, 첫 로그인 입력. `AuthRoute`에서 막는다)
+- 보관 기간: 퇴사 후 3년, 거절된 신청자 30일. 매일 00:05에 `purge_expired_users`가 삭제한다
+
 **API 베이스 경로**: `/api/{module}/`
 
 ### Frontend 구조 (Feature-Sliced Design)

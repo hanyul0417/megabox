@@ -1,3 +1,4 @@
+import type { ConsentDTO } from '@/entities/terms/api/dto';
 import type { User } from '@/entities/user/model/user';
 
 // ── 로그인 ───────────────────────────────────────────────
@@ -26,23 +27,19 @@ export interface UsernameCheckResponseDTO {
 
 // ── 회원가입 ─────────────────────────────────────────────
 export interface RegisterRequestDTO {
-  // Step 1
+  consent: ConsentDTO;
+
+  // 기본 정보
   username: string;
   password: string;
   name: string;
   gender: '남' | '여'; // GenderEnum 값
   birth_date: string; // "YYYY-MM-DD"
 
-  // Step 2
-  ssn: string; // "XXXXXX-XXXXXXX"
+  // 연락처·근무 정보
   phone: string;
   email: string;
-
-  // Step 3 (선택)
-  bank_name?: string;
-  account_number?: string;
   hire_date?: string;
-  health_cert_expire?: string;
   unavailable_days?: number[]; // 0=일 ~ 6=토
 }
 
