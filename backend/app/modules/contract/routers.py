@@ -142,6 +142,15 @@ def cancel_contract(
     services.cancel_contract(db, contract_id)
 
 
+@router.delete(
+    "/{contract_id}", status_code=status.HTTP_204_NO_CONTENT, summary="근로계약서 삭제"
+)
+def delete_contract(
+    contract_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)
+):
+    services.delete_contract(db, admin, contract_id)
+
+
 @router.get(
     "/{contract_id}/signatures",
     response_model=SignaturesResponse,

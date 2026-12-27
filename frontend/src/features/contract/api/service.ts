@@ -27,6 +27,7 @@ export const createContract = (data: CreateContractRequestDTO) =>
 export const reissueLink = (id: number) =>
   apiClient.post<ContractLinkDTO>({ url: `${BASE}/${id}/link` });
 export const cancelContract = (id: number) => apiClient.post<void>({ url: `${BASE}/${id}/cancel` });
+export const deleteContract = (id: number) => apiClient.delete<void>({ url: `${BASE}/${id}` });
 export const getContractPdf = (id: number) => getPdf(`${BASE}/${id}/pdf`);
 export const getSignatures = (id: number) =>
   apiClient.get<ContractSignaturesDTO>({ url: `${BASE}/${id}/signatures` });

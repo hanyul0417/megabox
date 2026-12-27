@@ -1,10 +1,11 @@
-import { Ban, Download, Eye, History, Link2, Plus, Stamp } from 'lucide-react';
+import { Ban, Download, Eye, History, Link2, Plus, Stamp, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import {
   useCancelContractMutation,
   useContractOptionsQuery,
   useContractsQuery,
+  useDeleteContractMutation,
   useDownloadContractMutation,
   useReissueLinkMutation,
   useSealQuery,
@@ -43,7 +44,7 @@ import {
 type OpenDialog =
   | { type: 'create' | 'seal' }
   | { type: 'link'; link: ContractLinkDTO }
-  | { type: 'view' | 'reissue' | 'cancel' | 'record'; contract: ContractDTO };
+  | { type: 'view' | 'reissue' | 'cancel' | 'delete' | 'record'; contract: ContractDTO };
 
 /** 상태 아래에 보여주는 시각 */
 const getStatusTime = ({ status, signed_at, opened_at, expires_at }: ContractDTO) => {
@@ -61,6 +62,7 @@ const Contracts = () => {
   const sealQuery = useSealQuery();
   const reissueMutation = useReissueLinkMutation();
   const cancelMutation = useCancelContractMutation();
+  const deleteMutation = useDeleteContractMutation();
   const downloadMutation = useDownloadContractMutation();
   const closeDialog = () => setDialog(null);
   const showLink = (link: ContractLinkDTO) => setDialog({ type: 'link', link });
@@ -138,7 +140,7 @@ const Contracts = () => {
                       <TableCell>
                         {contract.created_by}
                         <p className="text-xs text-gray-500 tabular-nums">
-                          {formatDateTime(contract.created_at)}
+                          {formatDateTime(contract.created_at).slice(0, 10)}
                         </p>
                       </TableCell>
                       <TableCell className="text-right whitespace-nowrap">
@@ -192,6 +194,15 @@ const Contracts = () => {
                           <Download className="size-4" />
                           PDF
                         </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-gray-400 hover:bg-red-50 hover:text-red-500"
+                          aria-label={`${name} 계약서 삭제`}
+                          onClick={() => setDialog({ type: 'delete', contract })}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   );
@@ -228,6 +239,22 @@ const Contracts = () => {
           confirmLabel="새 링크 만들기"
           isPending={reissueMutation.isPending}
           onConfirm={() => reissueMutation.mutate(dialog.contract.id, { onSuccess: showLink })}
+          onCancel={closeDialog}
+        />
+      )}
+      {dialog?.type === 'delete' && (
+        <ConfirmDialog
+          open
+          title={`${dialog.contract.name}님의 계약서를 삭제할까요?`}
+          description={
+            dialog.contract.status === 'signed'
+              ? '서명이 끝난 계약서입니다. 실제 계약서는 퇴사 후 3년간 보관해야 하니 잘못 작성한 경우에만 삭제하세요. 직원도 더는 볼 수 없으며 되돌릴 수 없습니다.'
+              : '보낸 링크도 바로 쓸 수 없게 되며 되돌릴 수 없습니다.'
+          }
+          confirmLabel="삭제"
+          variant="destructive"
+          isPending={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate(dialog.contract.id, { onSuccess: closeDialog })}
           onCancel={closeDialog}
         />
       )}

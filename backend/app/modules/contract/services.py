@@ -27,6 +27,7 @@ from app.modules.contract.schemas import (
     link_expiry,
 )
 from app.modules.wage.models import DefaultWage
+from app.utils.audit import write_audit_log
 
 LINK_DAYS = 7
 MAX_FAILURES = 5
@@ -203,6 +204,20 @@ def cancel_contract(db: Session, contract_id: int) -> None:
     if contract.signed_at:
         raise HTTPException(400, "이미 서명한 계약서는 취소할 수 없습니다.")
     contract.canceled_at = contract.canceled_at or _now()
+    db.commit()
+
+
+def delete_contract(db: Session, admin: User, contract_id: int) -> None:
+    """잘못 작성한 계약서를 완전히 지운다. 누가 무엇을 지웠는지만 남긴다"""
+    contract = _get(db, contract_id, lock=True)
+    write_audit_log(
+        db,
+        "CONTRACT_DELETED",
+        actor_id=admin.id,
+        target_user_id=contract.user_id,
+        details={"contract_id": contract.id, "status": get_status(contract)},
+    )
+    db.delete(contract)
     db.commit()
 
 
