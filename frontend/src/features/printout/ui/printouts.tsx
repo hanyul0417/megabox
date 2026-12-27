@@ -11,7 +11,7 @@ import type { ShowDTO } from '../api/dto';
 
 type Pages = PagePrintProps['pages'];
 
-/** 출력물별 용지 설정. 개별 화면과 '한번에 출력' 이 같이 쓴다 */
+/** 출력물별 용지 설정 */
 export const PAPER_SETTINGS = {
   usher: { paper: 'A4', orientation: 'landscape', copies: 2 },
   timetable: { paper: 'A4', orientation: 'landscape', copies: 1 },

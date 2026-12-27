@@ -20,10 +20,8 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
 
   handover: lazy(() => import('@/features/handover/ui/HandoverBoard')),
   'shared-files': lazy(() => import('@/features/shared-files/ui/SharedFileManagement')),
-  'print-all': lazy(() => import('@/features/printout/ui/PrintAllManagement')),
-  'usher-schedule': lazy(() => import('@/features/printout/ui/UsherScheduleManagement')),
-  timetable: lazy(() => import('@/features/printout/ui/TimetableManagement')),
-  'customer-timetable': lazy(() => import('@/features/printout/ui/CustomerTimetableManagement')),
+  printouts: lazy(() => import('@/features/printout/ui/PrintAll')),
+  films: lazy(() => import('@/features/film/ui/FilmManagement')),
 
   'concession-stock': lazy(() => import('@/features/concession/ui/StockManagement')),
   'concession-orders': lazy(() => import('@/features/concession/ui/OrderManagement')),
@@ -91,6 +89,11 @@ export const adminRoute: RouteObject = {
   ),
   children: [
     ...screenRoutes,
+    // 출력물을 한 화면으로 합치기 전의 주소
+    {
+      path: `${ADMIN_ROUTES.PRINTOUTS}/*`,
+      element: <Navigate to={ADMIN_ROUTES.PRINTOUTS} replace />,
+    },
     { path: '*', element: <Navigate to={ADMIN_ROUTES.DASHBOARD} replace /> },
   ],
 };

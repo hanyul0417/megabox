@@ -59,6 +59,13 @@ const SECTIONS = [
     icon: FolderOpen,
     items: [
       {
+        key: 'printouts',
+        label: '출력물',
+        path: ADMIN_ROUTES.PRINTOUTS,
+        description:
+          '상영시간표 엑셀을 한 번 올려 어셔 스케줄, 상영시간표, 타임테이블을 차례로 출력합니다.',
+      },
+      {
         key: 'handover',
         label: '인수인계',
         path: ADMIN_ROUTES.HANDOVER,
@@ -71,39 +78,14 @@ const SECTIONS = [
         path: ADMIN_ROUTES.SHARED_FILES,
         description: '파일을 설명과 함께 저장합니다. 관리자만 볼 수 있습니다.',
       },
-    ],
-    folders: [
       {
-        key: 'printouts',
-        label: '출력물',
-        items: [
-          {
-            key: 'print-all',
-            label: '한번에 출력',
-            path: ADMIN_ROUTES.PRINT_ALL,
-            description: '상영시간표 엑셀을 한 번만 올려 출력물 3가지를 차례로 출력합니다.',
-          },
-          {
-            key: 'usher-schedule',
-            label: '어셔 스케줄',
-            path: ADMIN_ROUTES.USHER_SCHEDULE,
-            description: '상영시간표 엑셀을 올리면 A4 한 장에 같은 스케줄이 2장 나옵니다.',
-          },
-          {
-            key: 'timetable',
-            label: '상영시간표',
-            path: ADMIN_ROUTES.TIMETABLE,
-            description: '상영시간표 엑셀을 올리면 상영관별 시간표가 A4 한 장으로 나옵니다.',
-          },
-          {
-            key: 'customer-timetable',
-            label: '타임테이블',
-            path: ADMIN_ROUTES.CUSTOMER_TIMETABLE,
-            description: '상영시간표 엑셀을 올리면 고객에게 안내하는 영화별 시간표가 나옵니다.',
-          },
-        ],
+        key: 'films',
+        label: '영화목록',
+        path: ADMIN_ROUTES.FILMS,
+        description: '입고된 영화 파일과 상영관 전송, KDM 기간을 관리합니다.',
       },
     ],
+    folders: [],
   },
   {
     key: 'accounting',

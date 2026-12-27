@@ -13,7 +13,7 @@ const DashboardPage = () => (
     <DashboardCard title="인수인계" to={ADMIN_ROUTES.HANDOVER}>
       <HandoverSummary />
     </DashboardCard>
-    <DashboardCard title="출력물 한번에 출력" to={ADMIN_ROUTES.PRINT_ALL}>
+    <DashboardCard title="출력물" to={ADMIN_ROUTES.PRINTOUTS}>
       <div className="p-4 sm:p-6">
         <PrintAll compact />
       </div>

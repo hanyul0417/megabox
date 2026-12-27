@@ -140,13 +140,3 @@ export const PrintPages = ({
     document.body,
   );
 };
-
-/** 출력물 하나짜리 화면의 미리보기 + 인쇄 */
-const PagePrint = (props: PagePrintProps) => (
-  <>
-    <PagePreview {...props} />
-    <PrintPages {...props} />
-  </>
-);
-
-export default PagePrint;

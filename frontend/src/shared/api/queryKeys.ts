@@ -91,6 +91,11 @@
     folders: () => [...QUERY_KEYS.sharedFiles.base, 'folders'] as const,
   },
 
+  film: {
+    base: ['film'] as const,
+    list: () => [...QUERY_KEYS.film.base, 'list'] as const,
+  },
+
   printout: {
     base: ['printout'] as const,
     usherMovies: () => [...QUERY_KEYS.printout.base, 'usher-movies'] as const,
