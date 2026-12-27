@@ -35,7 +35,9 @@ def create_distributor(body: DistributorRequest, db: Session = Depends(get_db)):
 @router.get("/distributors/template", summary="배급사 대량등록 양식")
 def download_template():
     contents = build_sheet(
-        ["업체명", "은행 계좌번호", "부금담당자", "이메일", "연락처"], [], [32, 32, 18, 32, 20]
+        ["업체명", "은행", "계좌번호", "부금담당자", "이메일", "연락처"],
+        [],
+        [32, 16, 26, 18, 32, 20],
     )
     filename = quote("배급사 등록 양식.xlsx")
     return Response(

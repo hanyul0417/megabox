@@ -8,7 +8,8 @@ from app.modules.accounting.schemas import DistributorRequest
 
 NAME_HEADERS = {"name": ("업체명", "업체", "배급사")}
 OPTIONAL_HEADERS = {
-    "bank_account": ("은행계좌번호", "은행", "계좌번호"),
+    "bank": ("은행", "은행명"),
+    "account_number": ("계좌번호", "은행계좌번호"),
     "manager": ("부금담당자", "담당자"),
     "email": ("이메일", "메일주소1", "메일주소"),
     "phone": ("연락처",),

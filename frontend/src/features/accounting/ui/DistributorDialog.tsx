@@ -34,7 +34,8 @@ interface DistributorDialogProps {
 const DistributorDialog = ({ distributor, onClose }: DistributorDialogProps) => {
   const [form, setForm] = useState<SaveDistributorRequestDTO>({
     name: distributor?.name ?? '',
-    bank_account: distributor?.bank_account ?? '',
+    bank: distributor?.bank ?? '',
+    account_number: distributor?.account_number ?? '',
     manager: distributor?.manager ?? '',
     email: distributor?.email ?? '',
     phone: distributor?.phone ?? '',
@@ -69,15 +70,27 @@ const DistributorDialog = ({ distributor, onClose }: DistributorDialogProps) => 
               onChange={(e) => setField('name', e.target.value)}
             />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="distributor-bank">은행 계좌번호</Label>
-            <Input
-              id="distributor-bank"
-              placeholder="예: 국민은행 123-456-7890111"
-              maxLength={90}
-              value={form.bank_account}
-              onChange={(e) => setField('bank_account', e.target.value)}
-            />
+          <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+            <div className="space-y-1.5">
+              <Label htmlFor="distributor-bank">은행</Label>
+              <Input
+                id="distributor-bank"
+                placeholder="예: 국민은행"
+                maxLength={90}
+                value={form.bank}
+                onChange={(e) => setField('bank', e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="distributor-account-number">계좌번호</Label>
+              <Input
+                id="distributor-account-number"
+                placeholder="예: 123-456-7890111"
+                maxLength={90}
+                value={form.account_number}
+                onChange={(e) => setField('account_number', e.target.value)}
+              />
+            </div>
           </div>
           {MULTILINE_FIELDS.map(({ key, label, maxLength }) => (
             <div key={key} className="space-y-1.5">

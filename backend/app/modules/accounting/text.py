@@ -15,11 +15,16 @@ def clean_lines(text: str) -> str:
     return "\n".join(line for line in lines if line not in ("", "-"))
 
 
-def format_bank_account(text: str) -> str:
-    """'하나 / 477-910021-76604' → '하나은행 477-910021-76604'"""
-    text = " ".join(clean_lines(text).split())
-    match = re.fullmatch(r"([^\d/]+?)\s*/?\s*(\d[\d -]*)", text)
-    if not match:
-        return text
-    bank, number = match.groups()
-    return f"{BANK_NAMES.get(bank.upper(), bank)} {number}"
+def split_bank_account(bank: str, account_number: str) -> tuple[str, str]:
+    """은행 이름을 정식 이름으로 맞춘다. 한 칸에 같이 적었으면 둘로 나눈다.
+
+    ('하나 / 477-910021-76604', '') → ('하나은행', '477-910021-76604')
+    """
+    bank, account_number = (
+        " ".join(clean_lines(text).split()) for text in (bank, account_number)
+    )
+    if not bank or not account_number:
+        match = re.fullmatch(r"([^\d/]+?)\s*/?\s*(\d[\d -]*)", bank or account_number)
+        if match:
+            bank, account_number = match.groups()
+    return BANK_NAMES.get(bank.upper(), bank), account_number

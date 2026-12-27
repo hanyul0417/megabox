@@ -243,6 +243,31 @@ def run_migrations(engine):
                 text("ALTER TABLE shift_request ADD COLUMN reject_reason TEXT NULL COMMENT '반려 사유'")
             )
 
+        # accounting_distributor: '국민은행 123-456' 한 칸을 은행과 계좌번호로 나눈다
+        dist_cols = [c["name"] for c in inspector.get_columns("accounting_distributor")]
+        if "bank_account" in dist_cols:
+            if "bank" not in dist_cols:
+                conn.execute(
+                    text(
+                        "ALTER TABLE accounting_distributor ADD COLUMN bank VARCHAR(100) "
+                        "NOT NULL DEFAULT '' COMMENT '은행' AFTER name"
+                    )
+                )
+            conn.execute(
+                text(
+                    "UPDATE accounting_distributor SET "
+                    "bank = SUBSTRING_INDEX(bank_account, ' ', 1), "
+                    "bank_account = SUBSTRING(bank_account, LOCATE(' ', bank_account) + 1) "
+                    "WHERE bank = '' AND bank_account REGEXP '^[^0-9 ]+ [0-9][0-9 -]*$'"
+                )
+            )
+            conn.execute(
+                text(
+                    "ALTER TABLE accounting_distributor CHANGE COLUMN bank_account "
+                    "account_number VARCHAR(100) NOT NULL COMMENT '계좌번호'"
+                )
+            )
+
         # chat_room.singleton_key (전체 채팅방 중복 생성 방지용 UNIQUE 키)
         if "chat_room" in inspector.get_table_names():
             chat_cols = [c["name"] for c in inspector.get_columns("chat_room")]

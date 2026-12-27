@@ -74,7 +74,8 @@ const DistributorManagement = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>업체명</TableHead>
-                  <TableHead>은행 계좌번호</TableHead>
+                  <TableHead>은행</TableHead>
+                  <TableHead>계좌번호</TableHead>
                   <TableHead>부금담당자</TableHead>
                   <TableHead>이메일</TableHead>
                   <TableHead>연락처</TableHead>
@@ -87,8 +88,9 @@ const DistributorManagement = () => {
                     <TableCell className="min-w-40 py-1.5 font-semibold whitespace-normal text-gray-900">
                       {distributor.name}
                     </TableCell>
+                    <TableCell className="py-1.5 text-gray-900">{distributor.bank}</TableCell>
                     <TableCell className="py-1.5 text-gray-900 tabular-nums">
-                      {distributor.bank_account}
+                      {distributor.account_number}
                     </TableCell>
                     <TableCell className="py-1.5 whitespace-pre-line text-gray-600">
                       {distributor.manager}
