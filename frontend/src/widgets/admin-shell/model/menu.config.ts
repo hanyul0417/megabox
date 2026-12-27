@@ -78,6 +78,12 @@ const SECTIONS = [
         label: '출력물',
         items: [
           {
+            key: 'print-all',
+            label: '한번에 출력',
+            path: ADMIN_ROUTES.PRINT_ALL,
+            description: '상영시간표 엑셀을 한 번만 올려 출력물 3가지를 차례로 출력합니다.',
+          },
+          {
             key: 'usher-schedule',
             label: '어셔 스케줄',
             path: ADMIN_ROUTES.USHER_SCHEDULE,

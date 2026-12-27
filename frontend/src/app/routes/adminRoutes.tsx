@@ -20,6 +20,7 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
 
   handover: lazy(() => import('@/features/handover/ui/HandoverBoard')),
   'shared-files': lazy(() => import('@/features/shared-files/ui/SharedFileManagement')),
+  'print-all': lazy(() => import('@/features/printout/ui/PrintAllManagement')),
   'usher-schedule': lazy(() => import('@/features/printout/ui/UsherScheduleManagement')),
   timetable: lazy(() => import('@/features/printout/ui/TimetableManagement')),
   'customer-timetable': lazy(() => import('@/features/printout/ui/CustomerTimetableManagement')),

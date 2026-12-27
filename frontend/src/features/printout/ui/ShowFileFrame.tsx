@@ -9,8 +9,10 @@ interface ShowFileFrameProps extends PropsWithChildren {
   /** 읽은 파일 이름. 없으면 업로드 화면만 보여준다 */
   fileName: string | undefined;
   isPending: boolean;
-  /** 출력할 수 있는 상태 */
-  isReady: boolean;
+  /** 출력할 수 있는 상태. 생략하면 출력 버튼을 두지 않는다 (내용 안에 따로 있을 때) */
+  isReady?: boolean;
+  /** 업로드 칸을 낮게 */
+  compact?: boolean;
   onSelect: (file: File) => void;
 }
 
@@ -19,6 +21,7 @@ const ShowFileFrame = ({
   fileName,
   isPending,
   isReady,
+  compact,
   onSelect,
   children,
 }: ShowFileFrameProps) => {
@@ -59,8 +62,9 @@ const ShowFileFrame = ({
           disabled={isPending}
           onClick={() => inputRef.current?.click()}
           className={cn(
-            'flex w-full flex-col items-center gap-1 rounded-xl border border-dashed px-4 py-20 text-center transition-colors',
+            'flex w-full flex-col items-center gap-1 rounded-xl border border-dashed px-4 text-center transition-colors',
             'focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
+            compact ? 'py-10' : 'py-20',
             isDragging ? 'border-mega bg-mega/5' : 'border-gray-300 hover:bg-gray-50',
           )}
         >
@@ -87,10 +91,12 @@ const ShowFileFrame = ({
               <Upload className="size-4" />
               다른 파일
             </Button>
-            <Button disabled={!isReady} onClick={() => window.print()}>
-              <Printer className="size-4" />
-              출력
-            </Button>
+            {isReady !== undefined && (
+              <Button disabled={!isReady} onClick={() => window.print()}>
+                <Printer className="size-4" />
+                출력
+              </Button>
+            )}
           </div>
 
           {children}

@@ -21,6 +21,7 @@ export const ADMIN_ROUTES = {
   DASHBOARD: '/admin',
   HANDOVER: '/admin/common/handover',
   SHARED_FILES: '/admin/common/files',
+  PRINT_ALL: '/admin/common/printouts/all',
   USHER_SCHEDULE: '/admin/common/printouts/usher-schedule',
   TIMETABLE: '/admin/common/printouts/timetable',
   CUSTOMER_TIMETABLE: '/admin/common/printouts/customer-timetable',

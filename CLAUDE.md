@@ -169,10 +169,10 @@ src/
 
 ### 관리자 화면 (`/admin/*`)
 
-크루 화면과 분리된 레이아웃·테마를 쓴다. 관리자는 로그인하면 `/admin`으로 이동하고, 두 화면은 전환 버튼으로 오간다. 급여 현황·승인 대기 대시보드는 관리자의 홈(`/`, `app/routes/HomeRoute.tsx`)에 있고, `/admin` 대시보드(`pages/admin/ui/DashboardPage.tsx`)는 업무별 요약을 `DashboardCard`로 하나씩 추가한다 (현재 인수인계).
+크루 화면과 분리된 레이아웃·테마를 쓴다. 관리자는 로그인하면 `/admin`으로 이동하고, 두 화면은 전환 버튼으로 오간다. 급여 현황·승인 대기 대시보드는 관리자의 홈(`/`, `app/routes/HomeRoute.tsx`)에 있고, `/admin` 대시보드(`pages/admin/ui/DashboardPage.tsx`)는 업무별 요약을 `DashboardCard`로 하나씩 추가한다 (현재 인수인계, 출력물 한번에 출력).
 
 - 메뉴: `widgets/admin-shell/model/menu.config.ts` — 업무 > 폴더 > 화면 구조 (`공용` / `경리` / `매점` / `CS`). 사이드바, 라우트, 페이지 제목이 모두 여기서 만들어진다. 매점은 재고/발주/입고/판매/상품 (`features/concession`, 백엔드 `modules/concession`), 경리는 배급사 (`features/accounting`, 백엔드 `modules/accounting`)
-- 출력물(`공용 > 출력물`): `features/printout`, 백엔드 `modules/printout`. `PagePrint`에 날짜별 내용을 넘기면 A4 미리보기와 인쇄가 된다 (기본 가로, 세로는 `orientation="portrait"`, `paper="A3"`면 A3로 키워서 인쇄, `copies={2}`면 반으로 잘라 쓰는 2장). 상영시간표 엑셀만 올리면 되는 출력물은 `ShowPrintout`, 추가 입력이 필요하면 `ShowFileFrame`을 쓴다. 새 출력물은 메뉴의 `printouts` 폴더에 추가
+- 출력물(`공용 > 출력물`): `features/printout`, 백엔드 `modules/printout`. `PagePrint`에 날짜별 내용을 넘기면 A4 미리보기와 인쇄가 된다 (기본 가로, 세로는 `orientation="portrait"`, `paper="A3"`면 A3로 키워서 인쇄, `copies={2}`면 반으로 잘라 쓰는 2장). 상영시간표 엑셀만 올리면 되는 출력물은 `ShowPrintout`, 추가 입력이 필요하면 `ShowFileFrame`을 쓴다. `한번에 출력`(`PrintAll`, 대시보드에도 있음)은 엑셀 하나로 3가지를 출력하며, 용지 크기가 달라 버튼을 따로 둔다. 새 출력물은 메뉴의 `printouts` 폴더에 추가
 - 라우트: `app/routes/adminRoutes.tsx` — 메뉴 키와 화면 컴포넌트 연결 (화면별 lazy loading)
 - 색상: `app/global/admin-theme.css` — `<html data-app="admin">`일 때 적용. 기본 색은 `App.css` 토큰(네이비)을 그대로 쓰고 사이드바·모서리만 덮어쓴다. 컴포넌트는 크루 화면과 같은 클래스(`bg-mega` 등)를 쓰되 색은 테마에 따라 달라진다
 - 이름: `widgets/admin-shell/model/brand.ts`

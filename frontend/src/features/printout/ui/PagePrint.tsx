@@ -52,7 +52,7 @@ const Page = ({ orientation, copies, children }: PageProps) => (
   </div>
 );
 
-interface PagePrintProps {
+export interface PagePrintProps {
   /** 인쇄 용지 (기본 A4). A3 는 A4 크기로 만든 내용을 용지에 꽉 차게 키운다 */
   paper?: Paper;
   /** 용지 방향 (기본 가로) */
@@ -63,13 +63,13 @@ interface PagePrintProps {
   pages: { key: string; content: ReactNode }[];
 }
 
-/**
- * 출력물의 미리보기 + 인쇄.
- * 이 컴포넌트가 화면에 있는 동안 window.print() 를 부르면 출력물만 인쇄된다.
- */
-const PagePrint = ({ paper = 'A4', orientation = 'landscape', copies, pages }: PagePrintProps) => {
+/** 출력물의 미리보기. 인쇄 결과와 똑같은 모양을 칸 너비에 맞춰 보여준다 */
+export const PagePreview = ({
+  orientation = 'landscape',
+  copies,
+  pages,
+}: Omit<PagePrintProps, 'paper'>) => {
   const { width, height } = PAGE_SIZE[orientation];
-  const paperScale = PAPER_SCALE[paper];
   const previewRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
 
@@ -85,47 +85,68 @@ const PagePrint = ({ paper = 'A4', orientation = 'landscape', copies, pages }: P
   }, [width]);
 
   return (
-    <>
-      <div
-        ref={previewRef}
-        // 세로 용지는 화면을 다 채우면 너무 길어진다
-        className={cn('space-y-4', orientation === 'portrait' && 'mx-auto w-full max-w-3xl')}
-      >
-        {pages.map(({ key, content }) => (
-          <div
-            key={key}
-            className="overflow-hidden rounded-lg shadow-md ring-1 ring-gray-200"
-            style={{ height: `${height * scale}mm` }}
-          >
-            <div className="origin-top-left" style={{ transform: `scale(${scale})` }}>
-              <Page orientation={orientation} copies={copies}>
-                {content}
-              </Page>
-            </div>
+    <div
+      ref={previewRef}
+      // 세로 용지는 화면을 다 채우면 너무 길어진다
+      className={cn('space-y-4', orientation === 'portrait' && 'mx-auto w-full max-w-3xl')}
+    >
+      {pages.map(({ key, content }) => (
+        <div
+          key={key}
+          className="overflow-hidden rounded-lg shadow-md ring-1 ring-gray-200"
+          style={{ height: `${height * scale}mm` }}
+        >
+          <div className="origin-top-left" style={{ transform: `scale(${scale})` }}>
+            <Page orientation={orientation} copies={copies}>
+              {content}
+            </Page>
           </div>
-        ))}
-      </div>
-      {createPortal(
-        <div className="print-root hidden">
-          <style>{getPrintStyle(paper, orientation)}</style>
-          {pages.map(({ key, content }) => (
-            <div
-              key={key}
-              className="overflow-hidden"
-              style={{ width: `${width * paperScale}mm`, height: `${height * paperScale}mm` }}
-            >
-              <div className="origin-top-left" style={{ transform: `scale(${paperScale})` }}>
-                <Page orientation={orientation} copies={copies}>
-                  {content}
-                </Page>
-              </div>
-            </div>
-          ))}
-        </div>,
-        document.body,
-      )}
-    </>
+        </div>
+      ))}
+    </div>
   );
 };
+
+/**
+ * 화면에는 보이지 않는 인쇄용 내용. 용지 설정이 겹치지 않게 한 번에 하나만 둔다.
+ * 이 컴포넌트가 있는 동안 window.print() 를 부르면 출력물만 인쇄된다.
+ */
+export const PrintPages = ({
+  paper = 'A4',
+  orientation = 'landscape',
+  copies,
+  pages,
+}: PagePrintProps) => {
+  const { width, height } = PAGE_SIZE[orientation];
+  const paperScale = PAPER_SCALE[paper];
+
+  return createPortal(
+    <div className="print-root hidden">
+      <style>{getPrintStyle(paper, orientation)}</style>
+      {pages.map(({ key, content }) => (
+        <div
+          key={key}
+          className="overflow-hidden"
+          style={{ width: `${width * paperScale}mm`, height: `${height * paperScale}mm` }}
+        >
+          <div className="origin-top-left" style={{ transform: `scale(${paperScale})` }}>
+            <Page orientation={orientation} copies={copies}>
+              {content}
+            </Page>
+          </div>
+        </div>
+      ))}
+    </div>,
+    document.body,
+  );
+};
+
+/** 출력물 하나짜리 화면의 미리보기 + 인쇄 */
+const PagePrint = (props: PagePrintProps) => (
+  <>
+    <PagePreview {...props} />
+    <PrintPages {...props} />
+  </>
+);
 
 export default PagePrint;
