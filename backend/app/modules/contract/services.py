@@ -11,10 +11,10 @@ from sqlalchemy.orm import Session
 from app.core.config import now_kst, settings
 from app.modules.auth.models import PositionEnum, StatusEnum, User
 from app.modules.auth.services import hash_password, verify_password
-from app.modules.contract.document import build_document
+from app.modules.contract.document import build_document, build_resignation
 from app.modules.contract.images import read_png, to_data_url
 from app.modules.contract.models import CompanySeal, LaborContract
-from app.modules.contract.pdf import build_pdf
+from app.modules.contract.pdf import build_pdf, build_resignation_pdf
 from app.modules.contract.schemas import (
     ContractRequest,
     LinkResponse,
@@ -135,7 +135,11 @@ def _issue_link(contract: LaborContract) -> LinkResponse:
     contract.failed_count = 0
     contract.expires_at = link_expiry(_now(), LINK_DAYS)
     return LinkResponse(
-        name=contract.name, token=token, password=password, expires_at=contract.expires_at
+        kind=contract.kind,
+        name=contract.name,
+        token=token,
+        password=password,
+        expires_at=contract.expires_at,
     )
 
 
@@ -190,6 +194,33 @@ def create_contract(db: Session, admin: User, body: ContractRequest) -> LinkResp
     return link
 
 
+def create_resignation(db: Session, admin: User, user_id: int) -> LinkResponse:
+    user = db.get(User, user_id)
+    if not user or user.deleted_at or user.position == PositionEnum.system:
+        raise HTTPException(404, "직원 정보를 찾을 수 없습니다.")
+    if not user.birth_date:
+        raise HTTPException(400, "직원 관리에서 생년월일을 먼저 입력해 주세요.")
+    contract = LaborContract(
+        kind="resign",
+        user_id=user.id,
+        name=user.name,
+        birth_date=user.birth_date,
+        phone=user.phone or "",
+        document=build_resignation(
+            name=user.name,
+            birth_date=user.birth_date,
+            phone=user.phone or "",
+            position=user.position.value,
+            hire_date=user.hire_date,
+        ),
+        created_by=admin.name,
+    )
+    link = _issue_link(contract)
+    db.add(contract)
+    db.commit()
+    return link
+
+
 def reissue_link(db: Session, contract_id: int) -> LinkResponse:
     contract = _get(db, contract_id, lock=True)
     if contract.signed_at or contract.canceled_at:
@@ -231,26 +262,33 @@ def _signed_pdf(contract: LaborContract) -> bytes:
     return contract.pdf
 
 
+def _build(contract: LaborContract, document: dict, **signed) -> bytes:
+    number = _number(contract)
+    if contract.kind == "resign":
+        return build_resignation_pdf(number=number, document=document, **signed)
+    return build_pdf(number=number, document=document, seal=contract.seal, **signed)
+
+
 def get_pdf(db: Session, contract_id: int) -> tuple[bytes, str]:
     """서명 전이면 확인용 PDF"""
     contract = _get(db, contract_id)
     if contract.signed_at:
         return _signed_pdf(contract), get_filename(contract)
-    pdf = build_pdf(number=_number(contract), document=contract.document, seal=contract.seal)
-    return pdf, get_filename(contract)
+    return _build(contract, contract.document), get_filename(contract)
 
 
 def get_signatures(db: Session, contract_id: int) -> SignaturesResponse:
     contract = _get(db, contract_id)
     return SignaturesResponse(
-        seal=to_data_url(contract.seal),
+        seal=to_data_url(contract.seal) if contract.seal else None,
         signature=to_data_url(contract.signature) if contract.signature else None,
     )
 
 
 def get_filename(contract: LaborContract) -> str:
-    title = "근로계약서" if contract.kind == "full" else "근로계약서 별첨"
-    return f"{title}_{contract.name}_{contract.start_date}.pdf"
+    title = {"full": "근로계약서", "addendum": "근로계약서 별첨", "resign": "사직서"}[contract.kind]
+    day = contract.start_date or (contract.signed_at or contract.created_at).date()
+    return f"{title}_{contract.name}_{day}.pdf"
 
 
 # ── 직원 본인 ─────────────────────────────────────────────────────────────
@@ -310,14 +348,14 @@ def get_sign_page(db: Session, token: str) -> SignPageResponse:
             status = "expired"
         elif contract.failed_count >= MAX_FAILURES:
             status = "locked"
-    return SignPageResponse(name=_mask(contract.name), status=status)
+    return SignPageResponse(kind=contract.kind, name=_mask(contract.name), status=status)
 
 
 def _unlock(db: Session, token: str, password: str) -> LaborContract:
     """비밀번호를 확인한다. 같은 계약서의 요청은 하나씩 처리되도록 행을 잠근다"""
     contract = _find(db, token, lock=True)
     if contract.canceled_at:
-        raise HTTPException(410, "취소된 계약서입니다. 담당자에게 문의해 주세요.")
+        raise HTTPException(410, "취소된 문서입니다. 담당자에게 문의해 주세요.")
     if contract.expires_at <= _now():
         raise HTTPException(410, "링크가 만료되었습니다. 담당자에게 새 링크를 요청해 주세요.")
     if contract.failed_count < MAX_FAILURES and verify_password(password, contract.password_hash):
@@ -367,6 +405,19 @@ def _client_ip(request: Request) -> str:
     return (headers.get("cf-connecting-ip") or headers.get("x-real-ip") or host)[:45]
 
 
+def _fill_document(contract: LaborContract, body: SignRequest) -> dict:
+    """서명하는 사람이 직접 입력한 내용을 문서에 채운다"""
+    document = contract.document
+    if contract.kind == "resign":
+        if not body.last_work_date or not body.reason:
+            raise HTTPException(400, "마지막 근무일과 사직 사유를 입력해 주세요.")
+        answers = {"last_work_date": body.last_work_date.isoformat(), "reason": body.reason}
+        return {**document, "resignation": {**document["resignation"], **answers}}
+    if len(body.address) < 5:
+        raise HTTPException(400, "주소를 입력해 주세요.")
+    return {**document, "worker": {**document["worker"], "address": body.address}}
+
+
 def sign_contract(
     db: Session, token: str, body: SignRequest, request: Request
 ) -> SignDocumentResponse:
@@ -375,16 +426,12 @@ def sign_contract(
     # 완료 응답을 못 받고 다시 누른 경우에는 처음 서명한 결과를 돌려준다
     if not contract.signed_at:
         now = _now()
-        document = {
-            **contract.document,
-            "worker": {**contract.document["worker"], "address": body.address},
-        }
+        document = _fill_document(contract, body)
         ip = _client_ip(request)
         agent = request.headers.get("user-agent", "")[:300]
-        pdf = build_pdf(
-            number=_number(contract),
-            document=document,
-            seal=contract.seal,
+        pdf = _build(
+            contract,
+            document,
             signature=signature,
             signed_at=now,
             signed_ip=ip,

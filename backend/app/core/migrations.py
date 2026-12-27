@@ -344,6 +344,16 @@ def run_migrations(engine):
                 "ADD COLUMN terms_agreed_at DATETIME NULL COMMENT '약관에 동의한 시각'"
             ))
 
+        # 근로계약서: 종료일 없는 계약과 사직서(기간·회사 도장이 없음)를 함께 저장한다
+        if inspector.has_table("labor_contract"):
+            contract_cols = {c["name"]: c for c in inspector.get_columns("labor_contract")}
+            if not contract_cols["end_date"]["nullable"]:
+                conn.execute(text(
+                    "ALTER TABLE labor_contract "
+                    "MODIFY start_date DATE NULL, MODIFY end_date DATE NULL COMMENT '종료일 (NULL=무기한)', "
+                    "MODIFY seal MEDIUMBLOB NULL COMMENT '보낸 시점의 회사 도장'"
+                ))
+
         # 쪽지(message) 기능 제거 — 채팅으로 대체. 테이블과 쪽지 알림을 삭제한다
         if inspector.has_table("messages"):
             conn.execute(text("DROP TABLE messages"))

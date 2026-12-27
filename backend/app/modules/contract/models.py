@@ -18,12 +18,12 @@ class CompanySeal(Base):
 
 
 class LaborContract(CreatedAtMixin, Base):
-    """전자 근로계약서. 만든 뒤에는 내용을 고치지 않는다 (바뀌면 취소하고 새로 만든다)"""
+    """전자 근로계약서와 사직서. 만든 뒤에는 내용을 고치지 않는다 (바뀌면 취소하고 새로 만든다)"""
 
     __tablename__ = "labor_contract"
 
     id = Column(Integer, primary_key=True)
-    kind = Column(String(10), nullable=False, comment="full=계약서 전체, addendum=별첨만")
+    kind = Column(String(10), nullable=False, comment="full=계약서 전체, addendum=별첨만, resign=사직서")
     user_id = Column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
@@ -34,10 +34,10 @@ class LaborContract(CreatedAtMixin, Base):
     name = Column(String(20), nullable=False)
     birth_date = Column(Date, nullable=False)
     phone = Column(String(20), nullable=False)
-    start_date = Column(Date, nullable=False)
-    end_date = Column(Date, nullable=False)
+    start_date = Column(Date, nullable=True)
+    end_date = Column(Date, nullable=True, comment="종료일 (NULL=무기한)")
     document = Column(JSON, nullable=False, comment="보낸 시점의 계약서 전체 내용")
-    seal = deferred(Column(MEDIUMBLOB, nullable=False, comment="보낸 시점의 회사 도장"))
+    seal = deferred(Column(MEDIUMBLOB, nullable=True, comment="보낸 시점의 회사 도장"))
     created_by = Column(String(20), nullable=False, comment="보낸 관리자")
 
     # 링크와 비밀번호는 해시만 저장한다. 잊어버리면 다시 만든다

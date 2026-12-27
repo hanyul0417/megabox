@@ -15,19 +15,26 @@ def _item(text: str, *notes: str, no: str = "") -> dict:
     return {"no": no, "text": text, "notes": list(notes)}
 
 
-def _articles(wage: int) -> list[dict]:
+def _period_item(has_end: bool) -> dict:
+    if has_end:
+        return _item(
+            "기간의 정함이 있는 근로계약을 체결하며, 근로계약기간은 변동 가능성을 감안하여 "
+            "당사자 합의를 거쳐 「별첨」 기재 내용에 따른다.",
+            "계약을 갱신하는 경우에도 「별첨」에 내용을 작성하여 따른다.",
+        )
+    return _item(
+        "기간의 정함이 없는 근로계약을 체결하며, 근로계약 시작일은 「별첨」 기재 내용에 따른다.",
+        "근로일이나 근로시간을 변경하는 경우에도 「별첨」에 내용을 작성하여 따른다.",
+    )
+
+
+def _articles(wage: int, has_end: bool) -> list[dict]:
     won = f"{wage:,}원"
     return [
         {
             "no": "제1조",
             "title": "근로계약기간",
-            "items": [
-                _item(
-                    "기간의 정함이 있는 근로계약을 체결하며, 근로계약기간은 변동 가능성을 감안하여 "
-                    "당사자 합의를 거쳐 「별첨」 기재 내용에 따른다.",
-                    "계약을 갱신하는 경우에도 「별첨」에 내용을 작성하여 따른다.",
-                )
-            ],
+            "items": [_period_item(has_end)],
         },
         {
             "no": "제2조",
@@ -178,7 +185,7 @@ def build_document(
     birth_date: date,
     phone: str,
     start_date: date,
-    end_date: date,
+    end_date: date | None,
     effective_date: date,
     weekly_off: int | None,
     days: list[dict],
@@ -193,6 +200,7 @@ def build_document(
             if full
             else "기존 근로계약서의 「별첨」을 아래 내용으로 갱신하며, 여기에 적지 않은 사항은 "
             "기존 근로계약서에 따른다."
+            + ("" if end_date else " 이 계약은 기간의 정함이 없는 근로계약으로 한다.")
         ),
         "company": COMPANY,
         "worker": {
@@ -202,13 +210,35 @@ def build_document(
             "address": "",
         },
         "wage": wage,
-        "articles": _articles(wage) if full and wage else [],
+        "articles": _articles(wage, end_date is not None) if full and wage else [],
         "schedule": {
             "start_date": start_date.isoformat(),
-            "end_date": end_date.isoformat(),
+            "end_date": end_date.isoformat() if end_date else None,
             "effective_date": effective_date.isoformat(),
             "weekly_off": weekly_off,
             "days": days,
             "weekly_minutes": sum(day["minutes"] for day in days),
+        },
+    }
+
+
+def build_resignation(
+    *, name: str, birth_date: date, phone: str, position: str, hire_date: date | None
+) -> dict:
+    """사직서. 마지막 근무일과 사유는 받는 사람이 직접 입력한다"""
+    return {
+        "title": "사직서",
+        "company": COMPANY,
+        "worker": {
+            "name": name,
+            "birth_date": birth_date.isoformat(),
+            "phone": phone,
+            "address": "",
+        },
+        "resignation": {
+            "position": position,
+            "hire_date": hire_date.isoformat() if hire_date else None,
+            "last_work_date": None,
+            "reason": "",
         },
     }

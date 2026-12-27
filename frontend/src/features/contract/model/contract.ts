@@ -66,13 +66,19 @@ export const formatPeriod = ({
   start_date,
   end_date,
 }: Pick<ContractDTO, 'start_date' | 'end_date'>) =>
-  `${start_date.replaceAll('-', '.')} ~ ${end_date.replaceAll('-', '.')}`;
+  start_date
+    ? `${start_date.replaceAll('-', '.')} ~ ${end_date?.replaceAll('-', '.') ?? '무기한'}`
+    : '-';
 
-export const getKindLabel = (kind: ContractDTO['kind']) =>
-  kind === 'full' ? '근로계약서' : '별첨(갱신)';
+const KIND_LABELS = { full: '근로계약서', addendum: '별첨(갱신)', resign: '사직서' } as const;
+export const getKindLabel = (kind: ContractDTO['kind']) => KIND_LABELS[kind];
+
+/** 화면 제목에 쓰는 이름 */
+export const getDocumentName = (kind: ContractDTO['kind']) =>
+  kind === 'resign' ? '사직서' : '근로계약서';
 
 export const getPdfName = (
   { kind, start_date }: Pick<ContractDTO, 'kind' | 'start_date'>,
   name?: string,
 ) =>
-  `${[kind === 'full' ? '근로계약서' : '근로계약서 별첨', name, start_date].filter(Boolean).join('_')}.pdf`;
+  `${[kind === 'addendum' ? '근로계약서 별첨' : getDocumentName(kind), name, start_date].filter(Boolean).join('_')}.pdf`;

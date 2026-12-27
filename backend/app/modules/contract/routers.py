@@ -15,6 +15,7 @@ from app.modules.contract.schemas import (
     MyContractResponse,
     OptionsResponse,
     PasswordRequest,
+    ResignationRequest,
     SealRequest,
     SealResponse,
     SignDocumentResponse,
@@ -124,6 +125,20 @@ def create_contract(
     body: ContractRequest, db: Session = Depends(get_db), admin: User = Depends(require_admin)
 ):
     return services.create_contract(db, admin, body)
+
+
+@router.post(
+    "/resignations",
+    response_model=LinkResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="사직서 작성 요청 (링크·비밀번호 발급)",
+)
+def create_resignation(
+    body: ResignationRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    return services.create_resignation(db, admin, body.user_id)
 
 
 @router.post("/{contract_id}/link", response_model=LinkResponse, summary="링크 다시 만들기")

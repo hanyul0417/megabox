@@ -34,6 +34,7 @@ export const ADMIN_ROUTES = {
   REQUESTS: '/admin/cs/approvals/requests',
   USERS: '/admin/cs/staff/users',
   CONTRACTS: '/admin/cs/staff/contracts',
+  RESIGNATIONS: '/admin/cs/staff/resignations',
   ATTENDANCE: '/admin/cs/staff/attendance',
   PAYROLL: '/admin/cs/staff/payroll',
   UNIFORMS: '/admin/cs/staff/uniforms',

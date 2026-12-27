@@ -22,6 +22,7 @@ import {
 import ContractDialog from './ContractDialog';
 import ContractViewDialog from './ContractViewDialog';
 import LinkDialog from './LinkDialog';
+import ResignationDialog from './ResignationDialog';
 import SealDialog from './SealDialog';
 import SignRecordDialog from './SignRecordDialog';
 
@@ -54,7 +55,16 @@ const getStatusTime = ({ status, signed_at, opened_at, expires_at }: ContractDTO
   return null;
 };
 
-const Contracts = () => {
+interface ContractManagementProps {
+  /** 근로계약서 대신 사직서를 다룬다 */
+  isResignation?: boolean;
+}
+
+/** 사직서에 적힌 마지막 근무일 (제출 전이면 -) */
+const getLastWorkDate = ({ document }: ContractDTO) =>
+  ('resignation' in document && document.resignation.last_work_date?.replaceAll('-', '.')) || '-';
+
+const Contracts = ({ isResignation = false }: ContractManagementProps) => {
   const [search, setSearch] = useState('');
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const contractsQuery = useContractsQuery();
@@ -67,9 +77,12 @@ const Contracts = () => {
   const closeDialog = () => setDialog(null);
   const showLink = (link: ContractLinkDTO) => setDialog({ type: 'link', link });
 
-  const all = contractsQuery.data ?? [];
+  const label = isResignation ? '사직서' : '계약서';
+  const all = (contractsQuery.data ?? []).filter(
+    ({ kind }) => (kind === 'resign') === isResignation,
+  );
   const contracts = all.filter(({ name }) => name.includes(search.trim()));
-  const hasNoSeal = sealQuery.data === null;
+  const hasNoSeal = !isResignation && sealQuery.data === null;
 
   return (
     <div className="space-y-4">
@@ -82,20 +95,24 @@ const Contracts = () => {
         <p className="text-sm text-gray-700">총 {contracts.length}건</p>
         <div className="flex w-full flex-wrap gap-2 *:[button]:flex-1 sm:w-auto sm:*:[button]:flex-none">
           <SearchBox label="이름 검색" value={search} onChange={setSearch} />
+          {!isResignation && (
+            <Button
+              variant="outline"
+              disabled={!sealQuery.isSuccess}
+              onClick={() => setDialog({ type: 'seal' })}
+            >
+              <Stamp className="size-4" />
+              회사 도장
+            </Button>
+          )}
           <Button
-            variant="outline"
-            disabled={!sealQuery.isSuccess}
-            onClick={() => setDialog({ type: 'seal' })}
-          >
-            <Stamp className="size-4" />
-            회사 도장
-          </Button>
-          <Button
-            disabled={!sealQuery.data || !optionsQuery.data || !contractsQuery.data}
+            disabled={
+              (!isResignation && !sealQuery.data) || !optionsQuery.data || !contractsQuery.data
+            }
             onClick={() => setDialog({ type: 'create' })}
           >
             <Plus className="size-4" />
-            계약서 작성
+            {isResignation ? '사직서 링크 만들기' : '계약서 작성'}
           </Button>
         </div>
       </div>
@@ -103,7 +120,7 @@ const Contracts = () => {
       <QueryState query={contractsQuery}>
         {contracts.length === 0 ? (
           <p className="py-16 text-center text-sm text-muted-foreground">
-            {all.length > 0 ? '찾는 이름이 없습니다.' : '작성한 근로계약서가 없습니다.'}
+            {all.length > 0 ? '찾는 이름이 없습니다.' : `작성한 ${label}가 없습니다.`}
           </p>
         ) : (
           <div className="overflow-hidden rounded-xl border border-gray-200">
@@ -111,8 +128,8 @@ const Contracts = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>받는 사람</TableHead>
-                  <TableHead>종류</TableHead>
-                  <TableHead>계약기간</TableHead>
+                  {!isResignation && <TableHead>종류</TableHead>}
+                  <TableHead>{isResignation ? '마지막 근무일' : '계약기간'}</TableHead>
                   <TableHead>상태</TableHead>
                   <TableHead>작성</TableHead>
                   <TableHead />
@@ -131,8 +148,10 @@ const Contracts = () => {
                           {contract.user_id === null && ' · 가입 전'}
                         </p>
                       </TableCell>
-                      <TableCell>{getKindLabel(contract.kind)}</TableCell>
-                      <TableCell className="tabular-nums">{formatPeriod(contract)}</TableCell>
+                      {!isResignation && <TableCell>{getKindLabel(contract.kind)}</TableCell>}
+                      <TableCell className="tabular-nums">
+                        {isResignation ? getLastWorkDate(contract) : formatPeriod(contract)}
+                      </TableCell>
                       <TableCell>
                         <Badge variant={STATUS[status].variant}>{STATUS[status].label}</Badge>
                         {time && <p className="mt-1 text-xs text-gray-500 tabular-nums">{time}</p>}
@@ -198,7 +217,7 @@ const Contracts = () => {
                           variant="ghost"
                           size="icon-sm"
                           className="text-gray-400 hover:bg-red-50 hover:text-red-500"
-                          aria-label={`${name} 계약서 삭제`}
+                          aria-label={`${name} ${label} 삭제`}
                           onClick={() => setDialog({ type: 'delete', contract })}
                         >
                           <Trash2 className="size-4" />
@@ -213,7 +232,14 @@ const Contracts = () => {
         )}
       </QueryState>
 
-      {dialog?.type === 'create' && optionsQuery.data && (
+      {dialog?.type === 'create' && optionsQuery.data && isResignation && (
+        <ResignationDialog
+          employees={optionsQuery.data.employees}
+          onCreated={showLink}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.type === 'create' && optionsQuery.data && !isResignation && (
         <ContractDialog
           options={optionsQuery.data}
           contracts={all}
@@ -245,10 +271,10 @@ const Contracts = () => {
       {dialog?.type === 'delete' && (
         <ConfirmDialog
           open
-          title={`${dialog.contract.name}님의 계약서를 삭제할까요?`}
+          title={`${dialog.contract.name}님의 ${label}를 삭제할까요?`}
           description={
             dialog.contract.status === 'signed'
-              ? '서명이 끝난 계약서입니다. 실제 계약서는 퇴사 후 3년간 보관해야 하니 잘못 작성한 경우에만 삭제하세요. 직원도 더는 볼 수 없으며 되돌릴 수 없습니다.'
+              ? `서명이 끝난 ${label}입니다. 실제 ${label}는 퇴사 후 3년간 보관해야 하니 잘못 작성한 경우에만 삭제하세요. 직원도 더는 볼 수 없으며 되돌릴 수 없습니다.`
               : '보낸 링크도 바로 쓸 수 없게 되며 되돌릴 수 없습니다.'
           }
           confirmLabel="삭제"
@@ -261,9 +287,9 @@ const Contracts = () => {
       {dialog?.type === 'cancel' && (
         <ConfirmDialog
           open
-          title={`${dialog.contract.name}님의 계약서를 취소할까요?`}
+          title={`${dialog.contract.name}님의 ${label}를 취소할까요?`}
           description="보낸 링크로 더는 서명할 수 없으며 되돌릴 수 없습니다."
-          confirmLabel="계약서 취소"
+          confirmLabel={`${label} 취소`}
           cancelLabel="닫기"
           variant="destructive"
           isPending={cancelMutation.isPending}
@@ -275,9 +301,9 @@ const Contracts = () => {
   );
 };
 
-const ContractManagement = () =>
+const ContractManagement = (props: ContractManagementProps) =>
   IS_CONTRACT_AVAILABLE ? (
-    <Contracts />
+    <Contracts {...props} />
   ) : (
     <p className="py-16 text-center text-sm text-gray-600">사용할 수 없는 기능입니다.</p>
   );

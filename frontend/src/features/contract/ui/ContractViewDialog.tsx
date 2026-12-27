@@ -1,7 +1,7 @@
 import { useContractSignaturesQuery } from '../api/queries';
-import { formatDateTime } from '../model/contract';
+import { formatDateTime, getDocumentName } from '../model/contract';
 
-import ContractView from './ContractView';
+import DocumentView from './DocumentView';
 
 import type { ContractDTO } from '../api/dto';
 
@@ -48,21 +48,23 @@ const ContractViewDialog = ({ contract, onClose }: ContractViewDialogProps) => {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{name}님 근로계약서</DialogTitle>
+          <DialogTitle>
+            {name}님 {getDocumentName(contract.kind)}
+          </DialogTitle>
           <DialogDescription>
-            {signedAt
-              ? `${formatDateTime(signedAt)} 서명 완료`
-              : '아직 서명하지 않은 계약서입니다.'}
+            {signedAt ? `${formatDateTime(signedAt)} 서명 완료` : '아직 서명하지 않았습니다.'}
           </DialogDescription>
         </DialogHeader>
-        <ContractView document={document} />
+        <DocumentView document={document} />
         <QueryState query={signaturesQuery}>
-          <div className="grid grid-cols-2 divide-x divide-gray-200 rounded-xl border border-gray-200">
-            <Signature
-              label="사업주"
-              name={`대표자 ${document.company.ceo}`}
-              image={signaturesQuery.data?.seal}
-            />
+          <div className="flex divide-x divide-gray-200 rounded-xl border border-gray-200 *:flex-1">
+            {contract.kind !== 'resign' && (
+              <Signature
+                label="사업주"
+                name={`대표자 ${document.company.ceo}`}
+                image={signaturesQuery.data?.seal}
+              />
+            )}
             <Signature label="근로자" name={name} image={signaturesQuery.data?.signature} />
           </div>
         </QueryState>

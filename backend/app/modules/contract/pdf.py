@@ -1,4 +1,4 @@
-"""근로계약서 PDF (A4 세로)"""
+"""근로계약서와 사직서 PDF (A4 세로)"""
 
 import io
 import secrets
@@ -137,7 +137,10 @@ def _schedule(document: dict, seal: bytes, signature: Optional[bytes]) -> Table:
         return [_p(value(by_day[i]) if i in by_day else "-", 8.3, align=1) for i in range(7)]
 
     off = schedule["weekly_off"]
-    period = f"{format_date(schedule['start_date'])}부터 {format_date(schedule['end_date'])}까지"
+    end = schedule["end_date"]
+    period = f"{format_date(schedule['start_date'])}부터 " + (
+        f"{format_date(end)}까지" if end else "(기간의 정함 없음)"
+    )
     rows = [
         [head("근로계약기간"), _p(period, align=1), "", "", "", head("주휴일"), "", ""],
         [head("구분")] + [head(name) for name in DAY_NAMES],
@@ -221,18 +224,7 @@ def _signatures(
     )
 
 
-def build_pdf(
-    *,
-    number: str,
-    document: dict,
-    seal: bytes,
-    signature: Optional[bytes] = None,
-    signed_at: Optional[datetime] = None,
-    signed_ip: str = "",
-    signed_agent: str = "",
-) -> bytes:
-    """서명이 없으면 확인용 PDF 를 만든다"""
-    _register_fonts()
+def _render(number: str, document: dict, story: list, signed_at: Optional[datetime]) -> bytes:
     buffer = io.BytesIO()
     template = SimpleDocTemplate(
         buffer,
@@ -249,6 +241,41 @@ def build_pdf(
         ),
     )
 
+    def footer(canvas, doc):
+        canvas.saveState()
+        canvas.setFont(FONT, 7.5)
+        canvas.setFillColor(GRAY)
+        canvas.drawString(18 * mm, 9 * mm, number)
+        canvas.drawRightString(A4[0] - 18 * mm, 9 * mm, f"{doc.page}쪽")
+        if not signed_at:
+            canvas.drawCentredString(A4[0] / 2, 9 * mm, "서명 전 확인용")
+        canvas.restoreState()
+
+    template.build(story, onFirstPage=footer, onLaterPages=footer)
+    return buffer.getvalue()
+
+
+def _sign_record(number: str, signed_at: datetime, signed_ip: str, signed_agent: str) -> list:
+    record = [
+        f"전자서명 기록 · 문서번호 {number}",
+        f"서명 시각 {signed_at:%Y-%m-%d %H:%M:%S} (한국시간) · 접속 IP {signed_ip}",
+        f"기기 {signed_agent}",
+    ]
+    return [Spacer(1, 6 * mm), KeepTogether([_p(line, 7.5, textColor=GRAY) for line in record])]
+
+
+def build_pdf(
+    *,
+    number: str,
+    document: dict,
+    seal: bytes,
+    signature: Optional[bytes] = None,
+    signed_at: Optional[datetime] = None,
+    signed_ip: str = "",
+    signed_agent: str = "",
+) -> bytes:
+    """서명이 없으면 확인용 PDF 를 만든다"""
+    _register_fonts()
     story = [_p(document["title"], 16, True, align=1, spaceAfter=5 * mm), _parties(document)]
     if document["intro"]:
         story += [Spacer(1, 4 * mm), _p(document["intro"], 9.5)]
@@ -278,25 +305,90 @@ def build_pdf(
         story += [Spacer(1, 4 * mm), _schedule(document, seal, signature), signatures]
 
     if signed_at:
-        record = [
-            f"전자서명 기록 · 문서번호 {number}",
-            f"서명 시각 {signed_at:%Y-%m-%d %H:%M:%S} (한국시간) · 접속 IP {signed_ip}",
-            f"기기 {signed_agent}",
-        ]
-        story += [
-            Spacer(1, 6 * mm),
-            KeepTogether([_p(line, 7.5, textColor=GRAY) for line in record]),
-        ]
+        story += _sign_record(number, signed_at, signed_ip, signed_agent)
+    return _render(number, document, story, signed_at)
 
-    def footer(canvas, doc):
-        canvas.saveState()
-        canvas.setFont(FONT, 7.5)
-        canvas.setFillColor(GRAY)
-        canvas.drawString(18 * mm, 9 * mm, number)
-        canvas.drawRightString(A4[0] - 18 * mm, 9 * mm, f"{doc.page}쪽")
-        if not signed_at:
-            canvas.drawCentredString(A4[0] / 2, 9 * mm, "서명 전 확인용")
-        canvas.restoreState()
 
-    template.build(story, onFirstPage=footer, onLaterPages=footer)
-    return buffer.getvalue()
+def build_resignation_pdf(
+    *,
+    number: str,
+    document: dict,
+    signature: Optional[bytes] = None,
+    signed_at: Optional[datetime] = None,
+    signed_ip: str = "",
+    signed_agent: str = "",
+) -> bytes:
+    """서명이 없으면 사유와 날짜가 빈 확인용 PDF 를 만든다"""
+    _register_fonts()
+    worker, answers = document["worker"], document["resignation"]
+
+    def date_or_dash(value):
+        return format_date(value) if value else "-"
+
+    def head(text):
+        return _p(text, 10, True, align=1)
+
+    def cell(text):
+        return _p(text or "-", 10)
+
+    # 줄바꿈을 살려서 보여준다
+    reason = [_p(line or " ", 10.5) for line in (answers["reason"] or "-").splitlines()]
+    label = 28 * mm
+    value = WIDTH / 2 - label
+    info = _grid(
+        [
+            [head("소속"), cell(document["company"]["name"]), "", ""],
+            [head("성명"), cell(worker["name"]), head("생년월일"), cell(format_date(worker["birth_date"]))],
+            [head("직급"), cell(answers["position"]), head("연락처"), cell(worker["phone"])],
+            [
+                head("입사일"),
+                cell(date_or_dash(answers["hire_date"])),
+                head("마지막 근무일"),
+                cell(date_or_dash(answers["last_work_date"])),
+            ],
+        ],
+        [label, value, label, value],
+        ("SPAN", (1, 0), (3, 0)),
+        ("BACKGROUND", (0, 0), (0, -1), SHADE),
+        ("BACKGROUND", (2, 1), (2, -1), SHADE),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+    )
+    story = [
+        Spacer(1, 8 * mm),
+        _p(document["title"], 24, True, align=1, spaceAfter=12 * mm),
+        info,
+        Spacer(1, 8 * mm),
+        _p("사직 사유", 11, True, spaceAfter=2 * mm),
+        *reason,
+        Spacer(1, 14 * mm),
+    ]
+    sign_table = Table(
+        [[_p(f"성명 : {worker['name']} (서명)", 11, align=2), _image(signature, 40 * mm, 20 * mm)]],
+        colWidths=[WIDTH - 48 * mm, 48 * mm],
+        rowHeights=[22 * mm],
+    )
+    sign_table.setStyle(
+        TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (1, 0), (1, 0), "CENTER")])
+    )
+    story.append(
+        KeepTogether(
+            [
+                _p(
+                    f"본인은 위 사유로 {date_or_dash(answers['last_work_date'])}까지 근무하고 "
+                    "사직하고자 하여 이 사직서를 제출합니다.",
+                    11.5,
+                    align=1,
+                ),
+                Spacer(1, 14 * mm),
+                _p(format_date(signed_at.date().isoformat()) if signed_at else "서명 전", 11, align=1),
+                Spacer(1, 6 * mm),
+                sign_table,
+                Spacer(1, 12 * mm),
+                _p(f"{document['company']['name']} 귀하", 13, True, align=1),
+            ]
+        )
+    )
+    if signed_at:
+        story += _sign_record(number, signed_at, signed_ip, signed_agent)
+    return _render(number, document, story, signed_at)

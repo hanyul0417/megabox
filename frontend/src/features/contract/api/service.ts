@@ -24,6 +24,8 @@ export const getContracts = () => apiClient.get<ContractDTO[]>({ url: `${BASE}/`
 export const getOptions = () => apiClient.get<ContractOptionsDTO>({ url: `${BASE}/options` });
 export const createContract = (data: CreateContractRequestDTO) =>
   apiClient.post<ContractLinkDTO>({ url: `${BASE}/`, data });
+export const createResignation = (userId: number) =>
+  apiClient.post<ContractLinkDTO>({ url: `${BASE}/resignations`, data: { user_id: userId } });
 export const reissueLink = (id: number) =>
   apiClient.post<ContractLinkDTO>({ url: `${BASE}/${id}/link` });
 export const cancelContract = (id: number) => apiClient.post<void>({ url: `${BASE}/${id}/cancel` });

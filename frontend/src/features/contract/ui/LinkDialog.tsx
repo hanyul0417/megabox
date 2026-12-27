@@ -1,7 +1,7 @@
 import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { formatDateTime } from '../model/contract';
+import { formatDateTime, getDocumentName } from '../model/contract';
 
 import type { ContractLinkDTO } from '../api/dto';
 
@@ -56,7 +56,9 @@ const LinkDialog = ({ link, onClose }: LinkDialogProps) => (
   <Dialog open onOpenChange={(open) => !open && onClose()}>
     <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
       <DialogHeader>
-        <DialogTitle>{link.name}님 근로계약서</DialogTitle>
+        <DialogTitle>
+          {link.name}님 {getDocumentName(link.kind)}
+        </DialogTitle>
         <DialogDescription>
           링크와 비밀번호는 따로 보내 주세요. {formatDateTime(link.expires_at)}까지 쓸 수 있습니다.
         </DialogDescription>

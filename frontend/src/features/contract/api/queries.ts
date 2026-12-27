@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import {
   cancelContract,
   createContract,
+  createResignation,
   deleteContract,
   getContractPdf,
   getContracts,
@@ -49,11 +50,10 @@ const useContractMutation = <T, R>(mutationFn: (variables: T) => Promise<R>, mes
 };
 
 export const useCreateContractMutation = () => useContractMutation(createContract);
+export const useCreateResignationMutation = () => useContractMutation(createResignation);
 export const useReissueLinkMutation = () => useContractMutation(reissueLink);
-export const useCancelContractMutation = () =>
-  useContractMutation(cancelContract, '계약서를 취소했습니다.');
-export const useDeleteContractMutation = () =>
-  useContractMutation(deleteContract, '계약서를 삭제했습니다.');
+export const useCancelContractMutation = () => useContractMutation(cancelContract, '취소했습니다.');
+export const useDeleteContractMutation = () => useContractMutation(deleteContract, '삭제했습니다.');
 export const useSaveSealMutation = () => useContractMutation(saveSeal, '도장을 등록했습니다.');
 
 interface DownloadVariables {

@@ -7,15 +7,10 @@ import { checkWorkDay, DAY_NAMES, formatHours } from '../model/contract';
 import Field from './Field';
 import WorkDaysEditor from './WorkDaysEditor';
 
-import type {
-  ContractDTO,
-  ContractKind,
-  ContractLinkDTO,
-  ContractOptionsDTO,
-  WorkDayDTO,
-} from '../api/dto';
+import type { ContractDTO, ContractLinkDTO, ContractOptionsDTO, WorkDayDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
+import { Checkbox } from '@/shared/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -52,7 +47,7 @@ interface ContractDialogProps {
 
 /** 열 때마다 새로 마운트해서 사용한다 */
 const ContractDialog = ({ options, contracts, onCreated, onClose }: ContractDialogProps) => {
-  const [kind, setKind] = useState<ContractKind>('full');
+  const [kind, setKind] = useState<(typeof KINDS)[number]['key']>('full');
   const [userId, setUserId] = useState<number | null>(null);
   const [form, setForm] = useState({
     name: '',
@@ -62,6 +57,8 @@ const ContractDialog = ({ options, contracts, onCreated, onClose }: ContractDial
     end_date: '',
     effective_date: '',
   });
+  /** 종료일 없는 계약 */
+  const [isOpenEnded, setIsOpenEnded] = useState(false);
   const [days, setDays] = useState<WorkDayDTO[]>([]);
   const [weeklyOff, setWeeklyOff] = useState<number | null>(null);
   /** null 이면 기본 시급을 쓴다 */
@@ -79,9 +76,11 @@ const ContractDialog = ({ options, contracts, onCreated, onClose }: ContractDial
   const selectEmployee = (id: number | null) => {
     const next = options.employees.find((each) => each.id === id);
     const last = contracts.find(
-      ({ user_id, status }) => id !== null && user_id === id && status === 'signed',
+      ({ user_id, status, kind: lastKind }) =>
+        id !== null && user_id === id && status === 'signed' && lastKind !== 'resign',
     );
-    const start = last ? format(addDays(parseISO(last.end_date), 1), 'yyyy-MM-dd') : '';
+    const schedule = last && 'schedule' in last.document ? last.document.schedule : null;
+    const start = last?.end_date ? format(addDays(parseISO(last.end_date), 1), 'yyyy-MM-dd') : '';
     setUserId(id);
     setForm({
       name: next?.name ?? '',
@@ -92,7 +91,7 @@ const ContractDialog = ({ options, contracts, onCreated, onClose }: ContractDial
       effective_date: start,
     });
     setDays(
-      last?.document.schedule.days.map(({ day, start: from, end, break_start, break_end }) => ({
+      schedule?.days.map(({ day, start: from, end, break_start, break_end }) => ({
         day,
         start: from,
         end,
@@ -100,7 +99,7 @@ const ContractDialog = ({ options, contracts, onCreated, onClose }: ContractDial
         break_end,
       })) ?? [],
     );
-    setWeeklyOff(last?.document.schedule.weekly_off ?? null);
+    setWeeklyOff(schedule?.weekly_off ?? null);
     setWageInput(null);
   };
 
@@ -111,13 +110,15 @@ const ContractDialog = ({ options, contracts, onCreated, onClose }: ContractDial
 
   const checked = days.map(checkWorkDay);
   const weeklyMinutes = checked.reduce((sum, { minutes }) => sum + minutes, 0);
-  const isReversed = !!form.end_date && form.end_date < form.start_date;
+  const isReversed = !isOpenEnded && !!form.end_date && form.end_date < form.start_date;
   const wageError =
     kind === 'full' && form.start_date && wage < minimumWage
       ? `${form.start_date.slice(0, 4)}년 최저시급 ${minimumWage.toLocaleString()}원보다 낮습니다.`
       : undefined;
   const canSave =
-    Object.values(form).every((value) => value.trim() !== '') &&
+    Object.entries(form).every(
+      ([key, value]) => value.trim() !== '' || (key === 'end_date' && isOpenEnded),
+    ) &&
     !isReversed &&
     days.length > 0 &&
     checked.every(({ error }) => !error) &&
@@ -130,6 +131,7 @@ const ContractDialog = ({ options, contracts, onCreated, onClose }: ContractDial
     createMutation.mutate(
       {
         ...form,
+        end_date: isOpenEnded ? null : form.end_date,
         kind,
         user_id: userId,
         weekly_off: weeklyOff,
@@ -230,7 +232,8 @@ const ContractDialog = ({ options, contracts, onCreated, onClose }: ContractDial
                 id="contract-end"
                 type="date"
                 max="2099-12-31"
-                value={form.end_date}
+                disabled={isOpenEnded}
+                value={isOpenEnded ? '' : form.end_date}
                 onChange={(e) => set({ end_date: e.target.value })}
               />
             </Field>
@@ -244,6 +247,20 @@ const ContractDialog = ({ options, contracts, onCreated, onClose }: ContractDial
               />
             </Field>
           </div>
+
+          <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-900">
+            <Checkbox
+              className="size-5"
+              checked={isOpenEnded}
+              onCheckedChange={(checked) => setIsOpenEnded(checked === true)}
+            />
+            <span>
+              종료일 없음 (무기한)
+              <span className="mt-0.5 block text-xs text-gray-500">
+                계약서에 '기간의 정함이 없는 근로계약'으로 적힙니다.
+              </span>
+            </span>
+          </label>
 
           <div className="space-y-2">
             <div className="flex items-baseline justify-between gap-3">

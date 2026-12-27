@@ -182,6 +182,12 @@ const SECTIONS = [
             description: '근로계약서를 작성해 링크로 보내고 전자서명을 받습니다.',
           },
           {
+            key: 'resignations',
+            label: '사직서',
+            path: ADMIN_ROUTES.RESIGNATIONS,
+            description: '직원에게 링크를 보내 사직서를 받습니다.',
+          },
+          {
             key: 'attendance',
             label: '근태 관리',
             path: ADMIN_ROUTES.ATTENDANCE,

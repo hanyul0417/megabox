@@ -72,7 +72,7 @@ class ContractRequest(BaseModel):
     birth_date: date
     phone: Phone
     start_date: date
-    end_date: date
+    end_date: Optional[date] = Field(None, description="없으면 무기한")
     effective_date: date
     weekly_off: Optional[int] = Field(None, ge=0, le=6)
     wage: Optional[int] = Field(None, gt=0, le=1_000_000)
@@ -82,7 +82,7 @@ class ContractRequest(BaseModel):
 
     @model_validator(mode="after")
     def check(self):
-        if self.end_date < self.start_date:
+        if self.end_date and self.end_date < self.start_date:
             raise ValueError("계약 종료일은 시작일보다 빠를 수 없습니다.")
         if len({day.day for day in self.days}) != len(self.days):
             raise ValueError("같은 요일이 두 번 들어 있습니다.")
@@ -93,6 +93,10 @@ class ContractRequest(BaseModel):
         return self
 
 
+class ResignationRequest(BaseModel):
+    user_id: int
+
+
 class ContractResponse(BaseModel):
     id: int
     kind: str
@@ -100,8 +104,8 @@ class ContractResponse(BaseModel):
     name: str
     birth_date: date
     phone: str
-    start_date: date
-    end_date: date
+    start_date: Optional[date]
+    end_date: Optional[date]
     document: dict
     status: Literal["waiting", "opened", "signed", "locked", "expired", "canceled"]
     created_by: str
@@ -119,6 +123,7 @@ class ContractResponse(BaseModel):
 class LinkResponse(BaseModel):
     """링크와 비밀번호는 만들 때 한 번만 보여준다"""
 
+    kind: str
     name: str
     token: str
     password: str
@@ -152,15 +157,15 @@ class SealResponse(BaseModel):
 
 
 class SignaturesResponse(BaseModel):
-    seal: str
+    seal: Optional[str]
     signature: Optional[str]
 
 
 class MyContractResponse(BaseModel):
     id: int
     kind: str
-    start_date: date
-    end_date: date
+    start_date: Optional[date]
+    end_date: Optional[date]
     signed_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -169,6 +174,7 @@ class MyContractResponse(BaseModel):
 class SignPageResponse(BaseModel):
     """비밀번호를 넣기 전에 보이는 정보"""
 
+    kind: str
     name: str
     status: str
 
@@ -178,7 +184,12 @@ class PasswordRequest(BaseModel):
 
 
 class SignRequest(PasswordRequest):
-    address: str = Field(min_length=5, max_length=200)
+    # 근로계약서
+    address: str = Field("", max_length=200)
+    # 사직서
+    last_work_date: Optional[date] = None
+    reason: str = Field("", max_length=500)
+
     signature: PngText
     agree_contract: Literal[True]
     agree_privacy: Literal[True]

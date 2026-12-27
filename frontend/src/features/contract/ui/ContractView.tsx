@@ -76,7 +76,10 @@ const ContractView = ({ document }: { document: ContractDocumentDTO }) => {
         <dl className="mt-2 grid grid-cols-[6.5rem_1fr] gap-y-2 rounded-xl border border-gray-200 p-4 text-[15px]">
           <dt className="text-gray-500">근로계약기간</dt>
           <dd className="font-medium text-gray-900">
-            {formatKoreanDate(schedule.start_date)}부터 {formatKoreanDate(schedule.end_date)}까지
+            {formatKoreanDate(schedule.start_date)}부터{' '}
+            {schedule.end_date
+              ? `${formatKoreanDate(schedule.end_date)}까지`
+              : '(기간의 정함 없음)'}
           </dd>
           <dt className="text-gray-500">적용시작일</dt>
           <dd className="text-gray-900">{formatKoreanDate(schedule.effective_date)}</dd>

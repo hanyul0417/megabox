@@ -42,6 +42,7 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
 
   users: lazy(() => import('@/features/admin/ui/UserManagement')),
   contracts: lazy(() => import('@/features/contract/ui/ContractManagement')),
+  resignations: lazy(() => import('@/features/contract/ui/ResignationManagement')),
   attendance: lazy(() => import('@/features/admin/ui/AttendanceManager')),
   payroll: lazy(() => import('@/features/admin/ui/UserPayrollHistoryTab')),
   uniforms: lazy(() => import('@/features/admin/ui/UniformManagement')),
