@@ -2,6 +2,7 @@ import type {
   ContractDTO,
   ContractLinkDTO,
   ContractOptionsDTO,
+  ContractSignaturesDTO,
   CreateContractRequestDTO,
   MyContractDTO,
   SealDTO,
@@ -27,6 +28,8 @@ export const reissueLink = (id: number) =>
   apiClient.post<ContractLinkDTO>({ url: `${BASE}/${id}/link` });
 export const cancelContract = (id: number) => apiClient.post<void>({ url: `${BASE}/${id}/cancel` });
 export const getContractPdf = (id: number) => getPdf(`${BASE}/${id}/pdf`);
+export const getSignatures = (id: number) =>
+  apiClient.get<ContractSignaturesDTO>({ url: `${BASE}/${id}/signatures` });
 
 export const getSeal = () => apiClient.get<SealDTO | null>({ url: `${BASE}/seal` });
 export const saveSeal = (image: string) =>

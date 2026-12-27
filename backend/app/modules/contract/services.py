@@ -23,6 +23,7 @@ from app.modules.contract.schemas import (
     SignDocumentResponse,
     SignPageResponse,
     SignRequest,
+    SignaturesResponse,
     link_expiry,
 )
 from app.modules.wage.models import DefaultWage
@@ -222,6 +223,14 @@ def get_pdf(db: Session, contract_id: int) -> tuple[bytes, str]:
         return _signed_pdf(contract), get_filename(contract)
     pdf = build_pdf(number=_number(contract), document=contract.document, seal=contract.seal)
     return pdf, get_filename(contract)
+
+
+def get_signatures(db: Session, contract_id: int) -> SignaturesResponse:
+    contract = _get(db, contract_id)
+    return SignaturesResponse(
+        seal=to_data_url(contract.seal),
+        signature=to_data_url(contract.signature) if contract.signature else None,
+    )
 
 
 def get_filename(contract: LaborContract) -> str:

@@ -10,6 +10,7 @@ import {
   getMyContracts,
   getOptions,
   getSeal,
+  getSignatures,
   getSignPage,
   openContract,
   reissueLink,
@@ -31,6 +32,8 @@ export const useContractOptionsQuery = () =>
   useQuery({ queryKey: QUERY_KEYS.contract.options(), queryFn: getOptions });
 export const useSealQuery = () =>
   useQuery({ queryKey: QUERY_KEYS.contract.seal(), queryFn: getSeal });
+export const useContractSignaturesQuery = (id: number) =>
+  useQuery({ queryKey: QUERY_KEYS.contract.signatures(id), queryFn: () => getSignatures(id) });
 export const useMyContractsQuery = (enabled: boolean) =>
   useQuery({ queryKey: QUERY_KEYS.contract.mine(), queryFn: getMyContracts, enabled });
 

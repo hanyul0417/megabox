@@ -20,6 +20,7 @@ from app.modules.contract.schemas import (
     SignDocumentResponse,
     SignPageResponse,
     SignRequest,
+    SignaturesResponse,
 )
 
 # 계약서의 사업주 정보가 안산중앙 기준이라 다른 지점에서는 막는다
@@ -139,6 +140,17 @@ def cancel_contract(
     contract_id: int, db: Session = Depends(get_db), _: User = Depends(require_admin)
 ):
     services.cancel_contract(db, contract_id)
+
+
+@router.get(
+    "/{contract_id}/signatures",
+    response_model=SignaturesResponse,
+    summary="계약서에 찍힌 도장과 서명",
+)
+def get_signatures(
+    contract_id: int, db: Session = Depends(get_db), _: User = Depends(require_admin)
+):
+    return services.get_signatures(db, contract_id)
 
 
 @router.get("/{contract_id}/pdf", summary="근로계약서 PDF")

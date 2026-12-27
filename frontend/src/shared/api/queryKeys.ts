@@ -97,6 +97,7 @@
     list: () => [...QUERY_KEYS.contract.base, 'list'] as const,
     options: () => [...QUERY_KEYS.contract.base, 'options'] as const,
     seal: () => [...QUERY_KEYS.contract.base, 'seal'] as const,
+    signatures: (id: number) => [...QUERY_KEYS.contract.base, 'signatures', id] as const,
     mine: () => [...QUERY_KEYS.contract.base, 'mine'] as const,
     sign: (token: string) => [...QUERY_KEYS.contract.base, 'sign', token] as const,
   },

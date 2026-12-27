@@ -151,6 +151,11 @@ class SealResponse(BaseModel):
     updated_at: datetime
 
 
+class SignaturesResponse(BaseModel):
+    seal: str
+    signature: Optional[str]
+
+
 class MyContractResponse(BaseModel):
     id: int
     kind: str

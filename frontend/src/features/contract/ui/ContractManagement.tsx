@@ -1,4 +1,4 @@
-import { Ban, Download, History, Link2, Plus, Stamp } from 'lucide-react';
+import { Ban, Download, Eye, History, Link2, Plus, Stamp } from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -19,6 +19,7 @@ import {
 } from '../model/contract';
 
 import ContractDialog from './ContractDialog';
+import ContractViewDialog from './ContractViewDialog';
 import LinkDialog from './LinkDialog';
 import SealDialog from './SealDialog';
 import SignRecordDialog from './SignRecordDialog';
@@ -42,7 +43,7 @@ import {
 type OpenDialog =
   | { type: 'create' | 'seal' }
   | { type: 'link'; link: ContractLinkDTO }
-  | { type: 'reissue' | 'cancel' | 'record'; contract: ContractDTO };
+  | { type: 'view' | 'reissue' | 'cancel' | 'record'; contract: ContractDTO };
 
 /** 상태 아래에 보여주는 시각 */
 const getStatusTime = ({ status, signed_at, opened_at, expires_at }: ContractDTO) => {
@@ -141,6 +142,14 @@ const Contracts = () => {
                         </p>
                       </TableCell>
                       <TableCell className="text-right whitespace-nowrap">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDialog({ type: 'view', contract })}
+                        >
+                          <Eye className="size-4" />
+                          보기
+                        </Button>
                         {status === 'signed' ? (
                           <Button
                             variant="ghost"
@@ -205,6 +214,9 @@ const Contracts = () => {
         <SealDialog seal={sealQuery.data ?? null} onClose={closeDialog} />
       )}
       {dialog?.type === 'link' && <LinkDialog link={dialog.link} onClose={closeDialog} />}
+      {dialog?.type === 'view' && (
+        <ContractViewDialog contract={dialog.contract} onClose={closeDialog} />
+      )}
       {dialog?.type === 'record' && (
         <SignRecordDialog contract={dialog.contract} onClose={closeDialog} />
       )}

@@ -96,6 +96,12 @@ export interface SealDTO {
   updated_at: string;
 }
 
+/** 계약서에 찍힌 도장과 서명 (data URL). 서명 전이면 signature 가 null */
+export interface ContractSignaturesDTO {
+  seal: string;
+  signature: string | null;
+}
+
 export interface MyContractDTO {
   id: number;
   kind: ContractKind;
