@@ -181,6 +181,7 @@ src/
 - 메뉴: `widgets/admin-shell/model/menu.config.ts` — 업무 > 폴더 > 화면 구조 (`공용` / `경리` / `매점` / `CS`). 사이드바, 라우트, 페이지 제목이 모두 여기서 만들어진다. 매점은 재고/발주/입고/판매/상품 (`features/concession`, 백엔드 `modules/concession`), 경리는 배급사 (`features/accounting`, 백엔드 `modules/accounting`)
 - 출력물(`공용 > 출력물`, 대시보드에도 있음): `features/printout`, 백엔드 `modules/printout`. `PrintAll`이 상영시간표 엑셀 하나로 3가지를 출력하며, 용지 크기가 달라 출력 버튼을 따로 둔다. 새 출력물은 `printouts.tsx`에 용지 설정(`paper`, `orientation`, `copies`)과 날짜별 내용을 만들고 `PrintAll`의 `jobs`에 추가
 - 영화목록(`공용 > 영화목록`): `features/film`, 백엔드 `modules/film`. 상영관 수는 백엔드 `STORE_NAME`으로 정한다 (안산중앙 6, 진천 4). 마이너스 시간은 확인용이며 어셔 스케줄(`usher_movie`)과 **절대 연동하지 않는다**
+- 근로계약서(`CS > 직원 > 근로계약서`): `features/contract`, 백엔드 `modules/contract`. **안산중앙 전용** (진천은 서버와 화면에서 막는다). 관리자가 링크·비밀번호를 만들면 받는 사람이 `/contract/:token`에서 로그인 없이 서명한다. 문구는 `document.py`에 있고, 보낸 시점의 내용과 도장이 계약서에 저장되어 나중에 고쳐도 바뀌지 않는다. 링크·비밀번호는 해시만 저장해 다시 볼 수 없다 (새로 발급). 서명한 PDF는 DB에 저장하고 받을 때마다 해시로 변경 여부를 확인한다
 - 라우트: `app/routes/adminRoutes.tsx` — 메뉴 키와 화면 컴포넌트 연결 (화면별 lazy loading)
 - 색상: `app/global/admin-theme.css` — `<html data-app="admin">`일 때 적용. 기본 색은 `App.css` 토큰(네이비)을 그대로 쓰고 사이드바·모서리만 덮어쓴다. 컴포넌트는 크루 화면과 같은 클래스(`bg-mega` 등)를 쓰되 색은 테마에 따라 달라진다
 - 이름: `widgets/admin-shell/model/brand.ts`

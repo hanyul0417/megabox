@@ -25,6 +25,7 @@ import {
   ShiftDetailPage,
 } from '@/pages/community';
 import CommunityPage from '@/pages/community/ui/CommunityPage';
+import { ContractSignPage } from '@/pages/contract-sign';
 import { LoginPage } from '@/pages/login';
 import { MyPage } from '@/pages/mypage';
 import PayPage from '@/pages/payroll/PayPage';
@@ -54,6 +55,16 @@ export const router = createBrowserRouter([
         element: <NotFoundPage />,
       },
     ],
+  },
+
+  // 근로계약서 서명 - 링크와 비밀번호로만 열며 로그인 여부와 관계없다
+  {
+    path: ROUTES.CONTRACT_SIGN,
+    element: (
+      <ClassicTheme>
+        <ContractSignPage />
+      </ClassicTheme>
+    ),
   },
 
   // Work Status - 시스템 계정 전용 (다른 계정도 접근 가능)

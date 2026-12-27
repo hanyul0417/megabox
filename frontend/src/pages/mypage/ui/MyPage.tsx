@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
 import TermsDialog from '@/entities/terms/ui/TermsDialog';
+import MyContracts from '@/features/contract/ui/MyContracts';
 import {
   useChangePasswordMutation,
   useMyMonthlyAttendanceQuery,
@@ -225,6 +226,7 @@ function ProfileTab() {
           checked={profile?.show_birth_date ?? false}
         />
         <TermsSection agreedAt={profile?.terms_agreed_at} />
+        <MyContracts />
       </div>
 
       {/* 기본 정보 */}

@@ -1,0 +1,246 @@
+import { Ban, Download, History, Link2, Plus, Stamp } from 'lucide-react';
+import { useState } from 'react';
+
+import {
+  useCancelContractMutation,
+  useContractOptionsQuery,
+  useContractsQuery,
+  useDownloadContractMutation,
+  useReissueLinkMutation,
+  useSealQuery,
+} from '../api/queries';
+import {
+  formatDateTime,
+  formatPeriod,
+  getKindLabel,
+  getPdfName,
+  IS_CONTRACT_AVAILABLE,
+  STATUS,
+} from '../model/contract';
+
+import ContractDialog from './ContractDialog';
+import LinkDialog from './LinkDialog';
+import SealDialog from './SealDialog';
+import SignRecordDialog from './SignRecordDialog';
+
+import type { ContractDTO, ContractLinkDTO } from '../api/dto';
+
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
+import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
+import QueryState from '@/shared/components/ui/QueryState';
+import SearchBox from '@/shared/components/ui/SearchBox';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/shared/components/ui/table';
+
+type OpenDialog =
+  | { type: 'create' | 'seal' }
+  | { type: 'link'; link: ContractLinkDTO }
+  | { type: 'reissue' | 'cancel' | 'record'; contract: ContractDTO };
+
+/** 상태 아래에 보여주는 시각 */
+const getStatusTime = ({ status, signed_at, opened_at, expires_at }: ContractDTO) => {
+  if (status === 'signed' && signed_at) return formatDateTime(signed_at);
+  if (status === 'opened' && opened_at) return `${formatDateTime(opened_at)} 열람`;
+  if (status === 'waiting') return `${formatDateTime(expires_at)} 만료`;
+  return null;
+};
+
+const Contracts = () => {
+  const [search, setSearch] = useState('');
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const contractsQuery = useContractsQuery();
+  const optionsQuery = useContractOptionsQuery();
+  const sealQuery = useSealQuery();
+  const reissueMutation = useReissueLinkMutation();
+  const cancelMutation = useCancelContractMutation();
+  const downloadMutation = useDownloadContractMutation();
+  const closeDialog = () => setDialog(null);
+  const showLink = (link: ContractLinkDTO) => setDialog({ type: 'link', link });
+
+  const all = contractsQuery.data ?? [];
+  const contracts = all.filter(({ name }) => name.includes(search.trim()));
+  const hasNoSeal = sealQuery.data === null;
+
+  return (
+    <div className="space-y-4">
+      {hasNoSeal && (
+        <p className="rounded-xl bg-warning-bg px-4 py-3 text-sm text-gray-900">
+          회사 도장을 먼저 등록해야 계약서를 만들 수 있습니다.
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-gray-700">총 {contracts.length}건</p>
+        <div className="flex w-full flex-wrap gap-2 *:[button]:flex-1 sm:w-auto sm:*:[button]:flex-none">
+          <SearchBox label="이름 검색" value={search} onChange={setSearch} />
+          <Button
+            variant="outline"
+            disabled={!sealQuery.isSuccess}
+            onClick={() => setDialog({ type: 'seal' })}
+          >
+            <Stamp className="size-4" />
+            회사 도장
+          </Button>
+          <Button
+            disabled={!sealQuery.data || !optionsQuery.data || !contractsQuery.data}
+            onClick={() => setDialog({ type: 'create' })}
+          >
+            <Plus className="size-4" />
+            계약서 작성
+          </Button>
+        </div>
+      </div>
+
+      <QueryState query={contractsQuery}>
+        {contracts.length === 0 ? (
+          <p className="py-16 text-center text-sm text-muted-foreground">
+            {all.length > 0 ? '찾는 이름이 없습니다.' : '작성한 근로계약서가 없습니다.'}
+          </p>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-gray-200">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>받는 사람</TableHead>
+                  <TableHead>종류</TableHead>
+                  <TableHead>계약기간</TableHead>
+                  <TableHead>상태</TableHead>
+                  <TableHead>작성</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody className="[&_td]:py-2.5 [&_td]:text-gray-900">
+                {contracts.map((contract) => {
+                  const { id, name, status } = contract;
+                  const time = getStatusTime(contract);
+                  return (
+                    <TableRow key={id}>
+                      <TableCell>
+                        <p className="font-semibold">{name}</p>
+                        <p className="text-xs text-gray-500">
+                          {contract.phone}
+                          {contract.user_id === null && ' · 가입 전'}
+                        </p>
+                      </TableCell>
+                      <TableCell>{getKindLabel(contract.kind)}</TableCell>
+                      <TableCell className="tabular-nums">{formatPeriod(contract)}</TableCell>
+                      <TableCell>
+                        <Badge variant={STATUS[status].variant}>{STATUS[status].label}</Badge>
+                        {time && <p className="mt-1 text-xs text-gray-500 tabular-nums">{time}</p>}
+                      </TableCell>
+                      <TableCell>
+                        {contract.created_by}
+                        <p className="text-xs text-gray-500 tabular-nums">
+                          {formatDateTime(contract.created_at)}
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-right whitespace-nowrap">
+                        {status === 'signed' ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDialog({ type: 'record', contract })}
+                          >
+                            <History className="size-4" />
+                            서명 기록
+                          </Button>
+                        ) : (
+                          status !== 'canceled' && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setDialog({ type: 'reissue', contract })}
+                              >
+                                <Link2 className="size-4" />새 링크
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="hover:bg-red-50 hover:text-red-600"
+                                onClick={() => setDialog({ type: 'cancel', contract })}
+                              >
+                                <Ban className="size-4" />
+                                취소
+                              </Button>
+                            </>
+                          )
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={downloadMutation.isPending}
+                          onClick={() =>
+                            downloadMutation.mutate({ id, filename: getPdfName(contract, name) })
+                          }
+                        >
+                          <Download className="size-4" />
+                          PDF
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </QueryState>
+
+      {dialog?.type === 'create' && optionsQuery.data && (
+        <ContractDialog
+          options={optionsQuery.data}
+          contracts={all}
+          onCreated={showLink}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.type === 'seal' && (
+        <SealDialog seal={sealQuery.data ?? null} onClose={closeDialog} />
+      )}
+      {dialog?.type === 'link' && <LinkDialog link={dialog.link} onClose={closeDialog} />}
+      {dialog?.type === 'record' && (
+        <SignRecordDialog contract={dialog.contract} onClose={closeDialog} />
+      )}
+      {dialog?.type === 'reissue' && (
+        <ConfirmDialog
+          open
+          title={`${dialog.contract.name}님에게 보낼 링크를 새로 만들까요?`}
+          description="이전에 보낸 링크와 비밀번호는 바로 쓸 수 없게 됩니다."
+          confirmLabel="새 링크 만들기"
+          isPending={reissueMutation.isPending}
+          onConfirm={() => reissueMutation.mutate(dialog.contract.id, { onSuccess: showLink })}
+          onCancel={closeDialog}
+        />
+      )}
+      {dialog?.type === 'cancel' && (
+        <ConfirmDialog
+          open
+          title={`${dialog.contract.name}님의 계약서를 취소할까요?`}
+          description="보낸 링크로 더는 서명할 수 없으며 되돌릴 수 없습니다."
+          confirmLabel="계약서 취소"
+          cancelLabel="닫기"
+          variant="destructive"
+          isPending={cancelMutation.isPending}
+          onConfirm={() => cancelMutation.mutate(dialog.contract.id, { onSuccess: closeDialog })}
+          onCancel={closeDialog}
+        />
+      )}
+    </div>
+  );
+};
+
+const ContractManagement = () =>
+  IS_CONTRACT_AVAILABLE ? (
+    <Contracts />
+  ) : (
+    <p className="py-16 text-center text-sm text-gray-600">사용할 수 없는 기능입니다.</p>
+  );
+
+export default ContractManagement;

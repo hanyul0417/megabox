@@ -92,6 +92,15 @@
     list: () => [...QUERY_KEYS.film.base, 'list'] as const,
   },
 
+  contract: {
+    base: ['contract'] as const,
+    list: () => [...QUERY_KEYS.contract.base, 'list'] as const,
+    options: () => [...QUERY_KEYS.contract.base, 'options'] as const,
+    seal: () => [...QUERY_KEYS.contract.base, 'seal'] as const,
+    mine: () => [...QUERY_KEYS.contract.base, 'mine'] as const,
+    sign: (token: string) => [...QUERY_KEYS.contract.base, 'sign', token] as const,
+  },
+
   lostFound: {
     base: ['lost-found'] as const,
     staff: () => [...QUERY_KEYS.lostFound.base, 'staff'] as const,

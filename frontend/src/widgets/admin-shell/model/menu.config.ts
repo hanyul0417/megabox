@@ -176,6 +176,12 @@ const SECTIONS = [
             description: '직원 계정을 생성하고 정보를 관리합니다.',
           },
           {
+            key: 'contracts',
+            label: '근로계약서',
+            path: ADMIN_ROUTES.CONTRACTS,
+            description: '근로계약서를 작성해 링크로 보내고 전자서명을 받습니다.',
+          },
+          {
             key: 'attendance',
             label: '근태 관리',
             path: ADMIN_ROUTES.ATTENDANCE,

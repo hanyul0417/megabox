@@ -32,6 +32,8 @@ from app.modules.chat.models import ChatMessage, ChatMessageEdit, ChatRoom, Chat
 from app.modules.chat.realtime import run_subscriber as run_chat_subscriber
 from app.modules.chat.services import sync_global_members
 from app.modules.concession.models import OrderLine, Product, ProductRecipe, ProductSale, PurchaseOrder, RecipeComponent, StockItem, StockMonth, StockReceipt, Vendor  # noqa: F401 — create_all 인식
+from app.modules.contract.models import CompanySeal, LaborContract  # noqa: F401 — create_all 인식
+from app.modules.contract.services import purge_contracts
 from app.modules.files.models import SharedFile, SharedFolder  # noqa: F401 — create_all 인식
 from app.modules.film.models import Film  # noqa: F401 — create_all 인식
 from app.modules.handover.models import HandoverComment, HandoverNote, HandoverRead  # noqa: F401 — create_all 인식
@@ -122,6 +124,7 @@ async def _daily_purge_task():
             count = purge_expired_users(db)
             if count > 0:
                 print(f"[purge] 보관 기간이 지난 회원 {count}명 삭제 완료")
+            purge_contracts(db)
         except Exception as e:
             db.rollback()
             print(f"[purge] 하드 삭제 오류: {e}")

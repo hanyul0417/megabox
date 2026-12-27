@@ -13,6 +13,7 @@ export const ROUTES = {
   MYPAGE: '/mypage',
   CHAT: '/chat',
   SHOWTIME: '/showtime',
+  CONTRACT_SIGN: '/contract/:token',
   NOT_FOUND: '*',
 } as const;
 
@@ -32,6 +33,7 @@ export const ADMIN_ROUTES = {
   SIGNUPS: '/admin/cs/approvals/signups',
   REQUESTS: '/admin/cs/approvals/requests',
   USERS: '/admin/cs/staff/users',
+  CONTRACTS: '/admin/cs/staff/contracts',
   ATTENDANCE: '/admin/cs/staff/attendance',
   PAYROLL: '/admin/cs/staff/payroll',
   UNIFORMS: '/admin/cs/staff/uniforms',
