@@ -304,8 +304,8 @@ const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
                 id="film-format"
                 value={form.screen_format}
                 options={[
-                  ['scope', '스코프'],
-                  ['flat', '플랫'],
+                  ['scope', 'Scope'],
+                  ['flat', 'Flat'],
                 ]}
                 onChange={(value) => set({ screen_format: value as ScreenFormat })}
               />
