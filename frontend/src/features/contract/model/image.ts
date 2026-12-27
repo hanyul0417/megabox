@@ -78,21 +78,21 @@ export const toPng = (image: ImageData): string | null => {
   return canvas.toDataURL('image/png');
 };
 
-/** 도장 안의 글자 배치. 오른쪽 위에서 아래로 읽는다 (세 글자면 '인'을 붙인다) */
+/** 도장 안의 글자를 줄별로 나눈다. 왼쪽에서 오른쪽으로 읽는다 (세 글자면 '인'을 붙인다) */
 export const layoutStamp = (name: string): string[][] => {
   const letters = [...name.replace(/\s/g, '')].slice(0, 9);
   if (letters.length === 3) letters.push('인');
-  if (letters.length <= 2) return [letters];
-  const rows = Math.ceil(Math.sqrt(letters.length));
-  const columns: string[][] = [];
-  for (let i = 0; i < letters.length; i += rows) columns.push(letters.slice(i, i + rows));
-  return columns.reverse();
+  // 두 글자는 위아래로 놓는다
+  const perRow = letters.length <= 2 ? 1 : Math.ceil(Math.sqrt(letters.length));
+  const rows: string[][] = [];
+  for (let i = 0; i < letters.length; i += perRow) rows.push(letters.slice(i, i + perRow));
+  return rows;
 };
 
 /** 이름으로 둥근 도장을 만든다 */
 export const createStamp = (name: string): string | null => {
-  const columns = layoutStamp(name);
-  if (!columns[0]?.length) return null;
+  const rows = layoutStamp(name);
+  if (rows.length === 0) return null;
   const size = 400;
   const { canvas, ctx } = createCanvas(size, size);
   ctx.strokeStyle = STAMP_COLOR;
@@ -102,18 +102,17 @@ export const createStamp = (name: string): string | null => {
   ctx.arc(size / 2, size / 2, size / 2 - 12, 0, Math.PI * 2);
   ctx.stroke();
 
-  const rows = Math.max(...columns.map((column) => column.length));
-  const cell = (size * 0.66) / Math.max(rows, columns.length);
+  const cell = (size * 0.66) / Math.max(rows.length, rows[0].length);
   const font = Math.min(cell, size * 0.36);
   ctx.font = `700 ${font}px "Nanum Myeongjo", "AppleMyungjo", Batang, "Noto Serif KR", serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  columns.forEach((column, x) =>
-    column.forEach((letter, y) =>
+  rows.forEach((row, y) =>
+    row.forEach((letter, x) =>
       ctx.fillText(
         letter,
-        size / 2 + (x - (columns.length - 1) / 2) * cell,
-        size / 2 + (y - (column.length - 1) / 2) * cell + font * 0.04,
+        size / 2 + (x - (row.length - 1) / 2) * cell,
+        size / 2 + (y - (rows.length - 1) / 2) * cell + font * 0.04,
       ),
     ),
   );
