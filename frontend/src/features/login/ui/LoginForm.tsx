@@ -61,7 +61,7 @@ const LoginForm = () => {
           name="username"
           label="아이디"
           placeholder="아이디를 입력하세요"
-          className="h-12 rounded-xl"
+          className="h-12 rounded-xl bg-gray-50 border-gray-200 focus:bg-white transition-colors"
         />
         <RHFInput
           type="password"
@@ -69,11 +69,11 @@ const LoginForm = () => {
           name="password"
           label="비밀번호"
           placeholder="비밀번호를 입력하세요"
-          className="h-12 rounded-xl"
+          className="h-12 rounded-xl bg-gray-50 border-gray-200 focus:bg-white transition-colors"
         />
         <Button
           type="submit"
-          className="mt-3 h-12 w-full rounded-xl text-base font-semibold"
+          className="mt-2 h-12 w-full rounded-xl bg-mega text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-mega-secondary"
           disabled={isPending}
         >
           {isPending ? (

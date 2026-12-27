@@ -50,7 +50,9 @@ export const WorkStatusUserSelect = memo(({ selected, onSelect }: WorkStatusUser
         className={cn(
           'w-full flex items-center justify-between gap-3',
           'h-16 rounded-xl border bg-white px-5 text-left text-lg transition-[border-color,box-shadow] duration-150',
-          isOpen ? 'border-mega ring-[3px] ring-ring/20' : 'border-gray-300 hover:border-mega',
+          isOpen
+            ? 'border-mega-secondary ring-[3px] ring-ring/20'
+            : 'border-gray-300 hover:border-mega-secondary/50',
         )}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -84,7 +86,7 @@ export const WorkStatusUserSelect = memo(({ selected, onSelect }: WorkStatusUser
         <>
           {/* 백드롭 */}
           <div
-            className="fixed inset-0 z-10 animate-in bg-navy-950/25 backdrop-blur-[2px] duration-200 fade-in"
+            className="fixed inset-0 z-10 animate-in bg-gray-950/25 backdrop-blur-[2px] duration-200 fade-in"
             onClick={() => {
               setIsOpen(false);
               setQuery('');

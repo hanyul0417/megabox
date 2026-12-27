@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
 import { ROUTES } from '../../shared/constants/routes';
+import ClassicTheme from '../layouts/ClassicTheme';
 import { Layout } from '../layouts/Layout';
 import PublicLayout from '../layouts/PublicLayout';
 import SystemLayOut from '../layouts/SystemLayOut';
@@ -42,7 +43,11 @@ export const router = createBrowserRouter([
     children: [
       {
         path: ROUTES.LOGIN,
-        element: <LoginPage />,
+        element: (
+          <ClassicTheme>
+            <LoginPage />
+          </ClassicTheme>
+        ),
       },
       {
         path: ROUTES.NOT_FOUND,
@@ -56,7 +61,9 @@ export const router = createBrowserRouter([
     path: ROUTES.WORK_STATUS,
     element: (
       <AuthRoute allowSystem>
-        <SystemLayOut />
+        <ClassicTheme>
+          <SystemLayOut />
+        </ClassicTheme>
       </AuthRoute>
     ),
     children: [

@@ -17,25 +17,25 @@ const BUTTONS: {
     action: 'CHECK_IN',
     label: '출근',
     icon: LogIn,
-    activeClass: 'bg-green-600 text-white hover:bg-green-700',
+    activeClass: 'bg-green-500 text-white hover:bg-green-600',
   },
   {
     action: 'BREAK_START',
     label: '휴식',
     icon: Coffee,
-    activeClass: 'bg-amber-100 text-amber-900 hover:bg-amber-200',
+    activeClass: 'bg-amber-500 text-white hover:bg-amber-600',
   },
   {
     action: 'BREAK_END',
     label: '복귀',
     icon: RefreshCcw,
-    activeClass: 'bg-mega text-white hover:bg-mega-hover',
+    activeClass: 'bg-blue-500 text-white hover:bg-blue-600',
   },
   {
     action: 'CHECK_OUT',
     label: '퇴근',
     icon: LogOut,
-    activeClass: 'bg-navy-900 text-white hover:bg-navy-950',
+    activeClass: 'bg-slate-600 text-white hover:bg-slate-700',
   },
 ];
 

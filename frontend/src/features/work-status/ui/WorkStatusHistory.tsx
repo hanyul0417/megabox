@@ -57,7 +57,9 @@ export const WorkStatusHistory = memo(({ record, isLoading }: WorkStatusHistoryP
       <dl className="mt-4 grid grid-cols-4">
         {items.map(({ label, time }) => (
           <div key={label}>
-            <div className={cn('mb-3 h-1 rounded-full', time ? 'bg-leaf-accent' : 'bg-gray-100')} />
+            <div
+              className={cn('mb-3 h-1 rounded-full', time ? 'bg-mega-secondary' : 'bg-gray-100')}
+            />
             <dt className="text-sm text-gray-500">{label}</dt>
             <dd
               className={cn(

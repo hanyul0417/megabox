@@ -1,8 +1,8 @@
 /* ============================================================
- * 크루 화면 테마 (커뮤니티 · 로그인 · 출퇴근) — 맑은 하늘 & 새잎
+ * 크루 화면 테마 (커뮤니티) — 맑은 하늘 & 새잎
  *
- * 관리자 화면(<html data-app="admin">)에는 적용되지 않는다. App.css 의 기본 토큰은
- * 관리자 화면이 그대로 쓰므로, 크루 화면의 색은 여기서만 바꾼다.
+ * 관리자(<html data-app="admin">)와 로그인·출퇴근(data-app="classic") 화면에는 적용되지 않는다. App.css 의 기본 토큰은
+ * 그 화면들이 그대로 쓰므로, 크루 화면의 색은 여기서만 바꾼다.
  *
  * - 하늘(mega): 버튼·링크·선택 상태. 흰 글자를 올려도 읽히는 깊이로 쓴다.
  * - 새잎(leaf): 근무·완료처럼 긍정적인 상태와 작은 강조.
@@ -10,7 +10,7 @@
  *
  * 컴포넌트를 크루 화면에서만 다르게 하려면 `crew:` 변형을 쓴다. (예: crew:rounded-none)
  * ============================================================ */
-@custom-variant crew (html:not([data-app='admin']) &);
+@custom-variant crew (html:not([data-app]) &);
 
 @theme {
   --color-leaf: #5d8c2a;
@@ -20,7 +20,7 @@
   --color-leaf-soft: #f6faee;
 }
 
-html:not([data-app='admin']) {
+html:not([data-app]) {
   /* ── 하늘 ── */
   --color-mega: #1c6e96;
   --color-mega-hover: #185f82;
@@ -224,7 +224,7 @@ html:not([data-app='admin']) {
 
 /* 버튼에 absolute 를 준 곳이 있어 유틸리티보다 약하게 둔다 */
 @layer components {
-  html:not([data-app='admin']) [data-slot='button'] {
+  html:not([data-app]) [data-slot='button'] {
     position: relative;
   }
 }

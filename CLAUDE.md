@@ -165,7 +165,7 @@ src/
 - 모바일: sticky top 헤더 (`MobileHeader`) + slide-in drawer (`SideNav`)
 - `SystemLayOut`은 `/work-status` 전용 — `<Outlet />` 만 렌더링 (WorkStatusPanel이 자체 full-screen 처리)
 
-**크루 화면 테마** (`app/global/crew-theme.css`): 하늘색(`mega`)·연두색(`leaf`)과 따뜻한 회색. `<html data-app="admin">`이 아닐 때만 적용되므로 크루 화면의 색·오버레이·버튼 누름 효과는 여기서 바꾼다. `App.css`의 기본 토큰은 관리자 화면 색이다. 공용 컴포넌트를 크루 화면에서만 다르게 하려면 `crew:` 변형(예: `crew:hidden`)을 쓴다
+**크루 화면 테마** (`app/global/crew-theme.css`): 하늘색(`mega`)·연두색(`leaf`)과 따뜻한 회색. `<html>`에 `data-app`이 없을 때만 적용된다. 관리자(`admin`)와 로그인·출퇴근(`classic`, `app/layouts/ClassicTheme.tsx`)은 `App.css` 기본 네이비 색을 쓴다. 크루 화면의 색·오버레이·버튼 누름 효과는 여기서 바꾼다. 공용 컴포넌트를 크루 화면에서만 다르게 하려면 `crew:` 변형(예: `crew:hidden`)을 쓴다
 
 ### 관리자 화면 (`/admin/*`)
 

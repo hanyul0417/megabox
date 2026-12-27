@@ -77,7 +77,7 @@ function KioskChecklist() {
         <>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100">
             <div
-              className="h-full rounded-full bg-leaf-accent transition-[width] duration-300"
+              className="h-full rounded-full bg-mega-secondary transition-[width] duration-300"
               style={{ width: `${(checkedCount / items.length) * 100}%` }}
             />
           </div>
@@ -96,7 +96,7 @@ function KioskChecklist() {
                     className={cn(
                       'flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
                       item.is_checked
-                        ? 'border-green-600 bg-green-600 text-white'
+                        ? 'border-mega-secondary bg-mega-secondary text-white'
                         : 'border-gray-300 bg-white',
                     )}
                   >
@@ -127,7 +127,7 @@ function NoticeSection() {
   if (notices.length === 0) return null;
 
   return (
-    <section className="shrink-0 rounded-2xl bg-warning-bg p-5 sm:p-6">
+    <section className="shrink-0 rounded-2xl border border-amber-200 bg-white p-5 sm:p-6">
       <SectionTitle>공지사항</SectionTitle>
       <ul className="mt-2 space-y-2">
         {notices.map((notice) => (
@@ -191,19 +191,19 @@ export function WorkStatusPanel() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-app-bg">
       {/* ── 헤더 ── */}
-      <header className="shrink-0 bg-mega-light">
+      <header className="shrink-0 bg-nav-bg text-white">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex flex-col gap-x-5 sm:flex-row sm:items-baseline">
-            <span className="text-5xl leading-none font-bold tracking-tight text-gray-900 tabular-nums sm:text-6xl">
+            <span className="text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-6xl">
               {time}
             </span>
-            <span className="mt-2 text-sm text-gray-600 sm:mt-0 sm:text-lg">
+            <span className="mt-2 text-sm text-white/70 sm:mt-0 sm:text-lg">
               {date} {dayOfWeek}
             </span>
           </div>
           <LogoutBtn
             variant="ghost"
-            className="gap-1.5 text-gray-600 hover:bg-white/70 hover:text-gray-900"
+            className="gap-1.5 text-white/70 hover:bg-white/10 hover:text-white"
           >
             <LogOut className="size-4" />
             <span className="hidden sm:inline">로그아웃</span>
@@ -211,11 +211,11 @@ export function WorkStatusPanel() {
         </div>
       </header>
 
-      {/* 모바일·태블릿: 화면 전체 스크롤 / 데스크탑: 좌우 각각 스크롤 */}
-      <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain lg:overflow-hidden">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:h-full lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      {/* 직원 목록이 카드 밖으로 펼쳐지므로 카드가 아니라 이 영역이 스크롤된다 */}
+      <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
           {/* ── 근태 ── */}
-          <main className="flex min-h-0 flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7 lg:max-h-full lg:overflow-y-auto">
+          <main className="flex min-h-0 flex-col gap-6 rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
             <WorkStatusUserSelect selected={selectedEmployee} onSelect={handleSelectEmployee} />
 
             <div
@@ -228,7 +228,7 @@ export function WorkStatusPanel() {
               {/* 선택 직원 — 큰 사진 + 아래 이름 */}
               {selectedEmployee && (
                 <div className="flex flex-col items-center text-center">
-                  <div className="flex size-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mega-light xl:size-40">
+                  <div className="flex size-32 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mega-secondary/10 xl:size-40">
                     {selectedAvatarUrl ? (
                       <img
                         key={selectedEmployee.id}
@@ -237,7 +237,7 @@ export function WorkStatusPanel() {
                         className="size-full animate-in object-cover duration-200 fade-in"
                       />
                     ) : (
-                      <span className="text-5xl font-bold text-mega">
+                      <span className="text-5xl font-bold text-mega-secondary">
                         {selectedEmployee.name.charAt(0)}
                       </span>
                     )}
@@ -282,9 +282,9 @@ export function WorkStatusPanel() {
           </main>
 
           {/* ── 공지 + 체크리스트 ── */}
-          <aside className="flex min-h-0 flex-col gap-5 lg:max-h-full">
+          <aside className="flex min-h-0 flex-col gap-5">
             <NoticeSection />
-            <section className="min-h-0 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+            <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
               <KioskChecklist />
             </section>
           </aside>
