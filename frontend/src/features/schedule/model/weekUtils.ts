@@ -12,7 +12,8 @@ export function getISOWeek(date: Date): { year: number; week: number } {
 
 // Returns array of 7 Date objects (Mon to Sun) for the given ISO year+week
 export function getWeekDates(year: number, week: number): Date[] {
-  const simple = new Date(year, 0, 1 + (week - 1) * 7);
+  // 1월 4일은 항상 ISO 1주차에 속한다 (1월 1일은 전년도 마지막 주일 수 있다)
+  const simple = new Date(year, 0, 4 + (week - 1) * 7);
   const dow = simple.getDay();
   const monday = new Date(simple);
   monday.setDate(simple.getDate() - (dow === 0 ? 6 : dow - 1));
