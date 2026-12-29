@@ -18,6 +18,9 @@ import {
   getPinnedPosts,
   pinPost,
   unpinPost,
+  votePoll,
+  confirmNotice,
+  getNoticeConfirmations,
 } from './service';
 
 import type {
@@ -35,6 +38,7 @@ export const communityKeys = {
   post: (id: number) => ['communityPost', id] as const,
   pinned: (params: GetPinnedPostsParams) => ['communityPinned', params] as const,
   comments: (postId: number, page: number) => ['comments', postId, page] as const,
+  confirmations: (postId: number) => ['communityConfirmations', postId] as const,
   categoryCounts: () => ['community', 'category-counts'] as const,
 };
 
@@ -134,6 +138,46 @@ export const useCategoryCountsQuery = () => {
     staleTime: 1000 * 60,
   });
 };
+
+// 🔖 투표
+export function useVoteMutation(postId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (optionIds: number[]) => votePoll(postId, optionIds),
+    onSuccess: (poll) => {
+      queryClient.setQueryData<CommunityPostDTO>(
+        communityKeys.post(postId),
+        (old) => old && { ...old, poll },
+      );
+    },
+    // 그사이 마감됐거나 삭제됐을 수 있다
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: communityKeys.post(postId) });
+    },
+  });
+}
+
+// 🔖 공지 확인
+export function useConfirmNoticeMutation(postId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => confirmNotice(postId),
+    onSuccess: () => {
+      queryClient.setQueryData<CommunityPostDTO>(
+        communityKeys.post(postId),
+        (old) => old && { ...old, confirmed_by_me: true },
+      );
+    },
+  });
+}
+
+export const useNoticeConfirmationsQuery = (postId: number) =>
+  useQuery({
+    queryKey: communityKeys.confirmations(postId),
+    queryFn: () => getNoticeConfirmations(postId),
+  });
 
 // 🔖 댓글
 export const useCommentsQuery = (postId: number, page: number) =>

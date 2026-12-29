@@ -5,6 +5,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     Column,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -15,7 +16,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
-from app.core.config import TimeStampedMixin
+from app.core.config import TimeStampedMixin, now_kst
 from app.core.database import Base
 
 
@@ -24,6 +25,7 @@ class CategoryEnum(str, PyEnum):
     free_board = "자유게시판"
     dayoff = "휴무신청"
     shift = "근무교대"
+    manual = "업무매뉴얼"
 
 
 class Post(TimeStampedMixin, Base):
@@ -33,7 +35,7 @@ class Post(TimeStampedMixin, Base):
     category = Column(
         Enum(CategoryEnum),
         nullable=False,
-        comment="공지, 자유게시판, 휴무신청, 근무교대",
+        comment="공지, 자유게시판, 휴무신청, 근무교대, 업무매뉴얼",
     )
     title = Column(String(255), nullable=False, comment="제목")
     content = Column(Text, nullable=False, comment="내용")
@@ -64,6 +66,14 @@ class Post(TimeStampedMixin, Base):
     attachments = relationship(
         "PostAttachment",
         back_populates="post",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+    poll = relationship(
+        "Poll",
+        back_populates="post",
+        uselist=False,
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
@@ -128,6 +138,82 @@ class PostLike(Base):
     )
 
     post = relationship("Post", back_populates="likes")
+
+
+class NoticeConfirm(Base):
+    """공지를 확인한 직원"""
+    __tablename__ = "community_notice_confirm"
+    __table_args__ = (
+        UniqueConstraint("post_id", "user_id", name="uq_notice_confirm_post_user"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    post_id = Column(
+        Integer, ForeignKey("community_post.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at = Column(DateTime, nullable=False, default=now_kst, comment="확인 시각(KST)")
+
+
+class Poll(Base):
+    """게시글 투표 (글 하나에 하나)"""
+    __tablename__ = "community_poll"
+
+    id = Column(Integer, primary_key=True)
+    post_id = Column(
+        Integer,
+        ForeignKey("community_post.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    multiple = Column(Boolean, nullable=False, default=False, comment="여러 개 선택 가능")
+    anonymous = Column(Boolean, nullable=False, default=False, comment="투표한 사람을 숨김")
+    closes_on = Column(Date, nullable=True, comment="마감일. 이날까지 투표 (NULL=마감 없음)")
+
+    post = relationship("Post", back_populates="poll")
+    options = relationship(
+        "PollOption",
+        order_by="PollOption.position",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class PollOption(Base):
+    __tablename__ = "community_poll_option"
+
+    id = Column(Integer, primary_key=True)
+    poll_id = Column(
+        Integer,
+        ForeignKey("community_poll.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    position = Column(Integer, nullable=False, comment="표시 순서")
+    text = Column(String(100), nullable=False)
+
+
+class PollVote(Base):
+    __tablename__ = "community_poll_vote"
+    __table_args__ = (
+        UniqueConstraint("option_id", "user_id", name="uq_poll_vote_option_user"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    poll_id = Column(
+        Integer,
+        ForeignKey("community_poll.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    option_id = Column(
+        Integer, ForeignKey("community_poll_option.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
 
 
 class CommentLike(Base):

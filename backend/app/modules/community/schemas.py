@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import Generic, List, Optional, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.modules.auth.models import PositionEnum
 from app.modules.community.models import CategoryEnum
@@ -38,15 +38,69 @@ class CommentBase(BaseModel):
     content: str = Field(..., description="댓글 내용")
 
 
+class PollCreate(BaseModel):
+    options: List[str] = Field(..., max_length=10, description="투표 항목 (2~10개)")
+    multiple: bool = False
+    anonymous: bool = False
+    closes_on: Optional[date] = None
+
+    @field_validator("options")
+    @classmethod
+    def clean_options(cls, value: List[str]) -> List[str]:
+        options = [v.strip() for v in value if v.strip()]
+        if len(options) < 2:
+            raise ValueError("투표 항목을 2개 이상 입력해주세요.")
+        if len(set(options)) != len(options):
+            raise ValueError("같은 투표 항목이 있습니다.")
+        if any(len(o) > 100 for o in options):
+            raise ValueError("투표 항목은 100자 이하로 입력해주세요.")
+        return options
+
+
+class PollVoteRequest(BaseModel):
+    option_ids: List[int] = Field(..., max_length=10, description="선택한 항목 (비우면 취소)")
+
+
+class PollOptionResponse(BaseModel):
+    id: int
+    text: str
+    count: int
+    voted_by_me: bool
+    voters: List[str] = Field(default_factory=list, description="투표한 사람 (익명이면 비어 있음)")
+
+
+class PollResponse(BaseModel):
+    multiple: bool
+    anonymous: bool
+    closes_on: Optional[date] = None
+    is_closed: bool
+    voter_count: int
+    options: List[PollOptionResponse]
+
+
+class NoticeConfirmUser(BaseModel):
+    user_id: int
+    name: str
+    position: PositionEnum
+    confirmed_at: Optional[datetime] = None
+
+
+class NoticeConfirmationsResponse(BaseModel):
+    confirmed: List[NoticeConfirmUser]
+    unconfirmed: List[NoticeConfirmUser]
+
+
 class PostCreate(PostBase):
     """
     게시글 작성
     notice: 관리자
     shift, dayoff: 자동생성(사용자x)
     free_board: 시스템 제외 모두
+    manual: 관리자
     """
 
     category: CategoryEnum = Field(..., description="게시글 카테고리")
+    poll: Optional[PollCreate] = Field(None, description="투표 (공지, 자유게시판)")
 
 
 class CommentCreate(CommentBase):
@@ -135,6 +189,7 @@ class PostListResponse(BaseModel):
     liked_by_me: bool = False
     is_pinned: bool = False
     attachments: List[AttachmentResponse] = Field(default_factory=list)
+    has_poll: bool = False
 
     class Config:
         from_attributes = True
@@ -166,6 +221,8 @@ class PostResponse(BaseModel):
     liked_by_me: bool = False
     is_pinned: bool = False
     attachments: List[AttachmentResponse] = Field(default_factory=list)
+    poll: Optional[PollResponse] = None
+    confirmed_by_me: bool = Field(False, description="공지를 확인했는지 여부")
 
     class Config:
         from_attributes = True

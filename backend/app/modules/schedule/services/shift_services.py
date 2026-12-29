@@ -5,7 +5,8 @@ from typing import List
 from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
 
-from app.modules.auth.models import User
+from app.modules.auth.models import PositionEnum, StatusEnum, User
+from app.modules.notification.services import create_bulk_notifications
 from app.modules.schedule.models.dayoff_models import RequestStatusEnum
 from app.modules.schedule.models.schedule_models import Schedule
 from app.modules.schedule.models.shift_models import ShiftChangeTypeEnum, ShiftRequest
@@ -64,6 +65,36 @@ def _load_shift(db: Session, shift_id: int) -> ShiftRequest:
     if req is None:
         raise HTTPException(404, "존재하지 않는 근무교대 신청입니다.")
     return req
+
+
+def _type_label(req: ShiftRequest) -> str:
+    return "근무교대" if req.type == ShiftChangeTypeEnum.exchange else "대타"
+
+
+def _describe(req: ShiftRequest) -> str:
+    """알림에 쓰는 요약. 승인하면 스케줄의 직원이 바뀌므로 신청 당시의 이름을 쓴다."""
+
+    def slot(name: str, schedule: Schedule | None) -> str:
+        if schedule is None:
+            return f"{name}님 근무"
+        day = schedule.work_date
+        times = f"{_fmt_time(schedule.start_time)}~{_fmt_time(schedule.end_time)}"
+        return f"{name}님 {day.month}월 {day.day}일 {times}"
+
+    mine = slot(req.requester.name, req.requester_schedule)
+    if req.type == ShiftChangeTypeEnum.exchange:
+        return f"{mine} ↔ {slot(req.target_user.name, req.target_schedule)}"
+    return f"{mine} → {req.target_user.name}님"
+
+
+def _notify_decision(db: Session, req: ShiftRequest, result: str, body: str) -> None:
+    create_bulk_notifications(
+        db,
+        recipient_ids=[req.requester_id, req.target_user_id],
+        title=f"{_type_label(req)} {result}",
+        body=body[:500],
+        link="/apply/shift",
+    )
 
 
 def create_shift_request(
@@ -125,6 +156,31 @@ def create_shift_request(
     )
     db.add(shift_req)
     db.flush()
+
+    # 상대방과 관리자에게 알림
+    label, summary = _type_label(shift_req), _describe(shift_req)
+    create_bulk_notifications(
+        db,
+        recipient_ids=[data.target_user_id],
+        title=f"{label} 요청",
+        body=f"{user.name}님이 {label}를 요청했습니다. {summary}",
+        link="/apply/shift",
+    )
+    admin_ids = [
+        u.id for u in db.query(User.id).filter(
+            User.position == PositionEnum.admin,
+            User.is_active == True,  # noqa: E712
+            User.status == StatusEnum.approved,
+            User.id != data.target_user_id,
+        ).all()
+    ]
+    create_bulk_notifications(
+        db,
+        recipient_ids=admin_ids,
+        title=f"{label} 신청",
+        body=f"{user.name}님이 {label}를 신청했습니다. {summary}",
+        link="/admin/cs/approvals/requests",
+    )
 
     db.commit()
     db.refresh(shift_req)
@@ -228,6 +284,9 @@ def approve_shift_request(
 
     req.status = RequestStatusEnum.approved
     req.processed_by = admin_user.id
+    _notify_decision(
+        db, req, "승인", f"{_type_label(req)}가 승인되어 근무표가 바뀌었습니다. {_describe(req)}"
+    )
 
     db.commit()
     db.refresh(req)
@@ -247,6 +306,10 @@ def reject_shift_request(
     req.status = RequestStatusEnum.rejected
     req.processed_by = admin_user.id
     req.reject_reason = reject_reason.strip() if reject_reason else None
+    body = f"{_type_label(req)}가 반려되었습니다. {_describe(req)}"
+    if req.reject_reason:
+        body += f" 사유: {req.reject_reason}"
+    _notify_decision(db, req, "반려", body)
 
     db.commit()
     db.refresh(req)

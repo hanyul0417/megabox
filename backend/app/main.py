@@ -39,8 +39,9 @@ from app.modules.film.models import Film  # noqa: F401 — create_all 인식
 from app.modules.handover.models import HandoverComment, HandoverNote, HandoverRead  # noqa: F401 — create_all 인식
 from app.modules.lostfound.models import FoundItem, LostReport  # noqa: F401 — create_all 인식
 from app.modules.printout.models import UsherMovie  # noqa: F401 — create_all 인식
+from app.modules.schedule.services.reminder_services import REMINDER_HOUR, REMINDER_UNTIL_HOUR, send_shift_reminders
 from app.modules.schedule.models.fixed_dayoff_models import FixedDayOffRequest  # noqa: F401
-from app.modules.community.models import Post, Comment, PostLike, CommentLike, CommentMention, PostAttachment  # noqa: F401 — create_all 인식
+from app.modules.community.models import Post, Comment, PostLike, CommentLike, CommentMention, NoticeConfirm, Poll, PollOption, PollVote, PostAttachment  # noqa: F401 — create_all 인식
 
 configure_mappers()
 
@@ -105,6 +106,9 @@ async def on_startup():
     # 보관 기간이 지난 회원 자동 정리 태스크 시작
     asyncio.create_task(_daily_purge_task())
 
+    # 근무 전날 알림 태스크 시작
+    asyncio.create_task(_shift_reminder_task())
+
 
 async def _daily_purge_task():
     """매일 00:05 KST에 보관 기간이 지난 퇴사자와 거절된 신청자 삭제"""
@@ -130,6 +134,31 @@ async def _daily_purge_task():
             print(f"[purge] 하드 삭제 오류: {e}")
         finally:
             db.close()
+
+
+async def _shift_reminder_task():
+    """매일 20시 KST에 내일 근무하는 직원에게 알림"""
+    from datetime import timedelta
+    while True:
+        now = now_kst()
+        # 20시에 서버가 재시작 중이었어도 빠지지 않도록 시작할 때도 확인한다 (중복 발송은 안 됨)
+        if REMINDER_HOUR <= now.hour < REMINDER_UNTIL_HOUR:
+            db = SessionLocal()
+            try:
+                count = send_shift_reminders(db, now.date())
+                if count > 0:
+                    print(f"[reminder] 내일 근무 알림 {count}명 발송")
+            except Exception as e:
+                db.rollback()
+                print(f"[reminder] 근무 알림 오류: {type(e).__name__}")
+            finally:
+                db.close()
+
+        now = now_kst()
+        next_run = now.replace(hour=REMINDER_HOUR, minute=0, second=0, microsecond=0)
+        if now >= next_run:
+            next_run += timedelta(days=1)
+        await asyncio.sleep((next_run - now).total_seconds() + 1)
 
 
 app.include_router(api_router, prefix="/api")

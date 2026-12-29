@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.pagination import paginate
 from app.modules.auth.models import PositionEnum, StatusEnum, User
 from app.modules.notification.services import create_bulk_notifications, create_notification
+from app.modules.community import confirm_services, poll_services
 from app.modules.community.models import (
     CategoryEnum,
     Comment,
@@ -78,6 +79,7 @@ _CATEGORY_PATH = {
     CategoryEnum.free_board: "freeboard",
     CategoryEnum.dayoff: "dayoff",
     CategoryEnum.shift: "shift",
+    CategoryEnum.manual: "manual",
 }
 
 
@@ -124,14 +126,14 @@ def get_category_post_counts(db: Session, category: CategoryEnum | None = None) 
 def get_all_category_post_counts(db: Session) -> dict[str, int]:
     """
     모든 카테고리별 게시글 수 반환
-    전체 카운트는 공지사항 + 자유게시판만 합산 (휴무신청·근무교대 제외)
+    전체 카운트는 공지사항 + 자유게시판만 합산
     """
     counts = {}
     general_total = 0
     for cat in CategoryEnum:
         cat_count = get_category_post_counts(db, cat)
         counts[cat.value] = cat_count
-        if cat not in (CategoryEnum.dayoff, CategoryEnum.shift):
+        if cat in (CategoryEnum.notice, CategoryEnum.free_board):
             general_total += cat_count
     counts["전체"] = general_total
     return counts
@@ -191,6 +193,9 @@ def create_post(db: Session, user, data: PostCreate) -> PostResponse:
         author_id=user.id,
         system_generated=False,
     )
+
+    if data.poll:
+        poll_services.add_poll(db, post, data.poll)
 
     db.add(post)
     db.commit()
@@ -265,10 +270,13 @@ def list_posts(
     # 카테고리 필터
     if category:
         query = query.filter(Post.category == category)
-    elif exclude_system:
-        query = query.filter(
-            Post.category.notin_([CategoryEnum.shift, CategoryEnum.dayoff])
-        )
+    else:
+        # 업무 매뉴얼은 매뉴얼 탭에서만 보여준다
+        query = query.filter(Post.category != CategoryEnum.manual)
+        if exclude_system:
+            query = query.filter(
+                Post.category.notin_([CategoryEnum.shift, CategoryEnum.dayoff])
+            )
 
     # 검색
     if search:
@@ -336,10 +344,12 @@ def list_pinned_posts(
     )
     if category:
         query = query.filter(Post.category == category)
-    elif exclude_system:
-        query = query.filter(
-            Post.category.notin_([CategoryEnum.shift, CategoryEnum.dayoff])
-        )
+    else:
+        query = query.filter(Post.category != CategoryEnum.manual)
+        if exclude_system:
+            query = query.filter(
+                Post.category.notin_([CategoryEnum.shift, CategoryEnum.dayoff])
+            )
 
     posts = query.order_by(Post.pinned_at.desc()).limit(MAX_PINNED_POSTS).all()
     return [
@@ -403,7 +413,7 @@ def update_post(db: Session, user, post_id: int, data: PostUpdate) -> PostRespon
     if not post:
         raise HTTPException(404, "게시글이 존재하지 않습니다.")
 
-    if not can_update_post(user, post.author_id):
+    if not can_update_post(user, post.author_id, post.category):
         raise HTTPException(403, "게시글 수정 권한이 없습니다.")
 
     if data.title is not None:
@@ -848,6 +858,7 @@ def _build_post_list_response(db: Session, post: Post, user=None) -> PostListRes
         updated_at=post.updated_at,
         attachments=_get_attachment_responses(db, post.id),
         is_pinned=post.pinned_at is not None,
+        has_poll=post.poll is not None,
         **common,
     )
 
@@ -870,6 +881,12 @@ def _build_post_response(db: Session, post: Post, user=None) -> PostResponse:
         updated_at=post.updated_at,
         attachments=_get_attachment_responses(db, post.id),
         is_pinned=post.pinned_at is not None,
+        poll=poll_services.build_poll(db, post, user) if user else None,
+        confirmed_by_me=(
+            post.category == CategoryEnum.notice
+            and user is not None
+            and confirm_services.is_confirmed(db, post.id, user.id)
+        ),
         **common,
     )
 

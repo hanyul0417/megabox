@@ -3,6 +3,7 @@ import { memo, useCallback, useDeferredValue, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router';
 
 import { useCommunityPostsQuery } from '../api/queries';
+import { isWritableCategory, type CommunityCategory } from '../model/category';
 
 import { PinnedPostList } from './PinnedPostList';
 import { PostCard } from './PostCard';
@@ -14,14 +15,12 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib/utils';
 
-type Category = '공지' | '자유게시판' | '근무교대' | '휴무신청';
-type WritableCategory = '공지' | '자유게시판';
 type OrderType = 'latest' | 'popular';
 
 interface PostListPageProps {
-  category?: Category;
+  category?: CommunityCategory;
   canWrite?: boolean;
-  fixedCategory?: Category;
+  fixedCategory?: CommunityCategory;
   pageSize?: number;
   excludeSystem?: boolean;
 }
@@ -100,11 +99,7 @@ export function PostListPage({
     [navigate],
   );
 
-  // fixedCategory가 '공지' 또는 '자유게시판'인 경우에만 에디터 표시
-  const writableFixedCategory =
-    fixedCategory === '공지' || fixedCategory === '자유게시판'
-      ? (fixedCategory as WritableCategory)
-      : undefined;
+  const writableFixedCategory = isWritableCategory(fixedCategory) ? fixedCategory : undefined;
 
   return (
     <div className="flex flex-col gap-4">

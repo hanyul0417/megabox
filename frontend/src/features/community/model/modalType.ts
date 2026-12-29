@@ -1,6 +1,8 @@
+import type { CommunityCategoryDTO } from '../api/dto';
+
 export interface PostModalProps {
   mode: 'create' | 'edit';
-  category: '공지' | '자유게시판' | '근무교대' | '휴무신청';
+  category: CommunityCategoryDTO;
   initialData?: {
     title: string;
     content: string;

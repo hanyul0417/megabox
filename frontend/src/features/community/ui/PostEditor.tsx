@@ -1,21 +1,22 @@
-import { FileText, ImageIcon, Paperclip, X } from 'lucide-react';
+import { BarChart3, FileText, ImageIcon, Paperclip, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useCreatePostMutation, useUpdatePostMutation, useDeleteAttachmentMutation } from '../api/queries';
 import { uploadAttachment, uploadInlineImage } from '../api/service';
+import { EMPTY_POLL, toCreatePoll, type PollDraft } from '../model/poll';
 import { stripRichText } from '../model/richText';
 
+import { PollEditor } from './PollEditor';
 import { RichTextEditor, type RichTextSeed } from './RichTextEditor';
 
 import type { AttachmentDTO } from '../api/dto';
+import type { WritableCategory } from '../model/category';
 
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { getUploadUrl } from '@/shared/lib/avatar';
-
-type Category = '공지' | '자유게시판';
 
 interface PostEditorProps {
   open: boolean;
@@ -24,17 +25,18 @@ interface PostEditorProps {
     id: number;
     title: string;
     content: string;
-    category: Category;
+    category: WritableCategory;
     attachments?: AttachmentDTO[];
   };
-  fixedCategory?: Category;
+  fixedCategory?: WritableCategory;
 }
 
-const WRITABLE_CATEGORIES: Category[] = ['공지', '자유게시판'];
+const WRITABLE_CATEGORIES: WritableCategory[] = ['공지', '자유게시판'];
 
-const CATEGORY_STYLE: Record<Category, string> = {
+const CATEGORY_STYLE: Record<WritableCategory, string> = {
   공지: 'border-red-300 bg-red-50 text-red-700',
   자유게시판: 'border-navy-300 bg-navy-50 text-navy-700',
+  업무매뉴얼: 'border-navy-300 bg-navy-50 text-navy-700',
 };
 
 // 문서 파일만 첨부파일 영역에서 허용 (이미지는 인라인으로)
@@ -96,11 +98,12 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');           // 텍스트 전용 (서식 태그 포함)
   const [editorSeed, setEditorSeed] = useState<RichTextSeed>({ value: '' });
-  const [category, setCategory] = useState<Category>(fixedCategory ?? '자유게시판');
+  const [category, setCategory] = useState<WritableCategory>(fixedCategory ?? '자유게시판');
   const [inlineImages, setInlineImages] = useState<InlineImage[]>([]);   // 인라인 이미지
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);   // 문서 첨부
   const [existingAttachments, setExistingAttachments] = useState<AttachmentDTO[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [poll, setPoll] = useState<PollDraft | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -108,6 +111,9 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
   const { mutateAsync: createPost, isPending: isCreating } = useCreatePostMutation();
   const { mutateAsync: updatePost, isPending: isUpdating } = useUpdatePostMutation();
   const deleteAttachmentMutation = useDeleteAttachmentMutation(editTarget?.id ?? 0);
+
+  // 투표는 새 글에만 넣는다
+  const canAddPoll = !isEdit && category !== '업무매뉴얼';
 
   const isPending = isCreating || isUpdating || isUploading;
 
@@ -130,6 +136,7 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
       setExistingAttachments([]);
     }
     setPendingFiles([]);
+    setPoll(null);
   }, [editTarget, fixedCategory, open]);
 
   // ── 인라인 이미지 업로드 ──────────────────────────────────────────────────
@@ -210,6 +217,9 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
     const finalContent = buildContent(content, inlineImages);
     if (!finalContent) { toast.error('내용 또는 이미지를 입력해주세요.'); return; }
 
+    const createPoll = poll && canAddPoll ? toCreatePoll(poll) : undefined;
+    if (typeof createPoll === 'string') { toast.error(createPoll); return; }
+
     try {
       let postId: number;
       if (isEdit && editTarget) {
@@ -217,7 +227,7 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
         postId = updated.id;
         toast.success('게시글이 수정되었습니다.');
       } else {
-        const created = await createPost({ title, content: finalContent, category });
+        const created = await createPost({ title, content: finalContent, category, poll: createPoll });
         postId = created.id;
         toast.success('게시글이 등록되었습니다.');
       }
@@ -373,6 +383,22 @@ export function PostEditor({ open, onClose, editTarget, fixedCategory }: PostEdi
               </div>
             </div>
           )}
+
+          {/* 투표 */}
+          {canAddPoll &&
+            (poll ? (
+              <PollEditor value={poll} onChange={setPoll} onRemove={() => setPoll(null)} />
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPoll(EMPTY_POLL)}
+                className="self-start rounded-xl"
+              >
+                <BarChart3 className="size-4" />
+                투표 추가
+              </Button>
+            ))}
 
           {/* 파일 첨부 (문서) */}
           <div className="flex flex-col gap-2">

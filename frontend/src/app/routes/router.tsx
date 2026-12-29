@@ -19,6 +19,8 @@ import {
   DayoffDetailPage,
   FreeboardPage,
   FreeBoardDetail,
+  ManualPage,
+  ManualDetail,
   NoticePage,
   NoticeDetail,
   ShiftPage,
@@ -172,6 +174,13 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <DayoffPage /> },
               { path: ':id', element: <DayoffDetailPage /> },
+            ],
+          },
+          {
+            path: 'manual',
+            children: [
+              { index: true, element: <ManualPage /> },
+              { path: ':id', element: <ManualDetail /> },
             ],
           },
           {

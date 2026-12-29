@@ -11,8 +11,8 @@ def can_write_post(user, category: CategoryEnum) -> bool:
     if is_system(user):
         return False
 
-    # 공지사항은 관리자만
-    if category == CategoryEnum.notice:
+    # 공지사항, 업무 매뉴얼은 관리자만
+    if category in (CategoryEnum.notice, CategoryEnum.manual):
         return is_admin(user)
 
     # 교대, 휴무는 자동생성
@@ -26,13 +26,17 @@ def can_write_post(user, category: CategoryEnum) -> bool:
     return False
 
 
-def can_update_post(user, post_author_id: int) -> bool:
+def can_update_post(user, post_author_id: int, category: CategoryEnum) -> bool:
     """
     게시글 수정 권한
     """
     # 출근용 계정 접근 불가
     if is_system(user):
         return False
+
+    # 업무 매뉴얼은 관리자끼리 함께 고친다
+    if category == CategoryEnum.manual and is_admin(user):
+        return True
 
     # 작성자만
     return user.id == post_author_id
@@ -46,15 +50,12 @@ def can_delete_post(user, post_author_id: int, category: CategoryEnum) -> bool:
     if is_system(user):
         return False
 
-    # 공지, 교대(대타), 휴무는 관리자만 삭제 가능
-    if category in (CategoryEnum.notice, CategoryEnum.shift, CategoryEnum.dayoff):
+    # 자유게시판을 뺀 글은 관리자만 삭제 가능
+    if category != CategoryEnum.free_board:
         return is_admin(user)
 
     # 자유게시판은 관리자, 작성자
-    if category == CategoryEnum.free_board:
-        return is_admin(user) or (user.id == post_author_id)
-
-    return False
+    return is_admin(user) or (user.id == post_author_id)
 
 
 def can_pin_post(user) -> bool:

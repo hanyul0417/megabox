@@ -73,10 +73,13 @@ import {
   useDeletePostMutation,
   useTogglePinMutation,
 } from '../api/queries';
+import { isWritableCategory, type CommunityCategory } from '../model/category';
 import { formatRelativeTime } from '../model/formatData';
 
 import CommentSection from './comment/CommentSection';
 import { LikeButton } from './LikeButton';
+import { NoticeConfirmButton, NoticeConfirmStatus } from './NoticeConfirm';
+import { PollCard } from './PollCard';
 import { PostEditor } from './PostEditor';
 import { RichText } from './RichText';
 
@@ -100,10 +103,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-type Category = '공지' | '자유게시판' | '근무교대' | '휴무신청';
-type WritableCategory = '공지' | '자유게시판';
-
-const CATEGORY_CONFIG: Record<Category, { label: string; badge: string }> = {
+const CATEGORY_CONFIG: Record<CommunityCategory, { label: string; badge: string }> = {
   공지: {
     label: '공지',
     badge: 'text-red-600',
@@ -120,12 +120,16 @@ const CATEGORY_CONFIG: Record<Category, { label: string; badge: string }> = {
     label: '휴무신청',
     badge: 'text-sky-700',
   },
+  업무매뉴얼: {
+    label: '업무 매뉴얼',
+    badge: 'text-navy-700',
+  },
 };
 
 interface PostDetailPageProps {
   postId: number;
   canWrite?: boolean;
-  fixedCategory?: Category;
+  fixedCategory?: CommunityCategory;
 }
 
 export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostDetailPageProps) {
@@ -175,6 +179,8 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
   const isAdmin = !!user && hasAdminAccess(user.position);
   const profileImageUrl = getAvatarSrc(post.author_profile_image, post.author_gender);
   const canDelete = isMine || isAdmin;
+  // 업무 매뉴얼은 관리자끼리 함께 고친다
+  const canEdit = isMine || (isAdmin && post.category === '업무매뉴얼');
   const config = CATEGORY_CONFIG[post.category] ?? CATEGORY_CONFIG['자유게시판'];
   const isEdited = post.updated_at !== post.created_at;
 
@@ -189,14 +195,8 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
   const fileAttachments = attachments.filter((a) => !a.is_image);
 
   // 수정 에디터에 전달할 카테고리 (작성 가능한 카테고리만)
-  const writableCategory =
-    post.category === '공지' || post.category === '자유게시판'
-      ? (post.category as WritableCategory)
-      : undefined;
-  const writableFixedCategory =
-    fixedCategory === '공지' || fixedCategory === '자유게시판'
-      ? (fixedCategory as WritableCategory)
-      : undefined;
+  const writableCategory = isWritableCategory(post.category) ? post.category : undefined;
+  const writableFixedCategory = isWritableCategory(fixedCategory) ? fixedCategory : undefined;
 
   const handleDelete = async () => {
     if (!confirm('정말 삭제하시겠습니까?')) return;
@@ -316,7 +316,7 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-[110px]">
-                  {isMine && (canWrite ?? true) && writableCategory && (
+                  {canEdit && (canWrite ?? true) && writableCategory && (
                     <DropdownMenuItem
                       onClick={() => setEditorOpen(true)}
                       className="gap-2 cursor-pointer"
@@ -353,6 +353,8 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
           <div className="min-h-[120px] border-t border-gray-100 pt-6">
             <ContentRenderer content={post.content} onOpenLightbox={setLightboxUrl} />
           </div>
+
+          {post.poll && <PollCard postId={post.id} poll={post.poll} />}
 
           {/* 이미지 첨부파일 */}
           {imageAttachments.length > 0 && (
@@ -412,6 +414,15 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
               </div>
             </div>
           )}
+
+          {/* 공지 확인 */}
+          {user &&
+            post.category === '공지' &&
+            (isAdmin ? (
+              <NoticeConfirmStatus postId={post.id} />
+            ) : (
+              <NoticeConfirmButton postId={post.id} confirmed={!!post.confirmed_by_me} />
+            ))}
 
           {/* 좋아요 + 댓글 수 */}
           <div className="flex items-center justify-between border-t border-gray-50 pt-4">

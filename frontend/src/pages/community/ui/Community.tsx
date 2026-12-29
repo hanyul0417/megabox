@@ -1,4 +1,4 @@
-import { Megaphone, MessagesSquare, TextAlignStart } from 'lucide-react';
+import { BookOpen, Megaphone, MessagesSquare, TextAlignStart } from 'lucide-react';
 import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 
@@ -15,17 +15,24 @@ const TABS = [
     color: 'bg-mega',
   },
   {
-    label: '공지사항',
+    label: '공지',
     path: 'notice',
     icon: Megaphone,
     categoryKey: '공지',
     color: 'bg-red-500',
   },
   {
-    label: '자유게시판',
+    label: '자유',
     path: 'freeboard',
     icon: MessagesSquare,
     categoryKey: '자유게시판',
+    color: 'bg-mega',
+  },
+  {
+    label: '매뉴얼',
+    path: 'manual',
+    icon: BookOpen,
+    categoryKey: '업무매뉴얼',
     color: 'bg-mega',
   },
 ] as const;
@@ -55,7 +62,7 @@ export default function Community() {
         icon={<MessagesSquare className="size-5 text-mega" />}
         iconBg="bg-mega-soft"
         title="게시판"
-        description="공지사항, 자유게시판"
+        description="공지사항, 자유게시판, 업무 매뉴얼"
       />
 
       {/* ── 탭 네비게이션 ── */}

@@ -1,4 +1,4 @@
-import { Heart, MessageSquare } from 'lucide-react';
+import { BarChart3, Heart, MessageSquare } from 'lucide-react';
 import { memo } from 'react';
 
 import { formatRelativeTime } from '../model/formatData';
@@ -32,6 +32,7 @@ const CATEGORY_CONFIG: Record<string, { label: string; text: string }> = {
   자유게시판: { label: '자유', text: 'text-mega' },
   휴무신청: { label: '휴무신청', text: 'text-sky-700' },
   근무교대: { label: '근무교대', text: 'text-green-600' },
+  업무매뉴얼: { label: '매뉴얼', text: 'text-navy-700' },
 };
 
 const DEFAULT_CONFIG = { label: '기타', text: 'text-gray-500' };
@@ -135,6 +136,12 @@ export const PostCard = memo(({ post, onClick, showCategory = true }: PostCardPr
             <span className="inline-flex items-center gap-1 text-[13px] text-rose-500">
               <Heart className="size-4 fill-rose-400 text-rose-400" />
               {likes}
+            </span>
+          )}
+          {post.has_poll && (
+            <span className="inline-flex items-center gap-1 text-[13px] text-mega">
+              <BarChart3 className="size-4" />
+              투표
             </span>
           )}
           <span className="inline-flex items-center gap-1 text-[13px] text-gray-500">

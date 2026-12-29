@@ -341,6 +341,17 @@ def run_migrations(engine):
                     "COMMENT '최소 수량(낱개). 이보다 적으면 발주를 추천 (NULL=추천 안 함)'"
                 ))
 
+        # 게시판에 업무 매뉴얼 추가 (마지막에 덧붙이므로 기존 글은 그대로다)
+        post_category = next(
+            c["type"] for c in inspector.get_columns("community_post") if c["name"] == "category"
+        )
+        if "manual" not in post_category.enums:
+            conn.execute(text(
+                "ALTER TABLE community_post MODIFY category "
+                "ENUM('notice', 'free_board', 'dayoff', 'shift', 'manual') NOT NULL "
+                "COMMENT '공지, 자유게시판, 휴무신청, 근무교대, 업무매뉴얼'"
+            ))
+
         # 약관 동의와 연락처 공개 설정
         user_cols_terms = [c["name"] for c in inspector.get_columns("users")]
         if "terms_version" not in user_cols_terms:

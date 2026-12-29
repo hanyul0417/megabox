@@ -1,3 +1,42 @@
+export type CommunityCategoryDTO = '공지' | '자유게시판' | '근무교대' | '휴무신청' | '업무매뉴얼';
+
+// 투표
+export interface CreatePollDTO {
+  options: string[];
+  multiple: boolean;
+  anonymous: boolean;
+  closes_on: string | null;
+}
+
+export interface PollDTO {
+  multiple: boolean;
+  anonymous: boolean;
+  closes_on: string | null;
+  is_closed: boolean;
+  voter_count: number;
+  options: {
+    id: number;
+    text: string;
+    count: number;
+    voted_by_me: boolean;
+    /** 익명 투표면 비어 있다 */
+    voters: string[];
+  }[];
+}
+
+// 공지 확인 현황
+export interface NoticeConfirmUserDTO {
+  user_id: number;
+  name: string;
+  position: string;
+  confirmed_at: string | null;
+}
+
+export interface NoticeConfirmationsDTO {
+  confirmed: NoticeConfirmUserDTO[];
+  unconfirmed: NoticeConfirmUserDTO[];
+}
+
 // 첨부파일 DTO
 export interface AttachmentDTO {
   id: number;
@@ -21,7 +60,8 @@ export interface MentionedUserDTO {
 export interface CreatePostRequestDTO {
   title: string;
   content: string;
-  category: '공지' | '자유게시판' | '근무교대' | '휴무신청';
+  category: CommunityCategoryDTO;
+  poll?: CreatePollDTO;
 }
 
 export interface CreatePostResponseDTO {
@@ -54,7 +94,7 @@ export interface CommentDTO {
 // 게시글 DTO
 export interface CommunityPostDTO {
   id: number;
-  category: '공지' | '자유게시판' | '근무교대' | '휴무신청';
+  category: CommunityCategoryDTO;
   title: string;
   content: string;
   author_id: number;
@@ -73,6 +113,11 @@ export interface CommunityPostDTO {
   /** 관리자에 의해 상단 고정된 게시글 여부 */
   is_pinned?: boolean;
   attachments?: AttachmentDTO[];
+  /** 목록에서만 내려온다 */
+  has_poll?: boolean;
+  /** 아래는 상세에서만 내려온다 */
+  poll?: PollDTO | null;
+  confirmed_by_me?: boolean;
 }
 
 // 고정 게시글 DTO (제목만)

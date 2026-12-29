@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.modules.community import services
+from app.modules.community import confirm_services, poll_services, services
 from app.modules.community.models import CategoryEnum
 from app.modules.community.schemas import (
     AttachmentResponse,
@@ -13,10 +13,13 @@ from app.modules.community.schemas import (
     CommentCreate,
     CommentResponse,
     CommentUpdate,
+    NoticeConfirmationsResponse,
     OrderBy,
     PaginatedResponse,
     PaginationParams,
     PinnedPostResponse,
+    PollResponse,
+    PollVoteRequest,
     PostCreate,
     PostListResponse,
     PostResponse,
@@ -105,7 +108,7 @@ def create_post(
     """
     게시글 생성
     - 자유게시판: 모두(출근용 제외)
-    - 공지: 관리자
+    - 공지, 업무 매뉴얼: 관리자
     - 교대(대타)/휴무: 자동생성(사용자x)
     """
     return services.create_post(db, user, data)
@@ -216,6 +219,42 @@ def delete_post(
     user=Depends(get_community_user),
 ):
     return services.delete_post(db, user, post_id)
+
+
+# 투표 API -----
+@router.put(
+    "/posts/{post_id}/vote", response_model=PollResponse, summary="투표 (빈 목록이면 취소)"
+)
+def vote_poll(
+    post_id: int,
+    data: PollVoteRequest,
+    db: Session = Depends(get_db),
+    user=Depends(get_community_user),
+):
+    return poll_services.vote(db, user, post_id, data.option_ids)
+
+
+# 공지 확인 API -----
+@router.post("/posts/{post_id}/confirm", summary="공지 확인")
+def confirm_notice(
+    post_id: int,
+    db: Session = Depends(get_db),
+    user=Depends(get_community_user),
+):
+    return confirm_services.confirm(db, user, post_id)
+
+
+@router.get(
+    "/posts/{post_id}/confirmations",
+    response_model=NoticeConfirmationsResponse,
+    summary="공지 확인 현황 (관리자)",
+)
+def notice_confirmations(
+    post_id: int,
+    db: Session = Depends(get_db),
+    user=Depends(get_community_user),
+):
+    return confirm_services.get_confirmations(db, user, post_id)
 
 
 # 게시글 좋아요 API -----

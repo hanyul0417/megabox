@@ -5,5 +5,7 @@ export { default as ShiftPage } from './ui/shift/ShiftPage';
 export { default as ShiftDetailPage } from './ui/shift/ShiftDetailPage';
 export { default as DayoffPage } from './ui/dayoff/DayoffPage';
 export { default as DayoffDetailPage } from './ui/dayoff/DayoffDetailPage';
+export { default as ManualPage } from './ui/manual/ManualPage';
+export { default as ManualDetail } from './ui/manual/ManualDetail';
 export { default as FreeboardPage } from './ui/freeboard/FreeboardPage';
 export { default as FreeBoardDetail } from './ui/freeboard/FreeboardDetail';

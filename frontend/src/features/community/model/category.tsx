@@ -2,7 +2,14 @@ import { Megaphone, CloudOff, CalendarSync, MessagesSquare } from 'lucide-react'
 
 import type { ReactElement } from 'react';
 
-export type CommunityCategory = '공지' | '자유게시판' | '근무교대' | '휴무신청';
+export type CommunityCategory = '공지' | '자유게시판' | '근무교대' | '휴무신청' | '업무매뉴얼';
+
+/** 직접 글을 쓰는 게시판 */
+export type WritableCategory = Exclude<CommunityCategory, '근무교대' | '휴무신청'>;
+
+export function isWritableCategory(category?: CommunityCategory): category is WritableCategory {
+  return !!category && !isSystemGeneratedCategory(category);
+}
 
 export interface CategoryHolder {
   category: string;

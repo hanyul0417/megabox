@@ -12,7 +12,9 @@ import type {
   CreatePostResponseDTO,
   GetCommunityPostsParams,
   GetPinnedPostsParams,
+  NoticeConfirmationsDTO,
   PinnedPostDTO,
+  PollDTO,
   UserSearchResultDTO,
 } from './dto';
 
@@ -43,6 +45,24 @@ export const updatePost = (id: number, data: Partial<CreatePostRequestDTO>) =>
 export const deletePost = (id: number) =>
   apiClient.delete<{ success: boolean }>({
     url: `/api/community/posts/${id}`,
+  });
+
+// 🔖 투표 (빈 배열이면 취소)
+export const votePoll = (postId: number, optionIds: number[]) =>
+  apiClient.put<PollDTO>({
+    url: `/api/community/posts/${postId}/vote`,
+    data: { option_ids: optionIds },
+  });
+
+// 🔖 공지 확인
+export const confirmNotice = (postId: number) =>
+  apiClient.post<{ post_id: number; confirmed_by_me: boolean }>({
+    url: `/api/community/posts/${postId}/confirm`,
+  });
+
+export const getNoticeConfirmations = (postId: number) =>
+  apiClient.get<NoticeConfirmationsDTO>({
+    url: `/api/community/posts/${postId}/confirmations`,
   });
 
 // 🔖 게시글 고정 (관리자)
