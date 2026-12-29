@@ -22,6 +22,7 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
   'shared-files': lazy(() => import('@/features/shared-files/ui/SharedFileManagement')),
   printouts: lazy(() => import('@/features/printout/ui/PrintAll')),
   films: lazy(() => import('@/features/film/ui/FilmManagement')),
+  'lost-found': lazy(() => import('@/features/lost-found/ui/LostFoundManagement')),
 
   'concession-stock': lazy(() => import('@/features/concession/ui/StockManagement')),
   'concession-orders': lazy(() => import('@/features/concession/ui/OrderManagement')),
@@ -44,6 +45,7 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
   contracts: lazy(() => import('@/features/contract/ui/ContractManagement')),
   resignations: lazy(() => import('@/features/contract/ui/ResignationManagement')),
   attendance: lazy(() => import('@/features/admin/ui/AttendanceManager')),
+  'attendance-issues': lazy(() => import('@/features/attendance-issue/ui/AttendanceIssues')),
   payroll: lazy(() => import('@/features/admin/ui/UserPayrollHistoryTab')),
   uniforms: lazy(() => import('@/features/admin/ui/UniformManagement')),
   'fixed-dayoffs': lazy(() => import('@/features/admin/ui/FixedDayoffManagement')),
@@ -56,6 +58,7 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
   'shift-presets': lazy(() => import('@/features/admin/ui/ShiftPresetManagement')),
   'work-rules': lazy(() => import('@/features/admin/ui/DayoffLimitManagement')),
   broadcast: lazy(() => import('@/features/admin/ui/AdminBroadcast')),
+  'audit-logs': lazy(() => import('@/features/audit-log/ui/AuditLogList')),
 };
 
 /** 예전 탭 주소(/admin?category=…&tab=…)로 들어오면 새 주소로 보낸다 */

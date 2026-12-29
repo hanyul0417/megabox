@@ -169,8 +169,13 @@ def update_user(
     admin: User = Depends(get_current_admin),
 ):
     try:
+        changes = services.describe_user_changes(db, memberId, payload)
         user = services.update_user(db, memberId, payload)
-        write_audit_log(db, "ADMIN_USER_UPDATED", actor_id=admin.id, target_user_id=memberId)
+        if changes["fields"]:
+            write_audit_log(
+                db, "ADMIN_USER_UPDATED", actor_id=admin.id, target_user_id=memberId,
+                details=changes,
+            )
         db.commit()
         return user
     except LookupError as e:

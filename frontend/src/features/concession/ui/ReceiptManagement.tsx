@@ -5,9 +5,7 @@ import { useState } from 'react';
 import { useDeleteReceiptMutation, useReceiptsQuery } from '../api/queries';
 import { formatBoxes } from '../model/boxLine';
 import { formatNumber } from '../model/number';
-import { useMonthParam } from '../model/useMonthParam';
 
-import MonthNav from './MonthNav';
 import PendingOrders from './PendingOrders';
 import ReceiptDialog from './ReceiptDialog';
 import VendorLinesDialog from './VendorLinesDialog';
@@ -16,6 +14,7 @@ import type { ReceiptDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
+import MonthNav from '@/shared/components/ui/MonthNav';
 import QueryState from '@/shared/components/ui/QueryState';
 import SearchBox from '@/shared/components/ui/SearchBox';
 import {
@@ -27,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/components/ui/table';
+import { useMonthParam } from '@/shared/lib/useMonthParam';
 
 type OpenDialog = { type: 'create' } | { type: 'edit' | 'delete'; receipt: ReceiptDTO };
 

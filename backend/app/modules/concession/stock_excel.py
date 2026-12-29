@@ -14,14 +14,15 @@ from sqlalchemy.orm import Session
 from app.modules.concession import excel, services
 from app.modules.concession.models import Product, StockItem, StockMonth
 
-INFO_HEADERS = ["업체", "품목명", "단위", "용량", "박스당 수량", "연결 상품"]
-INFO_WIDTHS = [16, 28, 8, 12, 12, 30]
+INFO_HEADERS = ["업체", "품목명", "단위", "용량", "박스당 수량", "최소 수량", "연결 상품"]
+INFO_WIDTHS = [16, 28, 8, 12, 12, 12, 30]
 
 INFO_COLUMNS = {
     "vendor": ("업체", "업체명"),
     "unit": ("단위",),
     "capacity": ("용량",),
     "pack_size": ("박스당수량",),
+    "min_quantity": ("최소수량",),
     "products": ("연결상품",),
 }
 # 열 이름, 소수 자리
@@ -51,6 +52,7 @@ def _info(row: dict, links: dict[int, list[dict]]) -> list:
         row["unit"],
         row["capacity"],
         _number(row["pack_size"]),
+        _number(row["min_quantity"]),
         products or None,
     ]
 
@@ -174,6 +176,11 @@ def upload(db: Session, month: str, file: UploadFile) -> dict:
             info["pack_size"] = excel.parse_decimal(row["pack_size"])
             if not info["pack_size"]:
                 errors.append(f"{number}행 박스당 수량 오류({row['pack_size'][:20]})")
+        if row["min_quantity"]:
+            info["min_quantity"] = excel.parse_decimal(row["min_quantity"])
+            if info["min_quantity"] is None:
+                errors.append(f"{number}행 최소 수량 오류({row['min_quantity'][:20]})")
+            info["min_quantity"] = info["min_quantity"] or None  # 0 이면 추천하지 않는다
         values = {}
         for key, (title, places) in INPUTS.items():
             if row[key]:

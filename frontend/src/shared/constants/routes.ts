@@ -23,6 +23,7 @@ export const ADMIN_ROUTES = {
   HANDOVER: '/admin/common/handover',
   SHARED_FILES: '/admin/common/files',
   FILMS: '/admin/common/films',
+  LOST_FOUND: '/admin/common/lost-found',
   PRINTOUTS: '/admin/common/printouts',
   CONCESSION_STOCK: '/admin/concession/stock',
   CONCESSION_ORDERS: '/admin/concession/orders',
@@ -36,6 +37,7 @@ export const ADMIN_ROUTES = {
   CONTRACTS: '/admin/cs/staff/contracts',
   RESIGNATIONS: '/admin/cs/staff/resignations',
   ATTENDANCE: '/admin/cs/staff/attendance',
+  ATTENDANCE_ISSUES: '/admin/cs/staff/attendance-issues',
   PAYROLL: '/admin/cs/staff/payroll',
   UNIFORMS: '/admin/cs/staff/uniforms',
   FIXED_DAYOFFS: '/admin/cs/staff/fixed-dayoffs',
@@ -46,4 +48,5 @@ export const ADMIN_ROUTES = {
   SHIFT_PRESETS: '/admin/cs/operations/shift-presets',
   WORK_RULES: '/admin/cs/operations/work-rules',
   BROADCAST: '/admin/cs/operations/broadcast',
+  AUDIT_LOGS: '/admin/cs/operations/audit-logs',
 } as const;

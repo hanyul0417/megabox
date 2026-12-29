@@ -46,6 +46,9 @@ class StockItem(CreatedAtMixin, Base):
     pack_size = Column(
         Quantity, nullable=False, default=1, server_default="1", comment="박스당 수량"
     )
+    min_quantity = Column(
+        Quantity, nullable=True, comment="최소 수량(낱개). 이보다 적으면 발주를 추천 (NULL=추천 안 함)"
+    )
     deleted_month = Column(
         String(7), nullable=True, comment="삭제한 월(YYYY-MM). 이 달부터 재고표에서 빠진다"
     )

@@ -1,11 +1,12 @@
-from decimal import Decimal
+from collections import defaultdict
+from decimal import ROUND_CEILING, Decimal
 
 from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.modules.concession import services
-from app.modules.concession.models import OrderLine, PurchaseOrder, StockReceipt
+from app.modules.concession.models import OrderLine, ProductSale, PurchaseOrder, StockReceipt
 from app.modules.concession.schemas import (
     OrderLineStatusRequest,
     OrderRequest,
@@ -116,6 +117,35 @@ def list_pending(db: Session) -> list[dict]:
         .all()
     )
     return _responses(db, orders, {line.id for line in lines})
+
+
+def recommend(db: Session) -> dict:
+    """재고와 입고 예정을 더해도 최소 수량보다 적은 품목과, 채우는 데 필요한 박스 수"""
+    month = services.this_month()
+    rows = [row for row in services.get_stock(db, month)["rows"] if row["min_quantity"]]
+
+    lines = _pending_lines(db).all()
+    received = _received(db, [line.id for line in lines])
+    incoming: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    for line in lines:
+        incoming[line.item_id] += (line.quantity - received.get(line.id, ZERO)) * line.pack_size
+
+    items = []
+    for row in rows:
+        stock = row["expected"] if row["actual_input"] is None else row["actual_input"]
+        coming = incoming[row["item_id"]]
+        shortage = row["min_quantity"] - stock - coming
+        if shortage > 0:
+            boxes = (shortage / row["pack_size"]).to_integral_value(ROUND_CEILING)
+            items.append({**row, "stock": stock, "incoming": coming, "boxes": int(boxes)})
+    has_sales = db.query(ProductSale).filter(
+        ProductSale.month == month, ProductSale.quantity > 0
+    )
+    return {
+        "configured": len(rows),
+        "has_sales": has_sales.first() is not None,
+        "items": items,
+    }
 
 
 def _get_editable_order(db: Session, order_id: int) -> PurchaseOrder:

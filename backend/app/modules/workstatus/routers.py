@@ -29,9 +29,9 @@ from app.core.database import get_db
 from app.core.security import get_current_admin, get_current_user
 from app.modules.auth.models import PositionEnum, StatusEnum, User
 from app.modules.auth.services import verify_password
-from app.modules.workstatus import models, schemas
+from app.modules.workstatus import issues, models, schemas
 from app.modules.workstatus.models import AttendanceEvent, AttendanceRoundingHistory, EventType
-from app.modules.workstatus.services import AttendanceService
+from app.modules.workstatus.services import AttendanceService, round_time_15min
 from app.utils.permission_utils import is_system
 
 router = APIRouter()
@@ -538,6 +538,20 @@ def admin_monthly_attendance(
         records=[schemas.DailySummary(**r) for r in records],
         total=len(records),
     )
+
+
+@router.get(
+    "/admin/issues",
+    response_model=List[schemas.AttendanceIssue],
+    summary="[관리자] 월별 근태 이상 (지각, 미출근, 퇴근 누락)",
+)
+def admin_attendance_issues(
+    year: int = Query(..., ge=2000, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    db: Session = Depends(get_db),
+    _admin=Depends(get_current_admin),
+):
+    return issues.list_issues(db, year, month)
 
 
 @router.get(
@@ -1102,25 +1116,6 @@ def admin_delete_record(
 # 시간 보정 API
 # ════════════════════════════════════════════════════════
 
-def _round_time_15min(t: time) -> time:
-    """
-    출퇴근 시간을 15분 단위로 보정.
-    01~14분 → :00 / 15~29분 → :15 / 30~45분 → :45 / 46~59분 → 다음 시 :00
-    """
-    m = t.minute
-    h = t.hour
-    if m == 0:
-        return time(h, 0, 0)
-    elif m <= 14:
-        return time(h, 0, 0)
-    elif m <= 29:
-        return time(h, 15, 0)
-    elif m <= 45:
-        return time(h, 45, 0)
-    else:
-        return time((h + 1) % 24, 0, 0)
-
-
 @router.post(
     "/admin/round-times",
     response_model=schemas.RoundTimesResponse,
@@ -1156,7 +1151,7 @@ def admin_round_times(
 
     for ev in events:
         original = ev.event_time
-        rounded = _round_time_15min(original)
+        rounded = round_time_15min(original)
         snapshot.append({
             "event_id": ev.id,
             "user_id": ev.user_id,

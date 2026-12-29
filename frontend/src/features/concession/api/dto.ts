@@ -12,6 +12,8 @@ export interface StockItemDTO {
   capacity: string | null;
   /** 박스당 수량 */
   pack_size: number;
+  /** 최소 수량(낱개). null 이면 발주를 추천하지 않는다 */
+  min_quantity: number | null;
   /** 최근 박스 단가 */
   last_price: number | null;
   /** 이 품목이 빠지는 상품과, 상품 1개를 팔 때 빠지는 수량 */
@@ -24,6 +26,7 @@ export interface SaveStockItemRequestDTO {
   unit: string;
   capacity: string;
   pack_size: number;
+  min_quantity: number | null;
   products: { product_id: number; quantity: number }[];
   /** true 면 지난달 기록까지 새 연결로 다시 계산, false 면 이번 달부터 적용 */
   apply_to_past: boolean;
@@ -107,6 +110,30 @@ export interface CreateReceiptsRequestDTO {
 
 export interface UpdateReceiptRequestDTO extends BoxAmountDTO {
   received_date: string;
+}
+
+export interface RecommendedItemDTO {
+  item_id: number;
+  vendor_id: number;
+  vendor_name: string;
+  name: string;
+  unit: string;
+  capacity: string | null;
+  pack_size: number;
+  stock: number;
+  /** 발주했지만 아직 들어오지 않은 수량 */
+  incoming: number;
+  min_quantity: number;
+  /** 최소 수량을 채우는 데 필요한 박스 수 */
+  boxes: number;
+}
+
+export interface RecommendationsDTO {
+  /** 최소 수량을 정한 품목 수 */
+  configured: number;
+  /** 이번 달 판매수량을 넣었는지 */
+  has_sales: boolean;
+  items: RecommendedItemDTO[];
 }
 
 /** waiting=입고 대기, later=추후 입고, missing=안 들어옴, done=입고 완료 */

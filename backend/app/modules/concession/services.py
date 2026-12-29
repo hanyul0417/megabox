@@ -35,7 +35,7 @@ DEFAULT_VENDOR = "기타"
 FIRST_MONTH = "0000-01"
 
 
-def _this_month() -> str:
+def this_month() -> str:
     return now_kst().strftime("%Y-%m")
 
 
@@ -143,7 +143,7 @@ def _check_item_name(db: Session, name: str, except_id: int | None = None) -> No
 def product_links(db: Session) -> dict[int, list[dict]]:
     """품목별로 연결된 상품 (이번 달 구성 기준)"""
     recipes = _load_recipes(db)
-    month = _this_month()
+    month = this_month()
     links = defaultdict(list)
     for product in db.query(Product).filter(Product.is_active).order_by(Product.code):
         for component in _recipe_at(recipes[product.id], month):
@@ -174,6 +174,7 @@ def list_items(db: Session) -> list[dict]:
             "unit": item.unit,
             "capacity": item.capacity,
             "pack_size": item.pack_size,
+            "min_quantity": item.min_quantity,
             "last_price": prices.get(item.id),
             "products": links[item.id],
         }
@@ -220,7 +221,7 @@ def save_product_links(
     if not set().union(*links.values()) <= set(product_ids):
         raise HTTPException(400, "삭제되었거나 없는 상품이 있습니다.")
     recipes = _load_recipes(db)
-    month = _this_month()
+    month = this_month()
     for product_id in product_ids:
         current = {c.item_id: c.quantity for c in _recipe_at(recipes[product_id], month)}
         wanted = {i: q for i, q in current.items() if i not in links}
@@ -238,7 +239,7 @@ def delete_item(db: Session, item_id: int) -> None:
         raise HTTPException(409, f"'{used[0]['name']}'{more} 상품과의 연결을 먼저 빼 주세요.")
     if order_services.has_pending(db, item_id):
         raise HTTPException(409, "입고를 기다리는 발주가 있습니다. 입고 메뉴에서 먼저 처리해 주세요.")
-    item.deleted_month = _this_month()
+    item.deleted_month = this_month()
     db.commit()
 
 
@@ -365,6 +366,7 @@ def get_stock(db: Session, month: str) -> dict:
                 "unit": item.unit,
                 "capacity": item.capacity,
                 "pack_size": item.pack_size,
+                "min_quantity": item.min_quantity,
                 "product_count": len(links[item.id]),
                 **row,
             }
@@ -460,7 +462,7 @@ def _get_product(db: Session, product_id: int) -> Product:
 def list_products(db: Session) -> list[dict]:
     items = {item.id: item for item in db.query(StockItem)}
     recipes = _load_recipes(db)
-    month = _this_month()
+    month = this_month()
     return [
         {
             "id": product.id,
@@ -487,7 +489,7 @@ def _save_recipe(
     recipes: list[ProductRecipe],
     apply_to_past: bool,
 ) -> None:
-    month = _this_month()
+    month = this_month()
     current = {c.item_id: c.quantity for c in _recipe_at(recipes, month)}
     if wanted == current and not (apply_to_past and len(recipes) > 1):
         return

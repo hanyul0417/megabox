@@ -6,6 +6,7 @@ from app.modules.admin.routers.admin import (
     holiday_router,
     shift_preset_router,
 )
+from app.modules.admin.routers.audit import router as audit_router
 from app.modules.admin.routers.dashboard import router as dashboard_router
 from app.modules.wage.routers import admin_router as wage_admin_router
 
@@ -67,6 +68,12 @@ api_router.include_router(
     dashboard_router,
     prefix="/admin",
     tags=["관리자대시보드"],
+)
+
+api_router.include_router(
+    audit_router,
+    prefix="/admin",
+    tags=["변경이력"],
 )
 
 api_router.include_router(

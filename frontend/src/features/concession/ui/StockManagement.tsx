@@ -13,9 +13,7 @@ import {
   useVendorsQuery,
 } from '../api/queries';
 import { formatNumber, PRICE_DECIMALS, QUANTITY_DECIMALS } from '../model/number';
-import { useMonthParam } from '../model/useMonthParam';
 
-import MonthNav from './MonthNav';
 import NumberCell from './NumberCell';
 import StockItemDialog from './StockItemDialog';
 import VendorDialog from './VendorDialog';
@@ -32,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import ExcelButtons from '@/shared/components/ui/ExcelButtons';
+import MonthNav from '@/shared/components/ui/MonthNav';
 import QueryState from '@/shared/components/ui/QueryState';
 import SearchBox from '@/shared/components/ui/SearchBox';
 import {
@@ -44,6 +43,7 @@ import {
   TableRow,
 } from '@/shared/components/ui/table';
 import { ADMIN_ROUTES } from '@/shared/constants/routes';
+import { useMonthParam } from '@/shared/lib/useMonthParam';
 import { cn } from '@/shared/lib/utils';
 
 const NUMBER_CELL = 'px-2 py-1.5 text-right tabular-nums';

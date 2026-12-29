@@ -334,6 +334,13 @@ def run_migrations(engine):
                     "REFERENCES concession_order_line (id)"
                 ))
 
+            item_cols = [c["name"] for c in inspect(conn).get_columns("concession_stock_item")]
+            if "min_quantity" not in item_cols:
+                conn.execute(text(
+                    "ALTER TABLE concession_stock_item ADD COLUMN min_quantity DECIMAL(12, 3) NULL "
+                    "COMMENT '최소 수량(낱개). 이보다 적으면 발주를 추천 (NULL=추천 안 함)'"
+                ))
+
         # 약관 동의와 연락처 공개 설정
         user_cols_terms = [c["name"] for c in inspector.get_columns("users")]
         if "terms_version" not in user_cols_terms:

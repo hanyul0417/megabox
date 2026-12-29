@@ -6,6 +6,7 @@ import {
   useSaveStockItemMutation,
   useVendorsQuery,
 } from '../api/queries';
+import { toText } from '../model/boxLine';
 import { parseNumberText, QUANTITY_DECIMALS } from '../model/number';
 
 import NumberInput from './NumberInput';
@@ -44,6 +45,7 @@ const StockItemDialog = ({ item, defaultVendorId, onClose }: StockItemDialogProp
   const [unit, setUnit] = useState(item?.unit ?? 'EA');
   const [capacity, setCapacity] = useState(item?.capacity ?? '');
   const [packSize, setPackSize] = useState(String(item?.pack_size ?? 1));
+  const [minQuantity, setMinQuantity] = useState(toText(item?.min_quantity));
   const [links, setLinks] = useState<ProductLink[]>(
     (item?.products ?? []).map(({ product_id, code, name, quantity }) => ({
       productId: product_id,
@@ -78,6 +80,8 @@ const StockItemDialog = ({ item, defaultVendorId, onClose }: StockItemDialogProp
           unit: unit.trim(),
           capacity: capacity.trim(),
           pack_size: Number(packSize),
+          // 0 도 추천하지 않는다는 뜻으로 본다
+          min_quantity: parseNumberText(minQuantity) || null,
           products: links.map(({ productId, quantity }) => ({
             product_id: productId,
             quantity: Number(quantity),
@@ -110,7 +114,8 @@ const StockItemDialog = ({ item, defaultVendorId, onClose }: StockItemDialogProp
         <DialogHeader>
           <DialogTitle>{item ? '재고 품목 수정' : '재고 품목 추가'}</DialogTitle>
           <DialogDescription>
-            박스당 수량을 적어 두면 입고할 때 박스 수만 넣어도 낱개로 환산됩니다.
+            박스당 수량을 적어 두면 입고할 때 박스 수만 넣어도 낱개로 환산됩니다. 재고가 최소
+            수량(낱개)보다 적어지면 발주 메뉴에서 추천합니다.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -136,7 +141,7 @@ const StockItemDialog = ({ item, defaultVendorId, onClose }: StockItemDialogProp
               />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="space-y-1.5">
               <Label htmlFor="stock-item-unit">단위</Label>
               <Input
@@ -166,6 +171,18 @@ const StockItemDialog = ({ item, defaultVendorId, onClose }: StockItemDialogProp
                 decimals={QUANTITY_DECIMALS}
                 value={packSize}
                 onChange={setPackSize}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="stock-item-min">
+                최소 수량{' '}
+                <span className="text-xs leading-none font-normal text-gray-500">(선택)</span>
+              </Label>
+              <NumberInput
+                id="stock-item-min"
+                decimals={QUANTITY_DECIMALS}
+                value={minQuantity}
+                onChange={setMinQuantity}
               />
             </div>
           </div>

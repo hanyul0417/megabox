@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import math
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Dict, List, Optional
 
@@ -504,6 +504,25 @@ class AttendanceService:
 # ─────────────────────────────────────────────────────────
 # 유틸
 # ─────────────────────────────────────────────────────────
+def round_time_15min(t: time) -> time:
+    """
+    출퇴근 시간을 15분 단위로 보정.
+    01~14분 → :00 / 15~29분 → :15 / 30~45분 → :45 / 46~59분 → 다음 시 :00
+    """
+    m = t.minute
+    h = t.hour
+    if m == 0:
+        return time(h, 0, 0)
+    elif m <= 14:
+        return time(h, 0, 0)
+    elif m <= 29:
+        return time(h, 15, 0)
+    elif m <= 45:
+        return time(h, 45, 0)
+    else:
+        return time((h + 1) % 24, 0, 0)
+
+
 def _check_break_warning(total_net_min: int, break_min: int) -> Optional[str]:
     """
     근로기준법 제54조: 근무시간 4h↑ → 30분, 8h↑ → 1시간 휴게 보장

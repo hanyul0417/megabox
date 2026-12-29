@@ -12,7 +12,7 @@ import { formatNumber } from '../model/number';
 import BoxLineList from './BoxLineList';
 import VendorSelect from './VendorSelect';
 
-import type { OrderDTO } from '../api/dto';
+import type { OrderDTO, RecommendedItemDTO } from '../api/dto';
 import type { BoxLine, BoxLineEdit } from '../model/boxLine';
 
 import { Button } from '@/shared/components/ui/button';
@@ -36,6 +36,8 @@ interface VendorLinesDialogProps {
   /** order: 발주 등록·수정, receipt: 발주 없이 직접 입고 */
   mode: 'order' | 'receipt';
   order?: OrderDTO;
+  /** 발주 추천에서 열었을 때 미리 채울 한 업체의 품목 */
+  recommended?: RecommendedItemDTO[];
   defaultDate: string;
   onSaved: (date: string) => void;
   onClose: () => void;
@@ -45,25 +47,32 @@ interface VendorLinesDialogProps {
 const VendorLinesDialog = ({
   mode,
   order,
+  recommended = [],
   defaultDate,
   onSaved,
   onClose,
 }: VendorLinesDialogProps) => {
   const isOrder = mode === 'order';
-  const [vendorId, setVendorId] = useState<number | null>(order?.vendor_id ?? null);
+  const [vendorId, setVendorId] = useState<number | null>(
+    order?.vendor_id ?? recommended[0]?.vendor_id ?? null,
+  );
   const [date, setDate] = useState(order?.order_date ?? defaultDate);
   const [search, setSearch] = useState('');
   const [edits, setEdits] = useState<Record<number, BoxLineEdit>>(() =>
-    Object.fromEntries(
-      (order?.lines ?? []).map((line) => [
-        line.item_id,
-        {
-          quantity: String(line.quantity),
-          packSize: String(line.pack_size),
-          price: toText(line.unit_price),
-        },
-      ]),
-    ),
+    Object.fromEntries<BoxLineEdit>([
+      ...recommended.map((item) => [item.item_id, { quantity: String(item.boxes) }] as const),
+      ...(order?.lines ?? []).map(
+        (line) =>
+          [
+            line.item_id,
+            {
+              quantity: String(line.quantity),
+              packSize: String(line.pack_size),
+              price: toText(line.unit_price),
+            },
+          ] as const,
+      ),
+    ]),
   );
   const { data: vendors = [] } = useVendorsQuery();
   const itemsQuery = useStockItemsQuery();

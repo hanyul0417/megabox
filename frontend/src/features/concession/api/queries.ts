@@ -16,6 +16,7 @@ import {
   getPendingOrders,
   getProducts,
   getReceipts,
+  getRecommendations,
   getSales,
   getStockItems,
   getStockSheet,
@@ -46,6 +47,12 @@ export const useOrdersQuery = (month: string) =>
 
 export const usePendingOrdersQuery = () =>
   useQuery({ queryKey: QUERY_KEYS.concession.pendingOrders(), queryFn: getPendingOrders });
+
+export const useRecommendationsQuery = () =>
+  useQuery({
+    queryKey: QUERY_KEYS.concession.recommendations(),
+    queryFn: getRecommendations,
+  });
 
 export const useStockItemsQuery = () =>
   useQuery({ queryKey: QUERY_KEYS.concession.items(), queryFn: getStockItems });

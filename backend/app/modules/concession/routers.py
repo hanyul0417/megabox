@@ -19,6 +19,7 @@ from app.modules.concession.schemas import (
     ReceiptResponse,
     ReceiptUpdateRequest,
     ReceiveRequest,
+    RecommendationResponse,
     SaleRequest,
     SaleResponse,
     SaleUploadResponse,
@@ -124,6 +125,13 @@ def list_orders(month: Month, db: Session = Depends(get_db)):
 @router.get("/orders/pending", response_model=list[OrderResponse], summary="입고 대기 중인 발주")
 def list_pending_orders(db: Session = Depends(get_db)):
     return order_services.list_pending(db)
+
+
+@router.get(
+    "/orders/recommendations", response_model=RecommendationResponse, summary="발주 추천"
+)
+def list_recommendations(db: Session = Depends(get_db)):
+    return order_services.recommend(db)
 
 
 @router.post("/orders", status_code=NO_CONTENT, summary="발주 등록")

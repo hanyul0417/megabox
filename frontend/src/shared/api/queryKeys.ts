@@ -71,6 +71,9 @@
     uniformStock: () => [...QUERY_KEYS.admin.base, 'uniform-stock'] as const,
     dayoffSetting: () => [...QUERY_KEYS.admin.base, 'dayoff-setting'] as const,
     deletedUsers: () => [...QUERY_KEYS.admin.base, 'deleted-users'] as const,
+    attendanceIssues: (month: string) =>
+      [...QUERY_KEYS.admin.base, 'attendance-issues', month] as const,
+    auditLogs: (month: string) => [...QUERY_KEYS.admin.base, 'audit-logs', month] as const,
     broadcastContacts: () => [...QUERY_KEYS.admin.base, 'broadcast-contacts'] as const,
   },
 
@@ -121,6 +124,7 @@
     items: () => [...QUERY_KEYS.concession.base, 'items'] as const,
     orders: (month: string) => [...QUERY_KEYS.concession.base, 'orders', month] as const,
     pendingOrders: () => [...QUERY_KEYS.concession.base, 'orders', 'pending'] as const,
+    recommendations: () => [...QUERY_KEYS.concession.base, 'recommendations'] as const,
     stock: (month: string) => [...QUERY_KEYS.concession.base, 'stock', month] as const,
     receipts: (month: string) => [...QUERY_KEYS.concession.base, 'receipts', month] as const,
     products: () => [...QUERY_KEYS.concession.base, 'products'] as const,

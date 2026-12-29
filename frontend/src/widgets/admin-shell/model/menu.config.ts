@@ -84,6 +84,12 @@ const SECTIONS = [
         path: ADMIN_ROUTES.FILMS,
         description: '입고된 영화 파일과 상영관 전송, KDM 기간을 관리합니다.',
       },
+      {
+        key: 'lost-found',
+        label: '분실물',
+        path: ADMIN_ROUTES.LOST_FOUND,
+        description: '출퇴근 화면에서 등록한 습득물과 분실 접수를 조회하고 처리합니다.',
+      },
     ],
     folders: [],
   },
@@ -116,7 +122,8 @@ const SECTIONS = [
         key: 'concession-orders',
         label: '발주',
         path: ADMIN_ROUTES.CONCESSION_ORDERS,
-        description: '업체별로 발주합니다. 발주한 품목은 입고 메뉴에서 들어왔는지 확인합니다.',
+        description:
+          '최소 수량보다 부족한 품목을 추천받아 업체별로 발주합니다. 발주한 품목은 입고 메뉴에서 들어왔는지 확인합니다.',
       },
       {
         key: 'concession-receipts',
@@ -195,6 +202,13 @@ const SECTIONS = [
             surface: 'plain',
           },
           {
+            key: 'attendance-issues',
+            label: '근태 이상',
+            path: ADMIN_ROUTES.ATTENDANCE_ISSUES,
+            description:
+              '스케줄과 실제로 찍은 시각을 비교해 크루·리더의 지각, 미출근, 퇴근 누락을 모아 보여줍니다. 수정은 근태 관리에서 합니다.',
+          },
+          {
             key: 'payroll',
             label: '급여 관리',
             path: ADMIN_ROUTES.PAYROLL,
@@ -267,6 +281,12 @@ const SECTIONS = [
             label: '알림 발송',
             path: ADMIN_ROUTES.BROADCAST,
             description: '전체 직원 또는 특정 직원에게 알림을 보냅니다.',
+          },
+          {
+            key: 'audit-logs',
+            label: '변경 이력',
+            path: ADMIN_ROUTES.AUDIT_LOGS,
+            description: '가입 승인, 직원 정보와 시급 변경, 계약서 삭제를 누가 했는지 확인합니다.',
           },
         ],
       },

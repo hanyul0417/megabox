@@ -1,5 +1,5 @@
 from datetime import date, datetime, time
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel
 
@@ -88,6 +88,22 @@ class AdminRecordUpdateRequest(BaseModel):
     break_end: Optional[time] = None
     check_out: Optional[time] = None
     note: Optional[str] = None
+
+
+# ── 근태 이상 ─────────────────────────────────────────────
+
+class AttendanceIssue(BaseModel):
+    user_id: int
+    user_name: str
+    position: str
+    work_date: date
+    kind: Literal["late", "absent", "no_check_out"]
+    late_minutes: Optional[int]  # 지각일 때만
+    # HH:MM. 출퇴근은 시간 보정 전에 실제로 찍은 시각
+    scheduled_start: Optional[str]
+    scheduled_end: Optional[str]
+    check_in: Optional[str]
+    check_out: Optional[str]
 
 
 # ── 시간 보정 ─────────────────────────────────────────────

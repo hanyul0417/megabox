@@ -1,7 +1,9 @@
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.security import get_current_user
+from app.modules.auth.models import User
 from app.modules.lostfound import services
 from app.modules.lostfound.schemas import (
     FoundItemRequest,
@@ -12,10 +14,17 @@ from app.modules.lostfound.schemas import (
     ReturnRequest,
     StaffResponse,
 )
-from app.modules.workstatus.routers import require_system_user
+from app.utils.permission_utils import is_admin, is_system
 
-# 고객 연락처가 있어 출퇴근 화면(system 계정)에서만 쓴다
-router = APIRouter(dependencies=[Depends(require_system_user)])
+
+def require_system_or_admin(user: User = Depends(get_current_user)) -> User:
+    """고객 연락처가 있어 출퇴근 화면(system 계정)과 관리자만 쓴다"""
+    if not (is_system(user) or is_admin(user)):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "접근 권한이 없습니다.")
+    return user
+
+
+router = APIRouter(dependencies=[Depends(require_system_or_admin)])
 
 NO_CONTENT = status.HTTP_204_NO_CONTENT
 Keyword = Query("", max_length=50)

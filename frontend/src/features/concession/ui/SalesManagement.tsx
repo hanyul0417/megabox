@@ -8,14 +8,13 @@ import {
   useUploadSalesMutation,
 } from '../api/queries';
 import { formatNumber } from '../model/number';
-import { useMonthParam } from '../model/useMonthParam';
 
-import MonthNav from './MonthNav';
 import NumberCell from './NumberCell';
 
 import { Button } from '@/shared/components/ui/button';
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
 import ExcelButtons from '@/shared/components/ui/ExcelButtons';
+import MonthNav from '@/shared/components/ui/MonthNav';
 import QueryState from '@/shared/components/ui/QueryState';
 import SearchBox from '@/shared/components/ui/SearchBox';
 import {
@@ -27,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/components/ui/table';
+import { useMonthParam } from '@/shared/lib/useMonthParam';
 
 const SalesManagement = () => {
   const [month, setMonth] = useMonthParam();

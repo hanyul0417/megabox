@@ -3,49 +3,15 @@ import { useDeferredValue, useState, type ReactNode } from 'react';
 
 import { useFoundItemsQuery, useLostReportsQuery } from '../api/queries';
 import { formatShortDate, maskName } from '../model/format';
+import { TABS, TEXTS, type LostFoundTab } from '../model/texts';
 
-import FoundDetailDialog from './FoundDetailDialog';
-import FoundFormDialog from './FoundFormDialog';
-import ReportDetailDialog from './ReportDetailDialog';
-import ReportFormDialog from './ReportFormDialog';
-
-import type { FoundItemDTO, LostReportDTO } from '../api/dto';
+import LostFoundDialogs, { type LostFoundDialog } from './LostFoundDialogs';
 
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import QueryState from '@/shared/components/ui/QueryState';
 import { SegmentedTabs } from '@/shared/components/ui/segmented-tabs';
 import { cn } from '@/shared/lib/utils';
-
-type Tab = 'found' | 'report';
-
-const TABS = [
-  { key: 'found', label: '습득물' },
-  { key: 'report', label: '분실 접수' },
-] as const;
-
-const TEXTS = {
-  found: {
-    add: '습득물 등록',
-    search: '접수번호, 물건, 장소 검색',
-    open: '보관 중',
-    done: '찾아감',
-    empty: '보관 중인 습득물이 없습니다.',
-    emptyDone: '찾아간 물건이 없습니다.',
-  },
-  report: {
-    add: '분실 접수하기',
-    search: '물건, 고객명, 연락처 검색',
-    open: '찾는 중',
-    done: '처리 완료',
-    empty: '접수된 분실물이 없습니다.',
-    emptyDone: '처리가 끝난 접수가 없습니다.',
-  },
-} as const;
-
-type OpenDialog =
-  | { type: 'found-form' | 'found-detail'; found?: FoundItemDTO }
-  | { type: 'report-form' | 'report-detail'; report?: LostReportDTO };
 
 interface RowProps {
   title: string;
@@ -72,19 +38,18 @@ const Row = ({ title, sub, lead, onClick }: RowProps) => (
 
 /** 출퇴근 화면의 분실물 관리 — 습득물 보관과 고객 분실 접수 */
 const LostFoundPanel = () => {
-  const [tab, setTab] = useState<Tab>('found');
+  const [tab, setTab] = useState<LostFoundTab>('found');
   const [isDone, setIsDone] = useState(false);
   const [search, setSearch] = useState('');
-  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const [dialog, setDialog] = useState<LostFoundDialog | null>(null);
   const keyword = useDeferredValue(search.trim());
 
   const foundQuery = useFoundItemsQuery(isDone, tab === 'found' ? keyword : '');
   const reportsQuery = useLostReportsQuery(isDone, tab === 'report' ? keyword : '');
   const query = tab === 'found' ? foundQuery : reportsQuery;
   const texts = TEXTS[tab];
-  const closeDialog = () => setDialog(null);
 
-  const changeTab = (next: Tab) => {
+  const changeTab = (next: LostFoundTab) => {
     setTab(next);
     setIsDone(false);
     setSearch('');
@@ -180,26 +145,7 @@ const LostFoundPanel = () => {
         )}
       </QueryState>
 
-      {dialog?.type === 'found-form' && (
-        <FoundFormDialog found={dialog.found} onClose={closeDialog} />
-      )}
-      {dialog?.type === 'found-detail' && dialog.found && (
-        <FoundDetailDialog
-          found={dialog.found}
-          onEdit={() => setDialog({ type: 'found-form', found: dialog.found })}
-          onClose={closeDialog}
-        />
-      )}
-      {dialog?.type === 'report-form' && (
-        <ReportFormDialog report={dialog.report} onClose={closeDialog} />
-      )}
-      {dialog?.type === 'report-detail' && dialog.report && (
-        <ReportDetailDialog
-          report={dialog.report}
-          onEdit={() => setDialog({ type: 'report-form', report: dialog.report })}
-          onClose={closeDialog}
-        />
-      )}
+      <LostFoundDialogs dialog={dialog} onChange={setDialog} />
     </section>
   );
 };

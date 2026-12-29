@@ -9,19 +9,22 @@ import {
 } from '../api/queries';
 import { formatBoxes } from '../model/boxLine';
 import { formatNumber } from '../model/number';
-import { useMonthParam } from '../model/useMonthParam';
 
-import MonthNav from './MonthNav';
 import OrderLineBadge from './OrderLineBadge';
+import OrderRecommendations from './OrderRecommendations';
 import VendorLinesDialog from './VendorLinesDialog';
 
-import type { OrderDTO } from '../api/dto';
+import type { OrderDTO, RecommendedItemDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
+import MonthNav from '@/shared/components/ui/MonthNav';
 import QueryState from '@/shared/components/ui/QueryState';
+import { useMonthParam } from '@/shared/lib/useMonthParam';
 
-type OpenDialog = { type: 'create' } | { type: 'edit' | 'delete'; order: OrderDTO };
+type OpenDialog =
+  | { type: 'create'; recommended?: RecommendedItemDTO[] }
+  | { type: 'edit' | 'delete'; order: OrderDTO };
 
 const OrderManagement = () => {
   const [month, setMonth] = useMonthParam();
@@ -116,6 +119,8 @@ const OrderManagement = () => {
         </Button>
       </div>
 
+      <OrderRecommendations onOrder={(recommended) => setDialog({ type: 'create', recommended })} />
+
       <QueryState query={ordersQuery}>
         {orders.length === 0 ? (
           <p className="py-16 text-center text-sm text-muted-foreground">
@@ -130,7 +135,9 @@ const OrderManagement = () => {
         <VendorLinesDialog
           mode="order"
           order={dialog.type === 'edit' ? dialog.order : undefined}
-          defaultDate={defaultDate}
+          recommended={dialog.type === 'create' ? dialog.recommended : undefined}
+          // 추천은 보고 있는 달과 상관없이 지금 재고가 기준이다
+          defaultDate={dialog.type === 'create' && dialog.recommended ? today : defaultDate}
           onSaved={(date) => {
             if (!date.startsWith(month)) setMonth(date.slice(0, 7));
           }}

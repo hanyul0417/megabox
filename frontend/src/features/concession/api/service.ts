@@ -5,6 +5,7 @@ import type {
   ProductDTO,
   ReceiptDTO,
   ReceiveOrderLinesRequestDTO,
+  RecommendationsDTO,
   SaleDTO,
   SaveOrderRequestDTO,
   SaveProductRequestDTO,
@@ -48,6 +49,10 @@ export const saveVendor = ({ id, name }: { id?: number; name: string }) =>
 
 export const deleteVendor = (id: number) =>
   apiClient.delete<void>({ url: `${BASE}/vendors/${id}` });
+
+// 발주 추천
+export const getRecommendations = () =>
+  apiClient.get<RecommendationsDTO>({ url: `${BASE}/orders/recommendations` });
 
 // 재고
 export const getStockItems = () => apiClient.get<StockItemDTO[]>({ url: `${BASE}/items` });

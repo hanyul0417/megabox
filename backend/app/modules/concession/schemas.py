@@ -51,6 +51,7 @@ class StockItemRequest(BaseModel):
     unit: Unit = "EA"
     capacity: Optional[Capacity] = None
     pack_size: PositiveQuantity = Decimal(1)
+    min_quantity: Optional[PositiveQuantity] = None  # NULL 이면 발주를 추천하지 않는다
     # 이 품목이 빠지는 상품과, 상품 1개를 팔 때 빠지는 수량
     products: Optional[list[ProductLinkRequest]] = Field(default=None, max_length=1000)
     apply_to_past: bool = False
@@ -71,6 +72,7 @@ class StockItemResponse(BaseModel):
     unit: str
     capacity: Optional[str]
     pack_size: float
+    min_quantity: Optional[float]
     last_price: Optional[float]  # 최근 박스 단가
     products: list[ProductLinkResponse]
 
@@ -187,6 +189,26 @@ class OrderResponse(BaseModel):
     vendor_name: str
     order_date: date
     lines: list[OrderLineResponse]
+
+
+class RecommendedItem(BaseModel):
+    item_id: int
+    vendor_id: int
+    vendor_name: str
+    name: str
+    unit: str
+    capacity: Optional[str]
+    pack_size: float
+    stock: float  # 이번 달 실재고 (입력하지 않았으면 계산재고)
+    incoming: float  # 발주했지만 아직 들어오지 않은 수량
+    min_quantity: float
+    boxes: int  # 최소 수량을 채우는 데 필요한 박스 수
+
+
+class RecommendationResponse(BaseModel):
+    configured: int  # 최소 수량을 정한 품목 수
+    has_sales: bool  # 이번 달 판매수량을 넣었는지. 넣기 전이면 재고가 실제보다 많게 나온다
+    items: list[RecommendedItem]
 
 
 class ReceiveLine(BaseModel):

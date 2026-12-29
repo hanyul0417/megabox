@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+from cryptography.fernet import InvalidToken
 from fastapi import HTTPException
 from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -116,6 +117,31 @@ def list_users(
             except Exception:
                 user.ssn = None
     return total, items
+
+
+def describe_user_changes(db: Session, user_id: int, data: schemas.UserUpdate) -> dict:
+    """변경 이력에 남길 내용. 개인정보가 쌓이지 않게 시급 말고는 항목 이름만 남긴다"""
+    user = db.get(User, user_id)
+    if not user:
+        return {"fields": []}
+    values = data.model_dump(exclude_unset=True)
+    if "unavailable_times" in values:
+        values["unavailable_times"] = _serialize_times(values["unavailable_times"])
+        values.pop("unavailable_days", None)  # 불가 시간에서 자동으로 정해진다
+    if not values.get("password"):
+        values.pop("password", None)  # 비우면 바꾸지 않는다
+    # 빈 글자와 NULL 은 같은 값으로 본다
+    fields = [key for key, value in values.items() if (value or None) != (getattr(user, key) or None)]
+    if "ssn" in fields and values["ssn"] and user.ssn:
+        try:
+            if decrypt_ssn(user.ssn) == values["ssn"]:
+                fields.remove("ssn")
+        except InvalidToken:
+            pass
+    changes: dict = {"fields": fields}
+    if "wage" in fields:
+        changes["wage"] = [user.wage, values["wage"]]
+    return changes
 
 
 def update_user(db: Session, user_id: int, data: schemas.UserUpdate) -> User:
