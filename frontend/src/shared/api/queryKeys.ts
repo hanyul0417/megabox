@@ -71,6 +71,9 @@
     uniformStock: () => [...QUERY_KEYS.admin.base, 'uniform-stock'] as const,
     dayoffSetting: () => [...QUERY_KEYS.admin.base, 'dayoff-setting'] as const,
     deletedUsers: () => [...QUERY_KEYS.admin.base, 'deleted-users'] as const,
+    attendanceIssuesAll: () => [...QUERY_KEYS.admin.base, 'attendance-issues'] as const,
+    attendanceIssueSetting: () =>
+      [...QUERY_KEYS.admin.base, 'attendance-issues', 'setting'] as const,
     attendanceIssues: (month: string) =>
       [...QUERY_KEYS.admin.base, 'attendance-issues', month] as const,
     auditLogs: (month: string) => [...QUERY_KEYS.admin.base, 'audit-logs', month] as const,

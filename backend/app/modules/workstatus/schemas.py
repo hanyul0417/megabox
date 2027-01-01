@@ -1,7 +1,7 @@
 from datetime import date, datetime, time
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.modules.workstatus.models import EventType
 
@@ -104,6 +104,13 @@ class AttendanceIssue(BaseModel):
     scheduled_end: Optional[str]
     check_in: Optional[str]
     check_out: Optional[str]
+
+
+class AttendanceSettingSchema(BaseModel):
+    # 5 이면 5분 늦은 것부터 지각. 1 이면 1분만 늦어도 지각
+    late_from_minutes: int = Field(ge=1, le=60)
+
+    model_config = {"from_attributes": True}
 
 
 # ── 시간 보정 ─────────────────────────────────────────────

@@ -555,6 +555,31 @@ def admin_attendance_issues(
 
 
 @router.get(
+    "/admin/issue-setting",
+    response_model=schemas.AttendanceSettingSchema,
+    summary="[관리자] 지각 기준 조회",
+)
+def admin_get_issue_setting(
+    db: Session = Depends(get_db),
+    _admin=Depends(get_current_admin),
+):
+    return issues.get_setting(db)
+
+
+@router.put(
+    "/admin/issue-setting",
+    response_model=schemas.AttendanceSettingSchema,
+    summary="[관리자] 지각 기준 수정",
+)
+def admin_save_issue_setting(
+    payload: schemas.AttendanceSettingSchema,
+    db: Session = Depends(get_db),
+    _admin=Depends(get_current_admin),
+):
+    return issues.save_setting(db, payload.late_from_minutes)
+
+
+@router.get(
     "/admin/template",
     summary="[관리자] 근태 엑셀 양식 다운로드",
 )

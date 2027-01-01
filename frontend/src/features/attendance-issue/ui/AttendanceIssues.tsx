@@ -4,6 +4,8 @@ import { useState } from 'react';
 
 import { useAttendanceIssuesQuery } from '../api/queries';
 
+import LateSetting from './LateSetting';
+
 import type { AttendanceIssueDTO, AttendanceIssueKind } from '../api/dto';
 
 import MonthNav from '@/shared/components/ui/MonthNav';
@@ -81,7 +83,10 @@ const AttendanceIssues = () => {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <MonthNav month={month} onChange={setMonth} />
+        <div className="flex flex-wrap items-center gap-2">
+          <MonthNav month={month} onChange={setMonth} />
+          <LateSetting />
+        </div>
         <SegmentedTabs
           aria-label="근태 이상 구분"
           className="w-full sm:w-96"

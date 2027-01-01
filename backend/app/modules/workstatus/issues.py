@@ -11,13 +11,28 @@ from app.core.config import now_kst
 from app.modules.auth.models import PositionEnum, User
 from app.modules.schedule.models.dayoff_models import DayOffRequest, RequestStatusEnum
 from app.modules.schedule.models.schedule_models import Schedule
-from app.modules.workstatus.models import AttendanceEvent, AttendanceRoundingHistory, EventType
+from app.modules.workstatus.models import (
+    AttendanceEvent,
+    AttendanceRoundingHistory,
+    AttendanceSetting,
+    EventType,
+)
 from app.modules.workstatus.services import round_time_15min
 
 # 출퇴근 화면을 쓰는 직급만 확인한다
 POSITIONS = (PositionEnum.crew, PositionEnum.leader)
 # 야간 근무가 끝나는 시각. 이때까지 퇴근 기록이 없으면 누락으로 본다
 NIGHT_END = time(6, 0)
+
+
+def get_setting(db: Session) -> AttendanceSetting:
+    return db.get(AttendanceSetting, 1) or AttendanceSetting(id=1, late_from_minutes=1)
+
+
+def save_setting(db: Session, late_from_minutes: int) -> AttendanceSetting:
+    setting = db.merge(AttendanceSetting(id=1, late_from_minutes=late_from_minutes))
+    db.commit()
+    return setting
 
 
 def _original_times(db: Session, year: int, month: int) -> dict[int, time]:
@@ -47,6 +62,7 @@ def list_issues(db: Session, year: int, month: int, now: datetime | None = None)
     now = now or now_kst().replace(tzinfo=None)
     start = date(year, month, 1)
     end = date(year + month // 12, month % 12 + 1, 1)
+    late_from = get_setting(db).late_from_minutes
     users: dict[int, User] = {}
 
     # 하루에 스케줄이 여러 개면 첫 시작부터 마지막 종료까지를 한 근무로 본다
@@ -110,8 +126,10 @@ def list_issues(db: Session, year: int, month: int, now: datetime | None = None)
         if shift and check_in is None and now > shift[0]:
             if key not in dayoffs and not _has_left(user, day):
                 found.append(("absent", None))
-        if shift and check_in and _minute(check_in) > shift[0]:
-            found.append(("late", int((_minute(check_in) - shift[0]).total_seconds() // 60)))
+        if shift and check_in:
+            late_minutes = int((_minute(check_in) - shift[0]).total_seconds() // 60)
+            if late_minutes >= late_from:
+                found.append(("late", late_minutes))
         if check_in and check_out is None:
             deadline = datetime.combine(day + timedelta(days=1), NIGHT_END)
             if now >= (max(deadline, shift[1]) if shift else deadline):

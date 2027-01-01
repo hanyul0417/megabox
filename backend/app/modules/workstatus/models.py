@@ -60,6 +60,17 @@ class AttendanceEvent(Base):
     user = relationship("User", back_populates="attendance_events")
 
 
+class AttendanceSetting(Base):
+    """근태 이상 설정 — 항상 id=1 단일 행 (없으면 기본값)"""
+
+    __tablename__ = "attendance_setting"
+
+    id = Column(Integer, primary_key=True)
+    late_from_minutes = Column(
+        Integer, nullable=False, default=1, comment="몇 분 늦은 것부터 지각으로 보는지"
+    )
+
+
 class AttendanceRoundingHistory(Base):
     """출퇴근 시간 보정 이력 — 되돌리기 지원을 위해 보정 전 값 스냅샷 저장"""
 

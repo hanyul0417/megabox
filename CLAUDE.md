@@ -183,7 +183,7 @@ src/
 - 인수인계(`공용 > 인수인계`): `features/handover`, 백엔드 `modules/handover`. 파트와 확인할 사람(전체 또는 지정)을 정해야 등록할 수 있다. 기본 파트는 `services.py`의 `DEFAULT_PARTS`라 삭제할 수 없고, 추가한 파트를 삭제해도 글에는 이름이 남는다. 글과 댓글에서 `@이름`으로 관리자를 태그하면 알림이 간다. 태그를 찾는 기준은 백엔드 `_mentioned_ids`와 화면 `model/mention.ts`가 같아야 한다
 - 영화목록(`공용 > 영화목록`): `features/film`, 백엔드 `modules/film`. 상영관 수는 백엔드 `STORE_NAME`으로 정한다 (안산중앙 6, 진천 4). 마이너스 시간은 확인용이며 어셔 스케줄(`usher_movie`)과 **절대 연동하지 않는다**
 - 근로계약서(`CS > 직원 > 근로계약서`): `features/contract`, 백엔드 `modules/contract`. **안산중앙 전용** (진천은 서버와 화면에서 막는다). 관리자가 링크·비밀번호를 만들면 받는 사람이 `/contract/:token`에서 로그인 없이 서명한다. 종료일이 없으면(`end_date` NULL) 무기한 계약이다. 사직서(`CS > 직원 > 사직서`)도 같은 테이블에 `kind=resign`으로 저장하며, 마지막 근무일과 사유는 받는 사람이 입력한다 (제출해도 직원 상태는 바뀌지 않는다). 문구는 `document.py`에 있고, 보낸 시점의 내용과 도장이 계약서에 저장되어 나중에 고쳐도 바뀌지 않는다. 링크·비밀번호는 해시만 저장해 다시 볼 수 없다 (새로 발급). 서명한 PDF는 DB에 저장하고 받을 때마다 해시로 변경 여부를 확인한다
-- 근태 이상(`CS > 직원 > 근태 이상`): `features/attendance-issue`, 백엔드 `workstatus/issues.py`. 스케줄과 비교해 크루·리더의 지각, 미출근, 퇴근 누락을 찾는다. 시간 보정을 했어도 보정 전에 실제로 찍은 시각으로 판단하고, 퇴근 누락은 다음 날 오전 6시가 지나야 표시한다
+- 근태 이상(`CS > 직원 > 근태 이상`): `features/attendance-issue`, 백엔드 `workstatus/issues.py`. 스케줄과 비교해 크루·리더의 지각, 미출근, 퇴근 누락을 찾는다. 시간 보정을 했어도 보정 전에 실제로 찍은 시각으로 판단하고, 퇴근 누락은 다음 날 오전 6시가 지나야 표시한다. 몇 분 늦은 것부터 지각인지는 화면의 `지각 기준`에서 정하며 (`attendance_setting`, 기본 1분), 지난 달에도 똑같이 적용된다
 - 발주 추천(`매점 > 발주`): 재고 + 입고 예정이 품목의 최소 수량(`min_quantity`, 낱개)보다 적으면 채울 박스 수를 보여준다. 최소 수량은 재고 메뉴의 품목 창이나 엑셀로 넣는다
 - 변경 이력(`CS > 운영 > 변경 이력`): `features/audit-log`, 백엔드 `admin/routers/audit.py`. `write_audit_log`로 남긴 기록을 보여준다. 새 이벤트를 남기면 `EVENT_TYPES`와 화면의 `EVENT_LABELS`에도 추가한다. 개인정보는 값이 아니라 항목 이름만 남긴다
 - 라우트: `app/routes/adminRoutes.tsx` — 메뉴 키와 화면 컴포넌트 연결 (화면별 lazy loading)
