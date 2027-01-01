@@ -41,9 +41,9 @@ export const getKdmStatus = (
   return kdm_start && new Date(kdm_start) > now ? 'before' : 'valid';
 };
 
-/** '2027-01-20T23:59:00' → '1.20 23:59' */
+/** '2027-01-20T23:59:00' → '1월 20일 23:59' */
 export const formatKdmTime = (value: string) =>
-  `${Number(value.slice(5, 7))}.${Number(value.slice(8, 10))} ${value.slice(11, 16)}`;
+  `${Number(value.slice(5, 7))}월 ${Number(value.slice(8, 10))}일 ${value.slice(11, 16)}`;
 
 export const formatCookie = (count: number | null) =>
   count === null ? '' : count === 0 ? '없음' : `${count}개`;
