@@ -2,11 +2,12 @@ import { useState } from 'react';
 
 import { useSaveHandoverCommentMutation } from '../api/queries';
 
-import type { HandoverCommentDTO } from '../api/dto';
+import MentionTextarea from './MentionTextarea';
+
+import type { HandoverAdminDTO, HandoverCommentDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
 import { Spinner } from '@/shared/components/ui/spinner';
-import { Textarea } from '@/shared/components/ui/textarea';
 
 const MAX_COMMENT = 1000;
 
@@ -14,10 +15,11 @@ interface CommentFormProps {
   noteId: number;
   /** 있으면 수정 */
   comment?: HandoverCommentDTO;
+  admins: HandoverAdminDTO[];
   onClose: () => void;
 }
 
-const CommentForm = ({ noteId, comment, onClose }: CommentFormProps) => {
+const CommentForm = ({ noteId, comment, admins, onClose }: CommentFormProps) => {
   const [content, setContent] = useState(comment?.content ?? '');
   const saveMutation = useSaveHandoverCommentMutation(noteId, comment?.id);
   const isPending = saveMutation.isPending;
@@ -30,13 +32,14 @@ const CommentForm = ({ noteId, comment, onClose }: CommentFormProps) => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2">
-      <Textarea
+      <MentionTextarea
         aria-label="댓글"
         className="max-h-48 min-h-11"
-        placeholder="댓글을 입력하세요"
+        placeholder="댓글을 입력하세요 (@로 관리자 태그)"
         maxLength={MAX_COMMENT}
         value={content}
-        onChange={(e) => setContent(e.target.value)}
+        onChange={setContent}
+        admins={admins}
         disabled={isPending}
         autoFocus
       />

@@ -4,9 +4,12 @@ import { toast } from 'sonner';
 import {
   createHandover,
   createHandoverComment,
+  createHandoverPart,
   deleteHandover,
   deleteHandoverComment,
+  deleteHandoverPart,
   getHandoverAdmins,
+  getHandoverParts,
   getHandovers,
   setHandoverRead,
   setMyHandoverColor,
@@ -36,6 +39,33 @@ export const useHandoverAdminsQuery = () =>
     staleTime: 0,
     refetchOnWindowFocus: true,
   });
+
+export const useHandoverPartsQuery = () =>
+  useQuery({
+    queryKey: QUERY_KEYS.handover.parts(),
+    queryFn: getHandoverParts,
+    // 다른 관리자가 추가하거나 삭제한 파트도 바로 반영한다
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
+
+const usePartMutation = <T>(mutationFn: (variables: T) => Promise<unknown>, message: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: QUERY_KEYS.handover.parts() });
+      toast.success(message);
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+};
+
+export const useCreatePartMutation = () =>
+  usePartMutation(createHandoverPart, '파트를 추가했습니다.');
+
+export const useDeletePartMutation = () =>
+  usePartMutation(deleteHandoverPart, '파트를 삭제했습니다.');
 
 export const useSetMyColorMutation = () => {
   const qc = useQueryClient();

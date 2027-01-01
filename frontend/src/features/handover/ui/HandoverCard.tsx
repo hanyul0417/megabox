@@ -2,11 +2,13 @@ import { Check, Eye, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { useDeleteHandoverMutation, useReadHandoverMutation } from '../api/queries';
+import { getConfirmers } from '../model/confirm';
 
 import AuthorAvatar from './AuthorAvatar';
 import CommentForm from './CommentForm';
 import HandoverComment from './HandoverComment';
 import HandoverForm from './HandoverForm';
+import MentionText from './MentionText';
 
 import type { HandoverAdminDTO, HandoverNoteDTO } from '../api/dto';
 import type { GetAuthorColor } from '../model/authorColors';
@@ -34,9 +36,13 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
 
   const isMine = note.author_id === myId;
   const isRead = myId !== undefined && note.read_user_ids.includes(myId);
-  // 글쓴이는 확인 대상에서 뺀다
-  const readers = admins.filter((admin) => admin.id !== note.author_id);
-  const readNames = readers.filter((a) => note.read_user_ids.includes(a.id)).map((a) => a.name);
+  const confirmers = getConfirmers(note, admins);
+  const isConfirmer = confirmers.some((admin) => admin.id === myId);
+  const getNames = (read: boolean) =>
+    confirmers.filter((a) => note.read_user_ids.includes(a.id) === read).map((a) => a.name);
+  const readNames = getNames(true);
+  // 지정한 글은 누가 확인해야 하는지 보이도록 미확인 이름도 표시한다
+  const unreadNames = note.confirm_all ? [] : getNames(false);
   // 해당 날짜에 쓴 글은 시각만, 다른 날 쓴 글은 날짜까지 표시
   const writtenAt = `${
     note.created_at.startsWith(note.handover_date)
@@ -61,6 +67,11 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-gray-900">
             {note.author_name}
+            {note.part && (
+              <span className="rounded-md bg-ice-soft px-1.5 py-0.5 text-[11px] leading-none font-bold text-mega">
+                {note.part}
+              </span>
+            )}
             {note.is_important && (
               <span className="rounded-md bg-danger-bg px-1.5 py-0.5 text-[11px] leading-none font-bold text-danger">
                 중요
@@ -98,19 +109,20 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
       </header>
 
       <p className="break-anywhere mt-3 text-[15px] leading-relaxed whitespace-pre-wrap text-gray-800">
-        {note.content}
+        <MentionText text={note.content} admins={admins} />
       </p>
 
       <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
           <Eye className="size-3.5 shrink-0" />
-          확인 {readNames.length}/{readers.length}
+          확인 {readNames.length}/{confirmers.length}
           {readNames.length > 0 && ` · ${readNames.join(', ')}`}
         </span>
+        {unreadNames.length > 0 && <span>미확인 {unreadNames.join(', ')}</span>}
       </p>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {!isMine && (
+        {isConfirmer && (
           <Button
             variant={isRead ? 'ghost' : 'default'}
             size="sm"
@@ -137,24 +149,36 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
                   key={comment.id}
                   noteId={note.id}
                   comment={comment}
+                  admins={admins}
                   color={getColor(comment.author_id)}
                   isMine={comment.author_id === myId}
                 />
               ))}
             </ul>
           )}
-          {isCommenting && <CommentForm noteId={note.id} onClose={() => setIsCommenting(false)} />}
+          {isCommenting && (
+            <CommentForm noteId={note.id} admins={admins} onClose={() => setIsCommenting(false)} />
+          )}
         </div>
       )}
 
       {dialog === 'edit' && (
         <Dialog open onOpenChange={(open) => !open && setDialog(null)}>
-          <DialogContent aria-describedby={undefined}>
+          <DialogContent
+            aria-describedby={undefined}
+            onEscapeKeyDown={(e) => {
+              // 태그 목록이 열려 있으면 Esc 로 목록만 닫는다
+              if (document.activeElement?.getAttribute('aria-expanded') === 'true') {
+                e.preventDefault();
+              }
+            }}
+          >
             <DialogHeader>
               <DialogTitle>인수인계 수정</DialogTitle>
             </DialogHeader>
             <HandoverForm
               note={note}
+              admins={admins}
               defaultDate={note.handover_date}
               onSaved={() => setDialog(null)}
             />

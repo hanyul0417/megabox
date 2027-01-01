@@ -4,8 +4,9 @@ import { useDeleteHandoverCommentMutation } from '../api/queries';
 
 import AuthorAvatar from './AuthorAvatar';
 import CommentForm from './CommentForm';
+import MentionText from './MentionText';
 
-import type { HandoverCommentDTO } from '../api/dto';
+import type { HandoverAdminDTO, HandoverCommentDTO } from '../api/dto';
 import type { AuthorColor } from '../model/authorColors';
 
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
@@ -13,13 +14,14 @@ import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
 interface HandoverCommentProps {
   noteId: number;
   comment: HandoverCommentDTO;
+  admins: HandoverAdminDTO[];
   color: AuthorColor;
   isMine: boolean;
 }
 
 const actionCls = 'rounded px-1 py-0.5 hover:text-gray-900 hover:underline';
 
-const HandoverComment = ({ noteId, comment, color, isMine }: HandoverCommentProps) => {
+const HandoverComment = ({ noteId, comment, admins, color, isMine }: HandoverCommentProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const deleteMutation = useDeleteHandoverCommentMutation();
@@ -49,11 +51,16 @@ const HandoverComment = ({ noteId, comment, color, isMine }: HandoverCommentProp
         </div>
         {isEditing ? (
           <div className="mt-1.5">
-            <CommentForm noteId={noteId} comment={comment} onClose={() => setIsEditing(false)} />
+            <CommentForm
+              noteId={noteId}
+              comment={comment}
+              admins={admins}
+              onClose={() => setIsEditing(false)}
+            />
           </div>
         ) : (
           <p className="break-anywhere mt-0.5 text-sm leading-relaxed whitespace-pre-wrap text-gray-700">
-            {comment.content}
+            <MentionText text={comment.content} admins={admins} />
           </p>
         )}
       </div>

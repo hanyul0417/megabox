@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { useHandoverAdminsQuery, useHandoversQuery } from '../api/queries';
 import { createAuthorColors } from '../model/authorColors';
 import { groupByDate, toKey, WEEKDAYS } from '../model/calendar';
+import { getConfirmers } from '../model/confirm';
 
 import QueryState from '@/shared/components/ui/QueryState';
 import { ADMIN_ROUTES } from '@/shared/constants/routes';
@@ -41,7 +42,9 @@ const HandoverSummary = () => {
         <ul className="divide-y divide-gray-100">
           {notes.slice(0, MAX_ROWS).map((note) => {
             const isUnread =
-              myId !== undefined && note.author_id !== myId && !note.read_user_ids.includes(myId);
+              myId !== undefined &&
+              getConfirmers(note, admins).some((admin) => admin.id === myId) &&
+              !note.read_user_ids.includes(myId);
             return (
               <li key={note.id}>
                 <Link
@@ -60,6 +63,11 @@ const HandoverSummary = () => {
                     <span className="truncate">{note.author_name}</span>
                   </span>
                   <span className="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto sm:flex-1">
+                    {note.part && (
+                      <span className="shrink-0 rounded-md bg-ice-soft px-1.5 py-0.5 text-[11px] leading-none font-bold text-mega">
+                        {note.part}
+                      </span>
+                    )}
                     {note.is_important && (
                       <span className="shrink-0 rounded-md bg-danger-bg px-1.5 py-0.5 text-[11px] leading-none font-bold text-danger">
                         중요

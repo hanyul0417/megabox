@@ -171,6 +171,7 @@ const HandoverBoard = () => {
               </Button>
             </div>
             <HandoverForm
+              admins={admins}
               defaultDate={toKey(selectedDay ?? today)}
               onSaved={(date) => {
                 setIsFormOpen(false);

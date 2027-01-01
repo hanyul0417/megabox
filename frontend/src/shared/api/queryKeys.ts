@@ -82,6 +82,7 @@
     lists: () => [...QUERY_KEYS.handover.base, 'list'] as const,
     list: (start: string, end: string) => [...QUERY_KEYS.handover.lists(), start, end] as const,
     admins: () => [...QUERY_KEYS.handover.base, 'admins'] as const,
+    parts: () => [...QUERY_KEYS.handover.base, 'parts'] as const,
   },
 
   sharedFiles: {
