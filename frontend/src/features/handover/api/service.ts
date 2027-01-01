@@ -32,6 +32,10 @@ export const createHandover = (data: HandoverNoteRequestDTO) =>
 export const updateHandover = (id: number, data: HandoverNoteRequestDTO) =>
   apiClient.patch<HandoverNoteDTO>({ url: `${BASE}/${id}`, data });
 
+/** 작성자가 아니어도 날짜는 바꿀 수 있다 */
+export const setHandoverDate = ({ id, date }: { id: number; date: string }) =>
+  apiClient.put<void>({ url: `${BASE}/${id}/date`, data: { handover_date: date } });
+
 export const deleteHandover = (id: number) => apiClient.delete<void>({ url: `${BASE}/${id}` });
 
 export const setHandoverRead = ({ id, read }: { id: number; read: boolean }) =>

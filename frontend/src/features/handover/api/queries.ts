@@ -11,6 +11,7 @@ import {
   getHandoverAdmins,
   getHandoverParts,
   getHandovers,
+  setHandoverDate,
   setHandoverRead,
   setMyHandoverColor,
   updateHandover,
@@ -102,6 +103,9 @@ export const useSaveHandoverMutation = (id?: number) =>
       id === undefined ? createHandover(data) : updateHandover(id, data),
     id === undefined ? '인수인계를 등록했습니다.' : '인수인계를 수정했습니다.',
   );
+
+export const useSetHandoverDateMutation = () =>
+  useHandoverMutation(setHandoverDate, '날짜를 변경했습니다.');
 
 export const useDeleteHandoverMutation = () =>
   useHandoverMutation(deleteHandover, '인수인계를 삭제했습니다.');

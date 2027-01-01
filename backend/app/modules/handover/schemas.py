@@ -47,6 +47,10 @@ class HandoverCommentRequest(BaseModel):
     content: CommentContent
 
 
+class HandoverDateRequest(BaseModel):
+    handover_date: date
+
+
 class HandoverCompleteRequest(BaseModel):
     completed: bool
 

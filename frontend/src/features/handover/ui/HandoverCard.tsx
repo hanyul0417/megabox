@@ -1,4 +1,4 @@
-import { Check, Eye, MessageSquare, Pencil, Trash2 } from 'lucide-react';
+import { CalendarDays, Check, Eye, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { useDeleteHandoverMutation, useReadHandoverMutation } from '../api/queries';
@@ -7,6 +7,7 @@ import { getConfirmers } from '../model/confirm';
 import AuthorAvatar from './AuthorAvatar';
 import CommentForm from './CommentForm';
 import HandoverComment from './HandoverComment';
+import HandoverDateForm from './HandoverDateForm';
 import HandoverForm from './HandoverForm';
 import MentionText from './MentionText';
 
@@ -30,7 +31,7 @@ interface HandoverCardProps {
 const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardProps) => {
   const cardRef = useRef<HTMLElement>(null);
   const [isCommenting, setIsCommenting] = useState(false);
-  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'edit' | 'date' | 'delete' | null>(null);
   const readMutation = useReadHandoverMutation();
   const deleteMutation = useDeleteHandoverMutation();
 
@@ -84,7 +85,7 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
           </p>
         </div>
         <div className="-mr-2 flex shrink-0">
-          {isMine && (
+          {isMine ? (
             <Button
               variant="ghost"
               size="icon-sm"
@@ -93,6 +94,16 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
               title="수정"
             >
               <Pencil className="size-4" />
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setDialog('date')}
+              aria-label="인수인계 날짜 변경"
+              title="날짜 변경"
+            >
+              <CalendarDays className="size-4" />
             </Button>
           )}
           <Button
@@ -182,6 +193,16 @@ const HandoverCard = ({ note, admins, getColor, myId, isFocused }: HandoverCardP
               defaultDate={note.handover_date}
               onSaved={() => setDialog(null)}
             />
+          </DialogContent>
+        </Dialog>
+      )}
+      {dialog === 'date' && (
+        <Dialog open onOpenChange={(open) => !open && setDialog(null)}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogHeader>
+              <DialogTitle>날짜 변경</DialogTitle>
+            </DialogHeader>
+            <HandoverDateForm note={note} onSaved={() => setDialog(null)} />
           </DialogContent>
         </Dialog>
       )}

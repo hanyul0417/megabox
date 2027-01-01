@@ -13,6 +13,7 @@ from app.modules.handover.schemas import (
     HandoverCommentRequest,
     HandoverCommentResponse,
     HandoverCompleteRequest,
+    HandoverDateRequest,
     HandoverNoteRequest,
     HandoverNoteResponse,
     HandoverPartRequest,
@@ -122,6 +123,18 @@ def update_note(
 @router.delete("/{note_id}", status_code=status.HTTP_204_NO_CONTENT, summary="인수인계 삭제")
 def delete_note(note_id: int, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     services.delete_note(db, note_id)
+
+
+@router.put(
+    "/{note_id}/date", status_code=status.HTTP_204_NO_CONTENT, summary="날짜 변경 (관리자 전체)"
+)
+def set_date(
+    note_id: int,
+    body: HandoverDateRequest,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    services.set_date(db, note_id, body.handover_date)
 
 
 @router.put(

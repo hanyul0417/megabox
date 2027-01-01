@@ -259,6 +259,12 @@ def update_note(
     return _to_response(note)
 
 
+def set_date(db: Session, note_id: int, handover_date: date) -> None:
+    """작성자가 아닌 관리자도 바꿀 수 있다. 내용은 그대로라 수정됨으로 표시하지 않는다"""
+    _get_note(db, note_id).handover_date = handover_date
+    db.commit()
+
+
 def delete_note(db: Session, note_id: int) -> None:
     db.delete(_get_note(db, note_id))
     db.commit()
