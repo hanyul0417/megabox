@@ -3,10 +3,12 @@ import { Plus } from 'lucide-react';
 import { useRecommendationsQuery } from '../api/queries';
 import { formatBoxes } from '../model/boxLine';
 import { formatNumber } from '../model/number';
+import { STICKY_VENDOR } from '../model/sticky';
 
 import type { RecommendedItemDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib/utils';
 
 interface OrderRecommendationsProps {
   /** 한 업체의 추천 품목으로 발주 창을 연다 */
@@ -33,7 +35,7 @@ const OrderRecommendations = ({ onOrder }: OrderRecommendationsProps) => {
   );
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200">
+    <section className="overflow-clip rounded-xl border border-gray-200">
       <div className="border-b border-gray-200 bg-mega-soft px-4 py-3">
         <h3 className="text-sm font-bold text-gray-900">발주 추천</h3>
         {!data.has_sales && (
@@ -44,15 +46,20 @@ const OrderRecommendations = ({ onOrder }: OrderRecommendationsProps) => {
       </div>
       <ul className="divide-y divide-gray-200">
         {vendors.map((items) => (
-          <li key={items[0].vendor_id} className="px-4 py-3">
-            <div className="flex items-center justify-between gap-3">
+          <li key={items[0].vendor_id} className="px-4 pb-3">
+            <div
+              className={cn(
+                STICKY_VENDOR,
+                '-mx-4 flex items-center justify-between gap-3 bg-white px-4 pt-3 pb-1',
+              )}
+            >
               <span className="text-sm font-bold text-gray-900">{items[0].vendor_name}</span>
               <Button variant="outline" size="sm" onClick={() => onOrder(items)}>
                 <Plus className="size-4" />
                 발주하기
               </Button>
             </div>
-            <ul className="mt-1 text-sm">
+            <ul className="text-sm">
               {items.map((item) => (
                 <li key={item.item_id} className="flex flex-wrap items-center gap-x-4 py-1.5">
                   <span className="min-w-0 flex-1 basis-44 font-semibold text-gray-900">

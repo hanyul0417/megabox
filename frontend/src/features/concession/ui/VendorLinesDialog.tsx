@@ -154,7 +154,7 @@ const VendorLinesDialog = ({
           }}
           className="space-y-4"
         >
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[200px_176px]">
+          <div className="sticky -top-5 z-10 grid grid-cols-2 gap-3 bg-white py-3 sm:-top-6 sm:grid-cols-[200px_176px]">
             <div className="min-w-0 space-y-1.5">
               <Label htmlFor="lines-vendor">업체</Label>
               <VendorSelect

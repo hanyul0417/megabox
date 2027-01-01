@@ -9,6 +9,7 @@ import {
 } from '../api/queries';
 import { formatBoxes } from '../model/boxLine';
 import { formatNumber } from '../model/number';
+import { STICKY_VENDOR } from '../model/sticky';
 
 import OrderLineBadge from './OrderLineBadge';
 import OrderRecommendations from './OrderRecommendations';
@@ -21,6 +22,7 @@ import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
 import MonthNav from '@/shared/components/ui/MonthNav';
 import QueryState from '@/shared/components/ui/QueryState';
 import { useMonthParam } from '@/shared/lib/useMonthParam';
+import { cn } from '@/shared/lib/utils';
 
 type OpenDialog =
   | { type: 'create'; recommended?: RecommendedItemDTO[] }
@@ -47,8 +49,13 @@ const OrderManagement = () => {
     );
 
     return (
-      <li key={order.id} className="overflow-hidden rounded-xl border border-gray-200">
-        <div className="flex min-h-12 flex-wrap items-center gap-x-3 border-b border-gray-200 bg-gray-50 py-1.5 pr-2 pl-4 text-sm">
+      <li key={order.id} className="overflow-clip rounded-xl border border-gray-200">
+        <div
+          className={cn(
+            STICKY_VENDOR,
+            'flex min-h-12 flex-wrap items-center gap-x-3 border-b border-gray-200 bg-gray-50 py-1.5 pr-2 pl-4 text-sm',
+          )}
+        >
           <span className="font-bold text-gray-900">{order.vendor_name}</span>
           <span className="text-gray-600 tabular-nums">{order.order_date}</span>
           <span className="ml-auto font-semibold text-gray-900 tabular-nums">

@@ -50,6 +50,13 @@ const NUMBER_CELL = 'px-2 py-1.5 text-right tabular-nums';
 const NUMBER_HEAD = 'h-9 px-2 text-right';
 /** 가로로 밀어도 품목명은 왼쪽에 고정한다 */
 const STICKY = 'sticky left-0 z-10 max-w-36 sm:max-w-52';
+/**
+ * 표 안에서 스크롤해 열 제목과 보고 있는 업체를 위에 고정한다.
+ * 높이는 페이지를 끝까지 내려도 표 윗부분이 화면에 남도록 아래 안내문만큼 뺀 값이고,
+ * scroll-pt 는 입력 칸이 고정된 줄에 가리지 않게 한다
+ */
+const FROZEN_TABLE =
+  'isolate *:data-[slot=table-container]:max-h-[calc(100dvh-17rem)] lg:*:data-[slot=table-container]:max-h-[calc(100dvh-11rem)] *:data-[slot=table-container]:scroll-pt-28';
 
 /** 서버가 항상 만들어 두는 기본 업체. 이름을 바꾸거나 삭제할 수 없다 */
 const DEFAULT_VENDOR = '기타';
@@ -102,8 +109,9 @@ const StockManagement = () => {
     .filter((group) => group.rows.length > 0 || !keyword);
 
   const renderVendor = ({ vendor, rows: vendorRows }: (typeof groups)[number]) => (
-    <TableRow className="bg-gray-50 hover:bg-gray-50">
-      <TableCell className={cn(STICKY, 'bg-gray-50 py-1')}>
+    // 열 제목 바로 아래에 (틈이 보이지 않게 조금 겹쳐) 고정한다
+    <TableRow className="sticky top-15 z-20 bg-gray-100 hover:bg-gray-100">
+      <TableCell className={cn(STICKY, 'bg-gray-100 py-1')}>
         <span className="flex items-center gap-1.5 font-bold text-gray-900">
           <span className="truncate" title={vendor.name}>
             {vendor.name}
@@ -330,9 +338,9 @@ const StockManagement = () => {
           <p className="py-16 text-center text-sm text-muted-foreground">검색 결과가 없습니다.</p>
         ) : (
           <>
-            <div className="overflow-hidden rounded-xl border border-gray-200">
+            <div className={cn(FROZEN_TABLE, 'overflow-hidden rounded-xl border border-gray-200')}>
               <Table>
-                <TableHeader>
+                <TableHeader className="sticky top-0 z-30">
                   <TableRow>
                     <TableHead rowSpan={2} className={cn(STICKY, 'bg-gray-50')}>
                       품목
