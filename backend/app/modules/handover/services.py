@@ -201,7 +201,7 @@ def _apply_assignment(
     if data.part != note.part and data.part not in {part.name for part in list_parts(db)}:
         raise HTTPException(400, "삭제되었거나 없는 파트입니다.")
     user_ids = set(data.confirm_user_ids)
-    if not user_ids <= {admin.id for admin in admins} - {note.author_id}:
+    if not user_ids <= {admin.id for admin in admins}:
         raise HTTPException(400, "확인할 사람으로 지정할 수 없는 계정이 있습니다.")
 
     note.part = data.part

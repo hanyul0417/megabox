@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { useHandoverPartsQuery, useSaveHandoverMutation } from '../api/queries';
 
+import ConfirmerSelect, { type Confirmers } from './ConfirmerSelect';
 import MentionTextarea from './MentionTextarea';
 import PartDialog from './PartDialog';
 
@@ -16,9 +17,6 @@ import { useAuthStore } from '@/shared/model/authStore';
 
 const MAX_CONTENT = 5000;
 const legendCls = 'text-sm font-medium text-gray-900';
-
-/** 'all' 은 전체, 빈 배열은 미설정 */
-type Confirmers = 'all' | number[];
 
 const getInitialConfirmers = (note?: HandoverNoteDTO): Confirmers => {
   if (!note) return [];
@@ -54,19 +52,13 @@ const HandoverForm = ({ note, admins, defaultDate, onSaved }: HandoverFormProps)
   ];
   const part = partNames.find((name) => name === pickedPart) ?? null;
 
-  const candidates = admins.filter((admin) => admin.id !== myId);
   const isAll = confirmers === 'all';
   // 지정한 뒤 관리자에서 빠진 사람은 제외한다
   const confirmIds = isAll
     ? []
-    : candidates.filter((admin) => confirmers.includes(admin.id)).map((admin) => admin.id);
+    : admins.filter((admin) => confirmers.includes(admin.id)).map((admin) => admin.id);
   const hasConfirmers = isAll || confirmIds.length > 0;
   const canSubmit = Boolean(content.trim() && date && part && hasConfirmers) && !isPending;
-
-  const toggleConfirmer = (id: number) =>
-    setConfirmers(
-      confirmIds.includes(id) ? confirmIds.filter((other) => other !== id) : [...confirmIds, id],
-    );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,32 +135,12 @@ const HandoverForm = ({ note, admins, defaultDate, onSaved }: HandoverFormProps)
           <legend className={legendCls}>
             확인할 사람 <span className="text-destructive">*</span>
           </legend>
-          <div className="flex flex-wrap gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant={isAll ? 'default' : 'outline'}
-              aria-pressed={isAll}
-              onClick={() => setConfirmers(isAll ? [] : 'all')}
-            >
-              전체
-            </Button>
-            {candidates.map((admin) => {
-              const isSelected = confirmIds.includes(admin.id);
-              return (
-                <Button
-                  key={admin.id}
-                  type="button"
-                  size="sm"
-                  variant={isSelected ? 'default' : 'outline'}
-                  aria-pressed={isSelected}
-                  onClick={() => toggleConfirmer(admin.id)}
-                >
-                  {admin.name}
-                </Button>
-              );
-            })}
-          </div>
+          <ConfirmerSelect
+            admins={admins}
+            myId={myId}
+            value={isAll ? 'all' : confirmIds}
+            onChange={setConfirmers}
+          />
           {!hasConfirmers && (
             <p className="text-xs text-muted-foreground">
               미설정 · 확인할 사람을 지정해야 등록할 수 있습니다.

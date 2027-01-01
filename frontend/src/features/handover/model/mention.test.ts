@@ -41,10 +41,11 @@ it('커서 앞에서 입력 중인 태그를 찾는다', () => {
   expect(findMentionQuery('a@b', 3)).toBeNull();
 });
 
-it('확인 대상에서 글쓴이는 뺀다', () => {
+it('글쓴이는 직접 지정했을 때만 확인 대상이다', () => {
   const admins = [1, 2, 3].map((id) => ({ id, name: `${id}`, color: null }));
   const ids = (confirm_all: boolean, confirm_user_ids: number[]) =>
     getConfirmers({ author_id: 1, confirm_all, confirm_user_ids }, admins).map(({ id }) => id);
   expect(ids(true, [])).toEqual([2, 3]);
   expect(ids(false, [3, 9])).toEqual([3]);
+  expect(ids(false, [1, 3])).toEqual([1, 3]);
 });

@@ -7,6 +7,8 @@ import { createHandover, getHandoverParts } from '../api/service';
 
 import HandoverForm from './HandoverForm';
 
+import { useAuthStore } from '@/shared/model/authStore';
+
 vi.mock('../api/service');
 // PC 가 바쁠 때 시간 초과로 실패하지 않게 한다
 vi.setConfig({ testTimeout: 15000 });
@@ -22,8 +24,10 @@ vi.stubGlobal(
 
 const ADMINS = ['김하나', '이둘', '박셋'].map((name, i) => ({ id: i + 1, name, color: null }));
 const button = (name: string) => screen.getByRole('button', { name });
+const checkbox = (name: string | RegExp) => screen.getByRole('checkbox', { name });
 
 beforeEach(() => {
+  useAuthStore.setState({ user: { id: 1 } as never });
   vi.mocked(createHandover)
     .mockReset()
     .mockResolvedValue({} as never);
@@ -44,23 +48,27 @@ it('파트와 확인할 사람을 모두 정해야 등록할 수 있다', async 
   await user.click(await screen.findByRole('button', { name: '영사' }));
   expect(button('등록')).toBeDisabled();
 
-  await user.click(button('전체'));
-  await user.click(button('이둘'));
-  expect(button('전체')).toHaveAttribute('aria-pressed', 'false');
-  await user.click(button('이둘'));
+  // 전체는 본인을 빼고 선택하며, 한 명을 빼면 나머지를 지정한 것이 된다
+  await user.click(checkbox(/^전체/));
+  expect(checkbox('이둘')).toBeChecked();
+  expect(checkbox('김하나 (나)')).not.toBeChecked();
+  await user.click(checkbox('이둘'));
+  expect(checkbox(/^전체/)).not.toBeChecked();
+  await user.click(checkbox('박셋'));
   expect(button('등록')).toBeDisabled();
 
-  await user.click(button('박셋'));
+  await user.click(checkbox('박셋'));
+  await user.click(checkbox('김하나 (나)'));
   await user.click(button('등록'));
   await waitFor(() => expect(createHandover).toHaveBeenCalledOnce());
   expect(vi.mocked(createHandover).mock.calls[0][0]).toMatchObject({
     content: '필름 교체',
     part: '영사',
     confirm_all: false,
-    confirm_user_ids: [3],
+    confirm_user_ids: [1, 3],
   });
   // 등록한 뒤에는 다시 미설정
-  await waitFor(() => expect(button('박셋')).toHaveAttribute('aria-pressed', 'false'));
+  await waitFor(() => expect(checkbox('박셋')).not.toBeChecked());
 });
 
 it('@ 를 입력해 관리자를 태그한다', async () => {
