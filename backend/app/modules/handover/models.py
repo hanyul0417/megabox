@@ -8,6 +8,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    true,
 )
 from sqlalchemy.orm import relationship
 
@@ -31,6 +32,15 @@ class HandoverNote(CreatedAtMixin, Base):
     # 계정이 삭제되어도 누가 썼는지 남도록 작성 당시 이름을 저장한다
     author_name = Column(String(20), nullable=False, comment="작성자 이름")
     content = Column(Text, nullable=False, comment="내용")
+    # 파트를 삭제해도 글에는 남도록 이름을 저장한다
+    part = Column(String(20), nullable=True, comment="파트 이름 (NULL=파트가 생기기 전의 글)")
+    confirm_all = Column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=true(),
+        comment="관리자 전체가 확인 (FALSE=지정한 사람만)",
+    )
     is_important = Column(Boolean, nullable=False, default=False, comment="중요 표시")
     completed_at = Column(DateTime, nullable=True, comment="처리 완료 시각 (NULL=미완료)")
     completed_by_name = Column(String(20), nullable=True, comment="완료 처리한 관리자 이름")
@@ -48,6 +58,40 @@ class HandoverNote(CreatedAtMixin, Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    confirmers = relationship(
+        "HandoverConfirmer",
+        order_by="HandoverConfirmer.user_id",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class HandoverConfirmer(Base):
+    """인수인계를 확인하도록 지정된 관리자 (전체 확인이면 행이 없다)"""
+
+    __tablename__ = "handover_confirmer"
+
+    note_id = Column(
+        Integer,
+        ForeignKey("handover_note.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+    )
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+    )
+
+
+class HandoverPart(CreatedAtMixin, Base):
+    """관리자가 추가한 파트 (기본 파트는 services.DEFAULT_PARTS)"""
+
+    __tablename__ = "handover_part"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(20), nullable=False, unique=True, comment="파트 이름")
 
 
 class HandoverColor(Base):

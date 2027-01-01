@@ -15,6 +15,8 @@ from app.modules.handover.schemas import (
     HandoverCompleteRequest,
     HandoverNoteRequest,
     HandoverNoteResponse,
+    HandoverPartRequest,
+    HandoverPartResponse,
     HandoverReadRequest,
 )
 
@@ -31,6 +33,32 @@ def list_notes(
 @router.get("/admins", response_model=list[HandoverAdminResponse], summary="관리자 목록")
 def list_admins(db: Session = Depends(get_db), _: User = Depends(require_admin)):
     return services.list_admins_with_color(db)
+
+
+@router.get("/parts", response_model=list[HandoverPartResponse], summary="파트 목록")
+def list_parts(db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    return services.list_parts(db)
+
+
+@router.post(
+    "/parts",
+    response_model=HandoverPartResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="파트 추가",
+)
+def create_part(
+    body: HandoverPartRequest, db: Session = Depends(get_db), _: User = Depends(require_admin)
+):
+    return services.create_part(db, body.name)
+
+
+@router.delete(
+    "/parts/{part_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="파트 삭제 (추가한 파트만)",
+)
+def delete_part(part_id: int, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    services.delete_part(db, part_id)
 
 
 @router.put("/my-color", status_code=status.HTTP_204_NO_CONTENT, summary="내 표시 색상 설정")

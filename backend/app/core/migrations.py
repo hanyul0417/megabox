@@ -372,6 +372,17 @@ def run_migrations(engine):
                     "MODIFY seal MEDIUMBLOB NULL COMMENT '보낸 시점의 회사 도장'"
                 ))
 
+        # 인수인계 파트와 확인 대상 (기존 글은 파트 없음, 전체 확인으로 둔다)
+        if inspector.has_table("handover_note"):
+            handover_cols = [c["name"] for c in inspector.get_columns("handover_note")]
+            if "part" not in handover_cols:
+                conn.execute(text(
+                    "ALTER TABLE handover_note "
+                    "ADD COLUMN part VARCHAR(20) NULL COMMENT '파트 이름 (NULL=파트가 생기기 전의 글)', "
+                    "ADD COLUMN confirm_all BOOLEAN NOT NULL DEFAULT TRUE "
+                    "COMMENT '관리자 전체가 확인 (FALSE=지정한 사람만)'"
+                ))
+
         # 쪽지(message) 기능 제거 — 채팅으로 대체. 테이블과 쪽지 알림을 삭제한다
         if inspector.has_table("messages"):
             conn.execute(text("DROP TABLE messages"))
