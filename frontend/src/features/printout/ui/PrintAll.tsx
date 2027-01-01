@@ -2,8 +2,10 @@ import { Printer } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import { useUploadShowsMutation } from '../api/queries';
+import { useMovieDurationsQuery, useUploadShowsMutation } from '../api/queries';
+import { applyDurations } from '../model/endTime';
 
+import EndTimeBar from './EndTimeBar';
 import { PagePreview, PrintPages, type PagePrintProps } from './PagePrint';
 import { buildCustomerPages, buildTimetablePages, PAPER_SETTINGS } from './printouts';
 import ShowFileFrame from './ShowFileFrame';
@@ -30,7 +32,17 @@ const PrintAll = ({ compact = false }: PrintAllProps) => {
   const [printing, setPrinting] = useState<PrintKey | null>(null);
   const [printed, setPrinted] = useState<ReadonlySet<PrintKey>>(new Set());
   const uploadMutation = useUploadShowsMutation();
-  const shows = uploadMutation.data;
+  const durationsQuery = useMovieDurationsQuery();
+  const durations = useMemo(
+    () => new Map(durationsQuery.data?.map(({ title, minutes }) => [title, minutes])),
+    [durationsQuery.data],
+  );
+  // 수정한 종료시간을 받기 전에는 출력물을 만들지 않는다
+  const excelShows = durationsQuery.isLoading ? undefined : uploadMutation.data;
+  const shows = useMemo(
+    () => excelShows && applyDurations(excelShows, durations),
+    [excelShows, durations],
+  );
   const usher = useUsherPrintout(shows);
   const timetablePages = useMemo(() => buildTimetablePages(shows ?? []), [shows]);
   const customerPages = useMemo(() => buildCustomerPages(shows ?? []), [shows]);
@@ -66,13 +78,21 @@ const PrintAll = ({ compact = false }: PrintAllProps) => {
     <ShowFileFrame
       compact={compact}
       fileName={shows && uploadMutation.variables?.name}
-      isPending={uploadMutation.isPending}
+      isPending={uploadMutation.isPending || (uploadMutation.isSuccess && durationsQuery.isLoading)}
       onSelect={(file) => {
         usher.resetDrafts();
         setPrinted(new Set());
         uploadMutation.mutate(file);
       }}
     >
+      {excelShows && (
+        <EndTimeBar
+          shows={excelShows}
+          durations={durations}
+          isError={durationsQuery.isLoadingError}
+          onRetry={() => void durationsQuery.refetch()}
+        />
+      )}
       <ol className="grid gap-4 sm:grid-cols-3">
         {jobs.map(({ key, label, paper, orientation, copies, pages }) => {
           const isReady = pages.length > 0;

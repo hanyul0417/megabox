@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.excel import raise_row_errors, read_rows
 from app.core.config import now_kst
-from app.modules.printout.models import UsherMovie
+from app.modules.printout.models import MovieDuration, UsherMovie
 from app.modules.printout.schemas import UsherMovieMinutes, UsherShow
 
 COLUMNS = {
@@ -96,4 +96,18 @@ def save_movies(db: Session, movies: list[UsherMovieMinutes]) -> None:
         [{"title": m.title, "minutes": m.minutes, "created_at": now} for m in movies]
     )
     db.execute(statement.on_duplicate_key_update(minutes=statement.inserted.minutes))
+    db.commit()
+
+
+def list_durations(db: Session) -> list[MovieDuration]:
+    return db.query(MovieDuration).order_by(MovieDuration.title).all()
+
+
+def save_duration(db: Session, title: str, minutes: int | None) -> None:
+    if minutes is None:
+        db.query(MovieDuration).filter_by(title=title).delete()
+    else:
+        now = now_kst().replace(tzinfo=None)
+        statement = insert(MovieDuration).values(title=title, minutes=minutes, created_at=now)
+        db.execute(statement.on_duplicate_key_update(minutes=statement.inserted.minutes))
     db.commit()

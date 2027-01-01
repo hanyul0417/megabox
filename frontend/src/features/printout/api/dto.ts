@@ -14,6 +14,18 @@ export interface ShowDTO {
   end: number;
 }
 
+export interface MovieDurationDTO {
+  title: string;
+  /** 입장부터 퇴장까지 실제 시간(분). 엑셀의 퇴장시간이 틀린 영화만 저장한다 */
+  minutes: number;
+}
+
+export interface SaveMovieDurationDTO {
+  title: string;
+  /** null 이면 수정을 지우고 엑셀 시간을 쓴다 */
+  minutes: number | null;
+}
+
 export interface UsherMovieDTO {
   title: string;
   /** 마이너스 시간 — 퇴장시간 몇 분 전에 문을 여는지 */

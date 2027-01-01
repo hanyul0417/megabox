@@ -15,3 +15,15 @@ class UsherMovie(CreatedAtMixin, Base):
         String(200, collation="utf8mb4_bin"), nullable=False, unique=True, comment="영화명"
     )
     minutes = Column(Integer, nullable=False, comment="마이너스 시간(분)")
+
+
+class MovieDuration(CreatedAtMixin, Base):
+    """엑셀의 퇴장시간이 실제와 다른 영화의 상영시간. 마이너스 시간(usher_movie)과는 별개다"""
+
+    __tablename__ = "printout_movie_duration"
+
+    id = Column(Integer, primary_key=True)
+    title = Column(
+        String(200, collation="utf8mb4_bin"), nullable=False, unique=True, comment="영화명"
+    )
+    minutes = Column(Integer, nullable=False, comment="입장부터 퇴장까지 실제 시간(분)")

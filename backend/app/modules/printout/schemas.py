@@ -28,3 +28,16 @@ class UsherMovieMinutes(BaseModel):
 
 class SaveUsherMoviesRequest(BaseModel):
     movies: list[UsherMovieMinutes] = Field(min_length=1, max_length=200)
+
+
+class MovieDurationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    title: str
+    minutes: int
+
+
+class SaveMovieDurationRequest(BaseModel):
+    title: Title
+    # 입장부터 퇴장까지 실제 시간. None 이면 수정을 지우고 엑셀의 퇴장시간을 쓴다
+    minutes: int | None = Field(ge=1, lt=24 * 60)

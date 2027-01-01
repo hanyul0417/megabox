@@ -117,6 +117,7 @@
   printout: {
     base: ['printout'] as const,
     usherMovies: () => [...QUERY_KEYS.printout.base, 'usher-movies'] as const,
+    durations: () => [...QUERY_KEYS.printout.base, 'durations'] as const,
   },
 
   concession: {
