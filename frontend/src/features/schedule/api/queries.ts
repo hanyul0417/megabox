@@ -22,11 +22,12 @@ import {
   getMyFixedDayOffs,
   getMyShiftRequests,
   getScheduleUsers,
-  getWeekOverlap,
+  getWeekMembers,
   getWeekSchedule,
   rejectDayOff,
   rejectFixedDayOff,
   rejectShiftRequest,
+  setWeekMembers,
   updateSchedule,
   updateWeekStatus,
 } from './service';
@@ -41,6 +42,7 @@ import type {
   ShiftRequestCreateDTO,
 } from './dto';
 
+import { getErrorMessage } from '@/shared/api/error';
 import { QUERY_KEYS } from '@/shared/api/queryKeys';
 
 const SK = QUERY_KEYS.schedule;
@@ -55,11 +57,25 @@ export function useWeekScheduleQuery(year: number, week: number) {
   });
 }
 
-export function useWeekOverlapQuery(year: number, week: number) {
+/** 그 주에 지정한 직원 명단 (관리자 전용) */
+export function useWeekMembersQuery(year: number, week: number, enabled: boolean) {
   return useQuery({
-    queryKey: SK.overlap(year, week),
-    queryFn: () => getWeekOverlap(year, week),
+    queryKey: SK.members(year, week),
+    queryFn: () => getWeekMembers(year, week),
     staleTime: 1000 * 60 * 2,
+    enabled,
+  });
+}
+
+export function useSetWeekMembersMutation(year: number, week: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userIds: number[]) => setWeekMembers(year, week, userIds),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: SK.base });
+      toast.success('근무 명단을 저장했습니다.');
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 

@@ -1,10 +1,11 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 
-import type { ScheduleResponse, UnavailableTimes } from '@/features/schedule/model/type';
+import type { ScheduleResponse, UnavailableTimes, WeekMember } from '@/features/schedule/model/type';
 
 import { formatDate, WEEKDAY_KO } from '@/features/schedule/model/weekUtils';
 import { getPositionBadgeStyle, getPositionBgColor } from '@/entities/user/model/position';
+import { Button } from '@/shared/components/ui/button';
 import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
 import { getAvatarSrc } from '@/shared/lib/avatar';
 import { cn } from '@/shared/lib/utils';
@@ -28,9 +29,10 @@ type RosterRow = {
   schedulesByDate: Record<string, ScheduleResponse[]>;
 };
 
-function buildRosterRows(schedules: ScheduleResponse[]): RosterRow[] {
+/** 지정한 명단과 근무가 있는 직원을 합쳐 한 줄씩 만든다 */
+function buildRosterRows(schedules: ScheduleResponse[], members: WeekMember[]): RosterRow[] {
   const map = new Map<number, RosterRow>();
-  for (const s of schedules) {
+  for (const s of [...members, ...schedules]) {
     if (!map.has(s.user_id)) {
       map.set(s.user_id, {
         userId: s.user_id,
@@ -41,6 +43,8 @@ function buildRosterRows(schedules: ScheduleResponse[]): RosterRow[] {
         schedulesByDate: {},
       });
     }
+  }
+  for (const s of schedules) {
     const row = map.get(s.user_id)!;
     if (!row.schedulesByDate[s.work_date]) {
       row.schedulesByDate[s.work_date] = [];
@@ -74,6 +78,7 @@ type ScheduleCellProps = {
   isAdmin: boolean;
   onEdit: (s: ScheduleResponse) => void;
   onDelete: (id: number) => void;
+  onCreate: (userId: number, date: string) => void;
   dateStr: string;
   weekday: number;
   userId: number;
@@ -88,6 +93,7 @@ const ScheduleCell = ({
   isAdmin,
   onEdit,
   onDelete,
+  onCreate,
   dateStr,
   weekday,
   userId,
@@ -117,28 +123,33 @@ const ScheduleCell = ({
         </div>
       );
     }
-    if (isFixedDayoff) {
-      return (
-        <div className="flex items-center justify-center min-h-[44px]">
-          <span className="text-gray-400 text-xs font-medium">고정휴무</span>
-        </div>
-      );
-    }
-    if (timeSlots.length > 0) {
-      return (
-        <div className="flex flex-col items-center justify-center min-h-[44px] gap-0.5">
-          {timeSlots.map((s, i) => (
-            <span key={i} className="text-amber-500 text-[10px] font-medium leading-tight">
-              {s.start}~{s.end} 제한
-            </span>
-          ))}
-        </div>
-      );
-    }
+    const label = isFixedDayoff ? (
+      <span className="text-gray-400 text-xs font-medium">고정휴무</span>
+    ) : timeSlots.length > 0 ? (
+      timeSlots.map((s, i) => (
+        <span key={i} className="text-amber-500 text-[10px] font-medium leading-tight">
+          {s.start}~{s.end} 제한
+        </span>
+      ))
+    ) : (
+      <span className="text-gray-200 text-xs">—</span>
+    );
+    const cellCls = 'flex min-h-[44px] w-full flex-col items-center justify-center gap-0.5';
+    if (!isAdmin) return <div className={cellCls}>{label}</div>;
     return (
-      <div className="flex items-center justify-center min-h-[44px]">
-        <span className="text-gray-200 text-xs">—</span>
-      </div>
+      <button
+        type="button"
+        aria-label={`${userName} ${dateStr} 스케줄 작성`}
+        title="스케줄 작성"
+        onClick={() => onCreate(userId, dateStr)}
+        className={cn(
+          cellCls,
+          'group relative rounded-md hover:bg-mega-soft focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none',
+        )}
+      >
+        <span className="contents group-hover:hidden">{label}</span>
+        <Plus className="hidden size-4 text-mega group-hover:block" />
+      </button>
     );
   }
 
@@ -209,10 +220,15 @@ const ScheduleCell = ({
 type RosterViewProps = {
   weekDates: Date[];
   schedules: ScheduleResponse[];
+  /** 그 주에 지정한 명단 — 근무가 없어도 줄을 보여준다 (관리자) */
+  members?: WeekMember[];
   isLoading: boolean;
   isAdmin: boolean;
   onEditSchedule: (schedule: ScheduleResponse) => void;
   onDeleteSchedule: (id: number) => void;
+  /** 직원의 빈 칸을 눌러 작성 */
+  onCreateSchedule: (userId: number, date: string) => void;
+  onEditMembers: () => void;
   approvedDayoffDates?: Record<string, string[]>;
   unavailableDaysByUserId?: Record<number, number[]>;
   unavailableTimesByUserId?: Record<number, UnavailableTimes>;
@@ -221,15 +237,18 @@ type RosterViewProps = {
 const RosterView = ({
   weekDates,
   schedules,
+  members = [],
   isLoading,
   isAdmin,
   onEditSchedule,
   onDeleteSchedule,
+  onCreateSchedule,
+  onEditMembers,
   approvedDayoffDates = {},
   unavailableDaysByUserId = {},
   unavailableTimesByUserId = {},
 }: RosterViewProps) => {
-  const rows = buildRosterRows(schedules);
+  const rows = buildRosterRows(schedules, members);
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-md overflow-hidden">
@@ -251,7 +270,7 @@ const RosterView = ({
                   <th
                     key={formatDate(date)}
                     className={cn(
-                      'border-r border-gray-100 last:border-r-0 py-3 text-center',
+                      'w-[13%] border-r border-gray-100 last:border-r-0 py-3 text-center',
                       isTodayDate && 'bg-mega-secondary/5',
                     )}
                   >
@@ -321,6 +340,14 @@ const RosterView = ({
                   className="text-center py-12 text-sm text-gray-500"
                 >
                   이번 주 스케줄이 없습니다
+                  {isAdmin && (
+                    <span className="mt-3 block print:hidden">
+                      <Button variant="outline" size="sm" onClick={onEditMembers}>
+                        <Users className="size-4" />
+                        근무 명단 고르기
+                      </Button>
+                    </span>
+                  )}
                 </td>
               </tr>
             )}
@@ -330,7 +357,11 @@ const RosterView = ({
               rows.map((row) => (
                 <tr
                   key={row.userId}
-                  className="border-b border-gray-50 last:border-b-0 hover:bg-gray-50/40 transition-colors"
+                  className={cn(
+                    'border-b border-gray-50 last:border-b-0 hover:bg-gray-50/40 transition-colors',
+                    // 출력물에는 근무가 있는 직원만 나온다
+                    Object.keys(row.schedulesByDate).length === 0 && 'print:hidden',
+                  )}
                 >
                   {/* 이름 셀 - sticky */}
                   <td className="sticky left-0 bg-white border-r border-gray-100 px-2 py-2 z-10">
@@ -386,6 +417,7 @@ const RosterView = ({
                           isAdmin={isAdmin}
                           onEdit={onEditSchedule}
                           onDelete={onDeleteSchedule}
+                          onCreate={onCreateSchedule}
                           dateStr={key}
                           weekday={idx}
                           userId={row.userId}

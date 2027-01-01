@@ -15,7 +15,7 @@ import type {
   ScheduleUserOption,
   ScheduleWeekResponse,
   ShiftRequestResponse,
-  WeekOverlapResponse,
+  WeekMember,
   WeekScheduleResponse,
 } from '../model/type';
 
@@ -44,9 +44,15 @@ export const updateWeekStatus = (
     data,
   });
 
-export const getWeekOverlap = (year: number, weekNumber: number) =>
-  apiClient.get<WeekOverlapResponse>({
-    url: `/api/schedule/week/${year}/${weekNumber}/overlap`,
+export const getWeekMembers = (year: number, weekNumber: number) =>
+  apiClient.get<WeekMember[]>({
+    url: `/api/schedule/week/${year}/${weekNumber}/members`,
+  });
+
+export const setWeekMembers = (year: number, weekNumber: number, userIds: number[]) =>
+  apiClient.put<void>({
+    url: `/api/schedule/week/${year}/${weekNumber}/members`,
+    data: { user_ids: userIds },
   });
 
 // ─── 스케줄 CRUD ──────────────────────────────────────────

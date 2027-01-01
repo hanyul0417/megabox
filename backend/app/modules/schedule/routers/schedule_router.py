@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -16,6 +16,8 @@ from app.modules.schedule.schemas.schedule_schemas import (
     ScheduleWeekCreate,
     ScheduleWeekResponse,
     ScheduleWeekStatusUpdate,
+    WeekMemberResponse,
+    WeekMembersUpdate,
     WeekOverlapResponse,
     WeekScheduleResponse,
 )
@@ -106,6 +108,35 @@ def update_week_status(
     current_user: User = Depends(get_current_user),
 ):
     return schedule_services.update_week_status(db, year, week_number, data, current_user)
+
+
+@router.get(
+    "/week/{year}/{week_number}/members",
+    response_model=list[WeekMemberResponse],
+    summary="주별 근무 명단 조회 (관리자)",
+)
+def get_week_members(
+    year: int,
+    week_number: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return schedule_services.get_week_members(db, year, week_number, current_user)
+
+
+@router.put(
+    "/week/{year}/{week_number}/members",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="주별 근무 명단 지정 (관리자)",
+)
+def set_week_members(
+    data: WeekMembersUpdate,
+    year: int = Path(ge=2000, le=2100),
+    week_number: int = Path(ge=1, le=53),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    schedule_services.set_week_members(db, year, week_number, data.user_ids, current_user)
 
 
 @router.get(

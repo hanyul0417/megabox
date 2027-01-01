@@ -40,31 +40,16 @@ export interface WeekScheduleResponse {
   schedules: ScheduleResponse[];
 }
 
-// ─── 시간 겹침 타입 ───────────────────────────────────────
-
-export interface EmployeeOverlapInfo {
-  user_id: number;
-  name: string;
-  position: string;
-}
-
-export interface TimeSlotOverlap {
-  start_time: string;
-  end_time: string;
-  employees: EmployeeOverlapInfo[];
-  count: number;
-}
-
-export interface DayOverlapResponse {
-  work_date: string;
-  slots: TimeSlotOverlap[];
-}
-
-export interface WeekOverlapResponse {
-  year: number;
-  week_number: number;
-  days: DayOverlapResponse[];
-}
+/** 근무표 한 줄에 필요한 직원 정보. 그 주에 지정한 명단도 이 형태로 받는다 */
+export type WeekMember = Pick<
+  ScheduleResponse,
+  | 'user_id'
+  | 'user_name'
+  | 'user_position'
+  | 'user_hire_date'
+  | 'user_gender'
+  | 'user_profile_image'
+>;
 
 // ─── 휴무 타입 ────────────────────────────────────────────
 

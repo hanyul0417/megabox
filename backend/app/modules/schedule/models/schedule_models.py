@@ -61,6 +61,25 @@ class ScheduleWeek(Base):
         )
 
 
+class ScheduleWeekMember(Base):
+    """근무표를 작성할 때 왼쪽에 나열하도록 그 주에 지정한 직원"""
+
+    __tablename__ = "schedule_week_member"
+
+    schedule_week_id = Column(
+        Integer,
+        ForeignKey("schedule_week.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+    )
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+    )
+
+
 class Schedule(Base):
     """개별 근무 슬롯"""
 

@@ -30,6 +30,19 @@ class ScheduleWeekStatusUpdate(BaseModel):
     status: ScheduleStatusEnum
 
 
+class WeekMembersUpdate(BaseModel):
+    user_ids: List[int]
+
+
+class WeekMemberResponse(BaseModel):
+    user_id: int
+    user_name: str
+    user_position: str
+    user_hire_date: Optional[date]
+    user_gender: Optional[str] = None
+    user_profile_image: Optional[str] = None
+
+
 class ScheduleCreate(BaseModel):
     user_id: int
     work_date: date

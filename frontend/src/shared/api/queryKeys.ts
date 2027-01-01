@@ -26,8 +26,8 @@
     base: ['schedule'] as const,
     week: (year: number, week: number) =>
       [...QUERY_KEYS.schedule.base, 'week', year, week] as const,
-    overlap: (year: number, week: number) =>
-      [...QUERY_KEYS.schedule.base, 'overlap', year, week] as const,
+    members: (year: number, week: number) =>
+      [...QUERY_KEYS.schedule.base, 'members', year, week] as const,
     dayoffsBase: () => [...QUERY_KEYS.schedule.base, 'dayoffs'] as const,
     dayoffs: (status?: string) => [...QUERY_KEYS.schedule.base, 'dayoffs', 'list', status] as const,
     myDayoffs: () => [...QUERY_KEYS.schedule.base, 'dayoffs', 'my'] as const,

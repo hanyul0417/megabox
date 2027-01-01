@@ -13,6 +13,7 @@ from app.modules.schedule.models.schedule_models import (
     Schedule,
     ScheduleStatusEnum,
     ScheduleWeek,
+    ScheduleWeekMember,
 )
 from app.modules.schedule.schemas.schedule_schemas import (
     DayOverlapResponse,
@@ -22,6 +23,7 @@ from app.modules.schedule.schemas.schedule_schemas import (
     ScheduleUpdate,
     ScheduleWeekStatusUpdate,
     TimeSlotOverlap,
+    WeekMemberResponse,
     WeekOverlapResponse,
     WeekScheduleResponse,
     ScheduleWeekResponse,
@@ -408,6 +410,54 @@ def get_schedule_users(db: Session, current_user: Optional[User] = None) -> List
     if current_user is not None and not is_admin(current_user):
         query = query.filter(User.id != current_user.id)
     return query.order_by(User.name).all()
+
+
+# ─── 주별 근무 명단 (관리자) ───────────────────────────────
+
+def get_week_members(
+    db: Session, year: int, week_number: int, user: User
+) -> List[WeekMemberResponse]:
+    """그 주에 지정한 직원. 퇴사한 직원은 빼고, 지정하지 않은 주는 빈 목록이다"""
+    if not is_admin(user):
+        raise HTTPException(403, "관리자만 근무 명단을 볼 수 있습니다.")
+
+    member_ids = {
+        user_id
+        for (user_id,) in db.query(ScheduleWeekMember.user_id)
+        .join(ScheduleWeek, ScheduleWeek.id == ScheduleWeekMember.schedule_week_id)
+        .filter(ScheduleWeek.year == year, ScheduleWeek.week_number == week_number)
+    }
+    return [
+        WeekMemberResponse(
+            user_id=u.id,
+            user_name=u.name,
+            user_position=u.position.value,
+            user_hire_date=u.hire_date,
+            user_gender=u.gender.value if u.gender else None,
+            user_profile_image=u.profile_image,
+        )
+        for u in get_schedule_users(db)
+        if u.id in member_ids
+    ]
+
+
+def set_week_members(
+    db: Session, year: int, week_number: int, user_ids: List[int], user: User
+) -> None:
+    """그 주의 명단을 통째로 바꾼다. 이미 등록한 스케줄은 건드리지 않는다"""
+    if not is_admin(user):
+        raise HTTPException(403, "관리자만 근무 명단을 지정할 수 있습니다.")
+    selected = set(user_ids)
+    if not selected <= {u.id for u in get_schedule_users(db)}:
+        raise HTTPException(400, "근무표에 넣을 수 없는 직원이 있습니다. 새로고침 후 다시 시도해 주세요.")
+
+    week = get_or_create_schedule_week(db, year, week_number, user)
+    db.query(ScheduleWeekMember).filter_by(schedule_week_id=week.id).delete()
+    db.add_all(
+        ScheduleWeekMember(schedule_week_id=week.id, user_id=user_id)
+        for user_id in sorted(selected)
+    )
+    db.commit()
 
 
 # ─── Sweep Line 시간 겹침 분석 ─────────────────────────────

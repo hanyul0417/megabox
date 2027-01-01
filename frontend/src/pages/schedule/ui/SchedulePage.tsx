@@ -1,4 +1,4 @@
-import { Calendar, Printer } from 'lucide-react';
+import { Calendar, Printer, Users } from 'lucide-react';
 import { useState } from 'react';
 
 import { useMemo } from 'react';
@@ -10,12 +10,13 @@ import { useUserQuery } from '@/entities/user/api/queries';
 import { hasAdminAccess } from '@/entities/user/model/role';
 import { useShiftPresetsQuery } from '@/features/admin/api/queries';
 import {
+  DayTimelinePanel,
   DayoffModal,
   ScheduleActionBar,
   ScheduleFormModal,
   ShiftModal,
   StatusChangeModal,
-  TimeOverlapPanel,
+  WeekMemberDialog,
   WeekNavigator,
   addWeeks,
   getISOWeek,
@@ -29,13 +30,16 @@ import {
   useScheduleUsersQuery,
   useUpdateScheduleMutation,
   useUpdateWeekStatusMutation,
-  useWeekOverlapQuery,
+  useWeekMembersQuery,
   useWeekScheduleQuery,
 } from '@/features/schedule';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { RosterView } from '@/widgets/schedule';
 
 type ViewMode = 'my' | 'all';
+
+const headerButtonCls =
+  'flex h-9 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-50';
 
 const SchedulePage = () => {
   const today = new Date();
@@ -49,6 +53,8 @@ const SchedulePage = () => {
   const [shiftOpen, setShiftOpen] = useState(false);
   const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
   const [statusChangeOpen, setStatusChangeOpen] = useState(false);
+  const [memberDialogOpen, setMemberDialogOpen] = useState(false);
+  const [formDefaults, setFormDefaults] = useState<{ userId: number; workDate: string }>();
   const [editingSchedule, setEditingSchedule] = useState<ScheduleResponse | null>(null);
 
   // 쿼리
@@ -56,7 +62,11 @@ const SchedulePage = () => {
   const isAdmin = !!user && hasAdminAccess(user.position);
 
   const { data: weekData, isLoading } = useWeekScheduleQuery(year, week);
-  const { data: overlapData, isLoading: isOverlapLoading } = useWeekOverlapQuery(year, week);
+  const { data: members = [], isLoading: isMembersLoading } = useWeekMembersQuery(
+    year,
+    week,
+    isAdmin,
+  );
   const { data: employees = [] } = useScheduleUsersQuery();
   const { data: shiftPresets = [] } = useShiftPresetsQuery();
 
@@ -124,6 +134,13 @@ const SchedulePage = () => {
 
   // 출력
   const handlePrint = () => window.print();
+
+  // 스케줄 작성 (빈 칸을 누르면 직원과 날짜가 채워진다)
+  const handleCreateSchedule = (userId?: number, workDate?: string) => {
+    setEditingSchedule(null);
+    setFormDefaults(userId && workDate ? { userId, workDate } : undefined);
+    setScheduleFormOpen(true);
+  };
 
   // 스케줄 편집
   const handleEditSchedule = (schedule: ScheduleResponse) => {
@@ -218,14 +235,20 @@ const SchedulePage = () => {
       >
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-[13px] font-semibold text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-50"
-            >
-              <Printer className="size-4" />
-              출력
-            </button>
+            <>
+              <button type="button" onClick={handlePrint} className={headerButtonCls}>
+                <Printer className="size-4" />
+                출력
+              </button>
+              <button
+                type="button"
+                onClick={() => setMemberDialogOpen(true)}
+                className={headerButtonCls}
+              >
+                <Users className="size-4" />
+                근무 명단
+              </button>
+            </>
           )}
           <ScheduleActionBar
             viewMode={viewMode}
@@ -233,10 +256,7 @@ const SchedulePage = () => {
             onViewModeChange={setViewMode}
             onShiftOpen={() => setShiftOpen(true)}
             onDayoffOpen={() => setDayoffOpen(true)}
-            onScheduleCreate={() => {
-              setEditingSchedule(null);
-              setScheduleFormOpen(true);
-            }}
+            onScheduleCreate={() => handleCreateSchedule()}
           />
         </div>
       </PageHeader>
@@ -263,24 +283,21 @@ const SchedulePage = () => {
         <RosterView
           weekDates={weekDates}
           schedules={displaySchedules}
-          isLoading={isLoading}
+          members={viewMode === 'all' ? members : []}
+          isLoading={isLoading || isMembersLoading}
           isAdmin={isAdmin}
           onEditSchedule={handleEditSchedule}
           onDeleteSchedule={(id) => deleteSchedule(id)}
+          onCreateSchedule={handleCreateSchedule}
+          onEditMembers={() => setMemberDialogOpen(true)}
           approvedDayoffDates={approvedDayoffDates}
           unavailableDaysByUserId={unavailableDaysByUserId}
           unavailableTimesByUserId={unavailableTimesByUserId}
         />
       </div>
 
-      {/* 시간대별 근무 밀도 히트맵 — 관리자 전용 */}
-      {isAdmin && (
-        <TimeOverlapPanel
-          overlapData={overlapData}
-          weekDates={weekDates}
-          isLoading={isOverlapLoading}
-        />
-      )}
+      {/* 시간대별 근무 — 관리자 전용 */}
+      {isAdmin && !isLoading && <DayTimelinePanel weekDates={weekDates} schedules={allSchedules} />}
 
       {/* 모달들 */}
       <DayoffModal
@@ -317,7 +334,19 @@ const SchedulePage = () => {
           employees={employees}
           scheduleWeekId={scheduleWeekId}
           initialData={editingSchedule ?? undefined}
+          defaults={formDefaults}
           shiftPresets={shiftPresets}
+        />
+      )}
+
+      {isAdmin && memberDialogOpen && (
+        <WeekMemberDialog
+          year={year}
+          week={week}
+          employees={employees}
+          memberIds={members.map(({ user_id }) => user_id)}
+          scheduledIds={allSchedules.map(({ user_id }) => user_id)}
+          onClose={() => setMemberDialogOpen(false)}
         />
       )}
 

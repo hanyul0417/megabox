@@ -61,6 +61,8 @@ interface ScheduleFormModalProps {
   employees: ScheduleUserOption[];
   scheduleWeekId: number;
   initialData?: ScheduleResponse;
+  /** 근무표의 빈 칸을 눌러 열었을 때 미리 채울 직원과 날짜 */
+  defaults?: { userId: number; workDate: string };
   shiftPresets?: ShiftPresetItem[];
 }
 
@@ -73,6 +75,7 @@ const ScheduleFormModal = ({
   employees,
   scheduleWeekId,
   initialData,
+  defaults,
   shiftPresets = [],
 }: ScheduleFormModalProps) => {
   const [positionFilter, setPositionFilter] = useState<PositionFilter>(DEFAULT_POSITION_FILTER);
@@ -100,15 +103,16 @@ const ScheduleFormModal = ({
         setStartTime(initialData.start_time);
         setEndTime(initialData.end_time);
       } else {
-        setPositionFilter(DEFAULT_POSITION_FILTER);
-        setUserId('');
-        setWorkDate('');
+        // 미리 고른 직원이 크루가 아니어도 목록에 보이도록 전체로
+        setPositionFilter(defaults ? 'all' : DEFAULT_POSITION_FILTER);
+        setUserId(defaults ? String(defaults.userId) : '');
+        setWorkDate(defaults?.workDate ?? '');
         setStartTime('');
         setEndTime('');
       }
       setActivePreset(null);
     }
-  }, [open, initialData]);
+  }, [open, initialData, defaults]);
 
   const selectedDate = workDate ? parse(workDate, 'yyyy-MM-dd', new Date()) : undefined;
 
