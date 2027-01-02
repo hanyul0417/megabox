@@ -8,12 +8,13 @@ from pathlib import Path
 
 import jwt
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import KST, settings
 from app.core.database import get_db
-from app.core.redis import RedisKeys, get_redis
+from app.core.redis import get_redis
 from app.core.security import get_current_user
 from app.modules.auth import consents, schemas, services
 from app.modules.auth.models import PositionEnum, RefreshToken, StatusEnum, User
@@ -28,7 +29,7 @@ _REFRESH_COOKIE = "refresh_token"
 _REFRESH_PATH   = "/api/auth/refresh"
 
 
-def _set_refresh_cookie(response: Response, raw_token: str) -> None:
+def _set_refresh_cookie(response: Response, raw_token: str, remember: bool) -> None:
     response.set_cookie(
         key=_REFRESH_COOKIE,
         value=raw_token,
@@ -36,7 +37,8 @@ def _set_refresh_cookie(response: Response, raw_token: str) -> None:
         secure=True,        # HTTPS 필수 (cross-site 쿠키는 항상 secure 필요)
         samesite="none",    # cross-site 허용 (프론트/백엔드 도메인이 다를 때)
         path=_REFRESH_PATH,
-        max_age=services.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        # 자동 로그인을 끄면 브라우저를 닫을 때 지워진다
+        max_age=services.REMEMBER_DAYS * 86400 if remember else None,
     )
 
 
@@ -167,7 +169,8 @@ async def login(
     ip          = request.client.host if request.client else "unknown"
     device_info = request.headers.get("User-Agent", "")[:500]
 
-    user = services.get_user_by_username(db, payload.username)
+    # 빈 DB 연결을 기다리는 동안 서버 전체가 멈추지 않게 첫 조회는 다른 스레드에서 한다
+    user = await run_in_threadpool(services.get_user_by_username, db, payload.username)
 
     # 타이밍 공격 방지: 사용자가 없어도 verify 실행
     password_ok = services.verify_password(
@@ -179,7 +182,6 @@ async def login(
         if user:
             user.login_failed_count    = (user.login_failed_count or 0) + 1
             user.last_login_failed_at  = datetime.now(KST)
-            db.commit()
         write_audit_log(db, "USER_LOGIN_FAILED", ip=ip, details={"username": payload.username})
         db.commit()
         raise HTTPException(
@@ -210,7 +212,7 @@ async def login(
     access_token, jti, expires_in = services.create_access_token(user=user)
     raw_refresh = await services.issue_refresh_token(
         user=user, db=db, redis=redis,
-        jti=jti, ip_address=ip, device_info=device_info,
+        jti=jti, ip_address=ip, device_info=device_info, remember=payload.remember,
     )
 
     # 로그인 성공 처리
@@ -220,7 +222,7 @@ async def login(
     db.commit()
 
     # Refresh Token → httpOnly Cookie
-    _set_refresh_cookie(response, raw_refresh)
+    _set_refresh_cookie(response, raw_refresh, payload.remember)
 
     return schemas.TokenResponse(
         access_token=access_token,
@@ -244,24 +246,20 @@ async def refresh(
 
     token_hash = hashlib.sha512(raw_token.encode()).hexdigest()
 
-    # Redis에서 user_id 조회
-    user_id_str = await redis.get(RedisKeys.refresh_token(token_hash))
-    if not user_id_str:
-        # 이미 사용된 토큰 → Refresh Token Reuse Attack 의심
-        # DB에서 hash로 조회해 owner를 찾아 전체 세션 폐기
-        db_token = db.query(RefreshToken).filter_by(token_hash=token_hash).first()
-        if db_token:
-            await services.revoke_all_sessions(
-                user_id=db_token.user_id, db=db, redis=redis, reason="reuse"
-            )
-            db.commit()
-            write_audit_log(db, "TOKEN_REUSE_DETECTED", target_user_id=db_token.user_id,
-                            ip=request.client.host if request.client else None)
-            db.commit()
+    session, is_reused = await services.find_refresh_session(token_hash, redis)
+    # 빈 DB 연결을 기다리는 동안 서버 전체가 멈추지 않게 첫 조회는 다른 스레드에서 한다
+    user = await run_in_threadpool(db.get, User, session.user_id) if session else None
+
+    if session and is_reused:
+        # 오래전에 바뀐 토큰이 다시 쓰였다 → 도용 의심. 그 기기의 로그인만 끊는다
+        await services.revoke_refresh_session(session=session, db=db, redis=redis, reason="reuse")
+        write_audit_log(db, "TOKEN_REUSE_DETECTED", target_user_id=session.user_id,
+                        ip=request.client.host if request.client else None)
+        db.commit()
+    if not session or is_reused:
         _delete_refresh_cookie(response)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
 
-    user = db.query(User).filter_by(id=int(user_id_str)).first()
     if not user or user.status != StatusEnum.approved:
         _delete_refresh_cookie(response)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or not active")
@@ -273,14 +271,14 @@ async def refresh(
 
     # Token Rotation
     new_raw_refresh = await services.rotate_refresh_token(
-        old_hash=token_hash,
+        session=session,
         user=user, db=db, redis=redis,
         new_jti=new_jti, ip_address=ip, device_info=device_info,
     )
     db.commit()
 
     # 새 Cookie 설정
-    _set_refresh_cookie(response, new_raw_refresh)
+    _set_refresh_cookie(response, new_raw_refresh, session.remember)
 
     return schemas.AccessTokenResponse(
         access_token=new_access_token,
@@ -299,6 +297,7 @@ async def logout(
     current_user: User = Depends(get_current_user),
 ):
     # Access Token JTI 블랙리스트 등록
+    jti = ""
     auth_header = request.headers.get("Authorization", "")
     if auth_header.startswith("Bearer "):
         raw_access = auth_header[7:]
@@ -316,17 +315,12 @@ async def logout(
         except jwt.PyJWTError:
             pass
 
-    # Refresh Token 폐기
-    raw_token = request.cookies.get(_REFRESH_COOKIE)
-    if raw_token:
-        token_hash = hashlib.sha512(raw_token.encode()).hexdigest()
-        await redis.delete(RedisKeys.refresh_token(token_hash))
-        await redis.srem(RedisKeys.session(current_user.id), token_hash)
-        db.query(RefreshToken).filter_by(token_hash=token_hash).update({
-            "is_revoked":    True,
-            "revoked_at":    datetime.now(KST),
-            "revoke_reason": "logout",
-        })
+    # Refresh Token 폐기. 쿠키는 갱신 주소에만 전송되므로 Access Token 의 jti 로 찾는다
+    token = db.query(RefreshToken).filter_by(user_id=current_user.id, jti=jti).first() if jti else None
+    if token:
+        session, _ = await services.find_refresh_session(token.token_hash, redis)
+        if session:
+            await services.revoke_refresh_session(session=session, db=db, redis=redis, reason="logout")
 
     _delete_refresh_cookie(response)
     write_audit_log(db, "USER_LOGOUT", actor_id=current_user.id,

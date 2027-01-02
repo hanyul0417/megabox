@@ -100,6 +100,8 @@ class RegisterResponse(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
+    # 자동 로그인. 끄면 브라우저를 닫을 때 로그아웃된다
+    remember: bool = True
 
 
 # ── 토큰 응답 ─────────────────────────────────────────────────────────────

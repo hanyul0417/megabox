@@ -1,21 +1,14 @@
-import axios, { type AxiosInstance } from 'axios';
-
 import { useAuthStore } from '../model/authStore';
 
-import { AUTH_ORIGIN } from './env';
 import { queryClient } from './queryClient';
+import { isLoginExpired, refreshToken } from './refreshToken';
 
 import type { ErrorResponse } from '../types/apiResponse';
-import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import type { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 // ── 공통 인터페이스 ──────────────────────────────────────────────────────
 interface RetryConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
-}
-
-interface RefreshTokenResponse {
-  access_token: string;
-  expires_in: number;
 }
 
 function appendFormData(formData: FormData, key: string, value: unknown) {
@@ -36,40 +29,14 @@ function appendFormData(formData: FormData, key: string, value: unknown) {
   formData.append(key, String(value));
 }
 
-/**
- * 선제적 토큰 갱신: 만료 임박 시 401을 받기 전에 미리 refresh.
- * 이미 갱신 중이면 진행 중인 Promise를 공유하여 중복 호출 방지.
- */
-let proactiveRefreshPromise: Promise<string> | null = null;
-
-async function proactiveRefresh(): Promise<string> {
-  if (proactiveRefreshPromise) return proactiveRefreshPromise;
-
-  proactiveRefreshPromise = (async () => {
-    try {
-      const response = await axios.post<RefreshTokenResponse>(
-        `${AUTH_ORIGIN}/api/auth/refresh`,
-        null,
-        { withCredentials: true, timeout: 5000 },
-      );
-
-      const { access_token: newAccessToken, expires_in } = response.data;
-      const { user } = useAuthStore.getState();
-
-      if (user && expires_in) {
-        useAuthStore.getState().setAuth(newAccessToken, user, expires_in);
-      } else {
-        useAuthStore.getState().setAccessToken(newAccessToken);
-      }
-
-      return newAccessToken;
-    } finally {
-      proactiveRefreshPromise = null;
-    }
-  })();
-
-  return proactiveRefreshPromise;
-}
+/** 새 Access Token 을 받아 저장한다 */
+const renewToken = async (): Promise<string> => {
+  const { access_token, expires_in } = await refreshToken();
+  const { user, setAuth, setAccessToken } = useAuthStore.getState();
+  if (user) setAuth(access_token, user, expires_in);
+  else setAccessToken(access_token);
+  return access_token;
+};
 
 export const requestInterceptor = async (
   config: InternalAxiosRequestConfig,
@@ -84,7 +51,7 @@ export const requestInterceptor = async (
 
   if (accessToken && isTokenExpired() && !skipProactiveRefresh) {
     try {
-      const newToken = await proactiveRefresh();
+      const newToken = await renewToken();
       (config.headers as Record<string, string>).Authorization = `Bearer ${newToken}`;
     } catch {
       // 선제적 갱신 실패 → 기존 토큰으로 시도, 401 시 reject interceptor에서 처리
@@ -138,21 +105,6 @@ export class ApiError extends Error {
   }
 }
 
-// 토큰 갱신 중 실패한 요청 큐
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (error: unknown) => void;
-}> = [];
-
-const processQueue = (error: unknown, token: string | null) => {
-  failedQueue.forEach(({ resolve, reject }) => {
-    if (error) reject(error);
-    else resolve(token!);
-  });
-  failedQueue = [];
-};
-
 const clearSession = () => {
   useAuthStore.getState().clearAuth();
   queryClient.clear();
@@ -205,59 +157,29 @@ export const createRejectInterceptor =
           );
         }
 
-        // 토큰 갱신 중인 경우 — 큐에 추가
-        if (isRefreshing) {
-          return new Promise<string>((resolve, reject) => {
-            failedQueue.push({ resolve, reject });
-          })
-            .then((token) => {
-              originalRequest._retry = true;
-              (originalRequest.headers as Record<string, string>).Authorization = `Bearer ${token}`;
-              return axiosInstance(originalRequest);
-            })
-            .catch((err: unknown) =>
-              Promise.reject(err instanceof Error ? err : new Error(String(err))),
-            );
-        }
-
-        // 토큰 갱신 시작 (Cookie의 Refresh Token 사용 — withCredentials로 자동 전송)
         originalRequest._retry = true;
-        isRefreshing = true;
-
+        const headers = originalRequest.headers as Record<string, string>;
         try {
-          const response = await axios.post<RefreshTokenResponse>(
-            `${AUTH_ORIGIN}/api/auth/refresh`,
-            null,
-            { withCredentials: true, timeout: 5000 }, // httpOnly Cookie 자동 전송
-          );
-
-          const { access_token: newAccessToken, expires_in } = response.data;
-
-          // setAuth로 accessToken + expiresAt을 한 번에 갱신 (setAccessToken 중복 호출 제거)
-          const { user } = useAuthStore.getState();
-          if (user && expires_in) {
-            useAuthStore.getState().setAuth(newAccessToken, user, expires_in);
-          } else {
-            // user가 없는 엣지케이스: accessToken만 갱신
-            useAuthStore.getState().setAccessToken(newAccessToken);
-          }
-
-          // isRefreshing을 false로 먼저 설정한 후 큐 처리
-          // (큐에서 꺼낸 요청이 401 받아도 다시 갱신 시도 가능하도록)
-          isRefreshing = false;
-          processQueue(null, newAccessToken);
-
-          (originalRequest.headers as Record<string, string>).Authorization =
-            `Bearer ${newAccessToken}`;
-          return axiosInstance(originalRequest);
+          // 이 요청을 보낸 사이에 다른 요청이 이미 갱신했으면 그 토큰을 쓴다
+          const { accessToken } = useAuthStore.getState();
+          const isRenewed = accessToken && headers.Authorization !== `Bearer ${accessToken}`;
+          headers.Authorization = `Bearer ${isRenewed ? accessToken : await renewToken()}`;
         } catch (refreshError) {
-          isRefreshing = false;
-          processQueue(refreshError, null);
+          // 인터넷이 끊겼거나 서버가 잠깐 멈춘 것이면 로그인을 유지한다
+          if (!isLoginExpired(refreshError)) {
+            return Promise.reject(
+              new ApiError(
+                '서버에 연결하지 못했습니다. 잠시 후 다시 시도해주세요.',
+                'NETWORK_ERROR',
+              ),
+            );
+          }
           clearSession();
           return Promise.reject(
             new ApiError('인증이 만료되었습니다. 다시 로그인해주세요.', 'UNAUTHORIZED', 401),
           );
         }
+        return axiosInstance(originalRequest);
       }
 
       case 403: {

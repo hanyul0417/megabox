@@ -5,6 +5,8 @@ import type { User } from '@/entities/user/model/user';
 export interface LoginRequestDTO {
   username: string;
   password: string;
+  /** 자동 로그인. 끄면 브라우저를 닫을 때 로그아웃된다 */
+  remember: boolean;
 }
 
 export interface LoginResponseDTO {

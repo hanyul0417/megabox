@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import time
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -20,10 +22,14 @@ from app.modules.auth.models import PositionEnum, RefreshToken, StatusEnum, User
 
 # ── 상수 ────────────────────────────────────────────────────────────────
 ACCESS_TOKEN_EXPIRE_MINUTES = settings.ACCESS_TOKEN_EXPIRE_MINUTES
-REFRESH_TOKEN_EXPIRE_DAYS   = settings.REFRESH_TOKEN_EXPIRE_DAYS
+# 마지막으로 접속한 뒤 로그인이 유지되는 기간 (접속할 때마다 다시 센다)
+REMEMBER_DAYS               = 30
+SESSION_DAYS                = 1  # 자동 로그인을 끈 경우
 MAX_LOGIN_ATTEMPTS          = settings.MAX_LOGIN_ATTEMPTS
 LOGIN_LOCKOUT_MINUTES       = settings.LOGIN_LOCKOUT_MINUTES
-MAX_CONCURRENT_SESSIONS     = 5
+MAX_CONCURRENT_SESSIONS     = 10
+# 여러 탭이 동시에 갱신하면 방금 바뀐 토큰이 다시 올 수 있다
+ROTATION_GRACE_SECONDS      = 60
 
 # ── 패스워드 ─────────────────────────────────────────────────────────────
 pwd_context = CryptContext(
@@ -104,6 +110,43 @@ def _make_refresh_token() -> tuple[str, str]:
     return raw, hashed
 
 
+@dataclass(frozen=True)
+class RefreshSession:
+    """살아 있는 Refresh Token"""
+
+    token_hash: str
+    user_id: int
+    family: str
+    remember: bool
+
+
+def _parse_session(token_hash: str, value: str) -> RefreshSession:
+    user_id, _, rest = value.partition(":")
+    family, _, remember = rest.partition(":")
+    # family 가 없는 것은 예전에 발급한 토큰. 모두 자동 로그인이었다
+    return RefreshSession(token_hash, int(user_id), family or uuid.uuid4().hex, remember != "0")
+
+
+async def _drop_token(*, session: RefreshSession, redis: Redis) -> None:
+    await redis.delete(RedisKeys.refresh_token(session.token_hash))
+    await redis.srem(RedisKeys.session(session.user_id), session.token_hash)
+
+
+async def _trim_sessions(*, user_id: int, redis: Redis) -> None:
+    """만료된 세션을 정리하고, 너무 많으면 가장 오래 쓰지 않은 것부터 지운다"""
+    key = RedisKeys.session(user_id)
+    alive: list[tuple[int, str]] = []
+    for token_hash in await redis.smembers(key):
+        ttl = await redis.ttl(RedisKeys.refresh_token(token_hash))
+        if ttl < 0:
+            await redis.srem(key, token_hash)
+        else:
+            alive.append((ttl, token_hash))
+    for _, token_hash in sorted(alive)[: max(len(alive) - MAX_CONCURRENT_SESSIONS, 0)]:
+        await redis.delete(RedisKeys.refresh_token(token_hash))
+        await redis.srem(key, token_hash)
+
+
 async def issue_refresh_token(
     *,
     user: User,
@@ -112,25 +155,26 @@ async def issue_refresh_token(
     jti: str,
     ip_address: str | None,
     device_info: str | None,
+    remember: bool,
+    previous: RefreshSession | None = None,
 ) -> str:
     """Refresh Token을 Redis(primary) + DB(audit)에 저장하고 raw token을 반환한다."""
     raw_token, token_hash = _make_refresh_token()
-    now_dt   = datetime.now(KST)
-    expires  = now_dt + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
-    ttl_secs = REFRESH_TOKEN_EXPIRE_DAYS * 86400
+    now_dt = datetime.now(KST)
+    life   = timedelta(days=REMEMBER_DAYS if remember else SESSION_DAYS)
+    ttl    = int(life.total_seconds())
+    family = previous.family if previous else uuid.uuid4().hex
+    parent = previous.token_hash if previous else ""
 
-    # ① Redis 저장
-    await redis.setex(RedisKeys.refresh_token(token_hash), ttl_secs, str(user.id))
+    # Redis 저장
+    value = f"{user.id}:{family}:{int(remember)}"
+    await redis.setex(RedisKeys.refresh_token(token_hash), ttl, value)
     await redis.sadd(RedisKeys.session(user.id), token_hash)
+    await redis.setex(RedisKeys.family(family), ttl, f"{token_hash}:{parent}")
+    if not previous:
+        await _trim_sessions(user_id=user.id, redis=redis)
 
-    # ② 동시 세션 제한 (초과 시 가장 임의의 세션 1개 제거)
-    session_hashes: set = await redis.smembers(RedisKeys.session(user.id))
-    if len(session_hashes) > MAX_CONCURRENT_SESSIONS:
-        oldest = next(iter(session_hashes - {token_hash}))
-        await redis.delete(RedisKeys.refresh_token(oldest))
-        await redis.srem(RedisKeys.session(user.id), oldest)
-
-    # ③ DB 기록
+    # DB 기록
     db.add(RefreshToken(
         user_id=user.id,
         token_hash=token_hash,
@@ -138,15 +182,23 @@ async def issue_refresh_token(
         device_info=device_info,
         ip_address=ip_address,
         issued_at=now_dt,
-        expires_at=expires,
+        expires_at=now_dt + life,
     ))
 
     return raw_token
 
 
+def _mark_revoked(db: Session, token_hash: str, reason: str) -> None:
+    db.query(RefreshToken).filter_by(token_hash=token_hash, is_revoked=False).update({
+        "is_revoked":    True,
+        "revoked_at":    datetime.now(KST),
+        "revoke_reason": reason,
+    })
+
+
 async def rotate_refresh_token(
     *,
-    old_hash: str,
+    session: RefreshSession,
     user: User,
     db: Session,
     redis: Redis,
@@ -155,38 +207,56 @@ async def rotate_refresh_token(
     device_info: str | None,
 ) -> str:
     """기존 Refresh Token을 폐기하고 새 토큰을 발급한다 (Token Rotation)."""
-    # 기존 폐기
-    await redis.delete(RedisKeys.refresh_token(old_hash))
-    await redis.srem(RedisKeys.session(user.id), old_hash)
-    db.query(RefreshToken).filter_by(token_hash=old_hash).update({
-        "is_revoked":    True,
-        "revoked_at":    datetime.now(KST),
-        "revoke_reason": "rotated",
-    })
-
-    # 새 토큰 발급
-    return await issue_refresh_token(
+    raw_token = await issue_refresh_token(
         user=user, db=db, redis=redis,
         jti=new_jti, ip_address=ip_address, device_info=device_info,
+        remember=session.remember, previous=session,
     )
+    # 새 토큰을 저장한 뒤에 지운다. 도중에 끊겨도 로그인이 풀리지 않는다
+    await redis.setex(
+        RedisKeys.rotated(session.token_hash),
+        REMEMBER_DAYS * 86400,
+        f"{session.family}:{int(time.time())}",
+    )
+    await _drop_token(session=session, redis=redis)
+    _mark_revoked(db, session.token_hash, "rotated")
+    return raw_token
 
 
-async def revoke_all_sessions(*, user_id: int, db: Session, redis: Redis, reason: str) -> None:
-    """사용자의 모든 세션을 강제 만료시킨다 (탈취 감지 / 정지 처리 시)."""
-    session_hashes: set = await redis.smembers(RedisKeys.session(user_id))
-    for h in session_hashes:
-        await redis.delete(RedisKeys.refresh_token(h))
-    if session_hashes:
-        await redis.delete(RedisKeys.session(user_id))
+async def find_refresh_session(
+    token_hash: str, redis: Redis
+) -> tuple[RefreshSession | None, bool]:
+    """(이어서 쓸 세션, 도용 의심 여부).
 
-    db.query(RefreshToken).filter(
-        RefreshToken.user_id == user_id,
-        RefreshToken.is_revoked.is_(False),
-    ).update({
-        "is_revoked":    True,
-        "revoked_at":    datetime.now(KST),
-        "revoke_reason": reason,
-    })
+    이미 바뀐 토큰이 다시 와도 아래 두 경우는 정상 사용자이므로 이어서 쓴다.
+    - 새 토큰을 보냈지만 기기가 받지 못했다 (새 토큰이 아직 쓰인 적이 없다)
+    - 여러 탭이 거의 동시에 갱신했다
+    """
+    value = await redis.get(RedisKeys.refresh_token(token_hash))
+    if value:
+        return _parse_session(token_hash, value), False
+
+    rotated = await redis.get(RedisKeys.rotated(token_hash))
+    if not rotated:
+        return None, False
+    family, _, rotated_at = rotated.partition(":")
+    current_hash, _, parent_hash = (await redis.get(RedisKeys.family(family)) or "").partition(":")
+    value = current_hash and await redis.get(RedisKeys.refresh_token(current_hash))
+    if not value:
+        return None, False  # 로그아웃했거나 기간이 지났다
+
+    is_recent = time.time() - int(rotated_at) <= ROTATION_GRACE_SECONDS
+    is_normal = parent_hash == token_hash or is_recent
+    return _parse_session(current_hash, value), not is_normal
+
+
+async def revoke_refresh_session(
+    *, session: RefreshSession, db: Session, redis: Redis, reason: str
+) -> None:
+    """그 기기의 로그인만 끊는다. 다른 기기는 그대로 둔다"""
+    await _drop_token(session=session, redis=redis)
+    await redis.delete(RedisKeys.family(session.family))
+    _mark_revoked(db, session.token_hash, reason)
 
 
 async def revoke_access_token(*, jti: str, redis: Redis, remaining_ttl: int) -> None:

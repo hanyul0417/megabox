@@ -114,7 +114,9 @@ backend/app/
 
 **인증 흐름**:
 
-- Access Token (JWT, 12시간) + Refresh Token (7일, DB 저장)
+- Access Token (JWT, 15분) + Refresh Token (httpOnly 쿠키, Redis가 기준이고 DB는 기록용)
+- 자동 로그인을 켜면 마지막 접속부터 30일(`REMEMBER_DAYS`), 끄면 브라우저를 닫을 때까지 유지된다. Refresh Token은 갱신할 때마다 바뀌며, 새 토큰을 받지 못했거나 여러 탭이 동시에 갱신한 경우는 이어서 쓰고(`find_refresh_session`), 도용이 의심되면 그 기기의 로그인만 끊는다
+- `async def`에서 DB를 처음 조회할 때는 `run_in_threadpool`을 쓴다. 이벤트 루프에서 빈 연결을 기다리면 서버 전체가 멈춘다
 - `get_current_user()` / `get_current_admin()` — FastAPI Depends로 주입
 - 유저 상태: `pending` → `approved` / `rejected` (관리자 승인 필요)
 - SSN은 Fernet 암호화, 패스워드는 bcrypt_sha256
@@ -148,11 +150,11 @@ src/
 ### API 클라이언트 (`shared/api/`)
 
 - `apiClients.ts` — Axios 인스턴스, `VITE_BASE_URL` 환경변수 사용
-- `interceptors.ts` — 요청 시 JWT 자동 주입, 401 시 토큰 갱신 + 요청 큐잉
+- `interceptors.ts` — 요청 시 JWT 자동 주입, 401 시 토큰 갱신 후 재시도
 - `queryKeys.ts` — TanStack Query 키 팩토리
 - `error.ts` — `ApiError` 커스텀 에러 클래스 (code, status, details)
 
-토큰 갱신 중 실패한 요청은 큐에 쌓였다가 갱신 완료 후 재시도됩니다.
+토큰 갱신은 `refreshToken.ts`를 거쳐 동시에 여러 번 불러도 한 번만 보냅니다. 갱신이 401일 때만 로그아웃하고, 연결 실패나 서버 오류로는 로그인을 풀지 않습니다.
 
 ### 라우팅 & 레이아웃
 
@@ -233,7 +235,7 @@ src/
 
 - **서버 상태**: TanStack React Query (캐싱, 재조회)
 - **클라이언트 상태**: Zustand `authStore` (`shared/model/authStore.ts`)
-  - `accessToken`, `refreshToken`, `user` → localStorage에 `auth-storage` 키로 영속화
+  - `accessToken`, `user` → 메모리에만 저장. 앱을 열 때 쿠키로 되살린다 (`app/model/restoreLogin.ts`)
   - 401 영구 실패 시 `clearAuth()` 호출
 
 ---

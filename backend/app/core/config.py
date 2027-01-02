@@ -58,11 +58,11 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str
     JWT_EXPIRE_MINUTES: int = 720   # 실제 사용은 ACCESS_TOKEN_EXPIRE_MINUTES
-    JWT_EXPIRE_DAYS: int = 7        # 실제 사용은 REFRESH_TOKEN_EXPIRE_DAYS
+    JWT_EXPIRE_DAYS: int = 7        # 사용하지 않음
 
     # 토큰 수명 (canonical)
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7  # 사용하지 않음 (auth/services.py 의 REMEMBER_DAYS)
 
     # Admin
     ADMIN_USERNAME: str

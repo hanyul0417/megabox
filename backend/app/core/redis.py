@@ -25,8 +25,18 @@ class RedisKeys:
 
     @staticmethod
     def refresh_token(token_hash: str) -> str:
-        """refresh:{hash} → user_id (value)"""
+        """refresh:{hash} → '{user_id}:{family}:{remember}' (예전 값은 user_id 만)"""
         return f"refresh:{token_hash}"
+
+    @staticmethod
+    def rotated(token_hash: str) -> str:
+        """rotated:{hash} → '{family}:{교체한 시각}'  (새 토큰으로 바뀐 예전 토큰)"""
+        return f"rotated:{token_hash}"
+
+    @staticmethod
+    def family(family: str) -> str:
+        """family:{family} → '{지금 토큰 hash}:{직전 토큰 hash}'  (로그인 한 번 = family 하나)"""
+        return f"family:{family}"
 
     @staticmethod
     def session(user_id: int) -> str:
