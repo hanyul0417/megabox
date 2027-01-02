@@ -55,8 +55,6 @@
     userDetail: (memberId: number) => [...QUERY_KEYS.admin.base, 'users', memberId] as const,
     pendingUsers: () => [...QUERY_KEYS.admin.base, 'pending-users'] as const,
     insuranceRates: () => [...QUERY_KEYS.admin.base, 'insurance-rates'] as const,
-    insuranceRateByYear: (year: number) =>
-      [...QUERY_KEYS.admin.base, 'insurance-rates', year] as const,
     dashboard: (year: number, month: number) =>
       [...QUERY_KEYS.admin.base, 'dashboard', year, month] as const,
     monthlyAudience: (year: number, month: number) =>

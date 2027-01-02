@@ -8,10 +8,10 @@ const LEGACY_TABS: Record<string, string> = {
   'payroll-history': ADMIN_ROUTES.PAYROLL,
   uniform: ADMIN_ROUTES.UNIFORMS,
   'fixed-dayoff': ADMIN_ROUTES.FIXED_DAYOFFS,
-  holiday: ADMIN_ROUTES.HOLIDAYS,
-  insurance: ADMIN_ROUTES.INSURANCE,
-  'default-wage': ADMIN_ROUTES.MINIMUM_WAGE,
-  'pay-date': ADMIN_ROUTES.PAY_DATES,
+  holiday: ADMIN_ROUTES.PAY_STANDARDS,
+  insurance: ADMIN_ROUTES.PAY_STANDARDS,
+  'default-wage': ADMIN_ROUTES.PAY_STANDARDS,
+  'pay-date': ADMIN_ROUTES.PAY_STANDARDS,
   'shift-presets': ADMIN_ROUTES.SHIFT_PRESETS,
   'dayoff-limit': ADMIN_ROUTES.WORK_RULES,
   broadcast: ADMIN_ROUTES.BROADCAST,
@@ -20,7 +20,7 @@ const LEGACY_TABS: Record<string, string> = {
 const LEGACY_CATEGORIES: Record<string, string> = {
   approval: ADMIN_ROUTES.SIGNUPS,
   staff: ADMIN_ROUTES.USERS,
-  settings: ADMIN_ROUTES.HOLIDAYS,
+  settings: ADMIN_ROUTES.PAY_STANDARDS,
 };
 
 /** 예전 탭 주소(/admin?category=staff&tab=users)에 해당하는 새 경로. 없으면 null */

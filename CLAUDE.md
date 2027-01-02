@@ -187,6 +187,7 @@ src/
 - 근태 이상(`CS > 직원 > 근태 이상`): `features/attendance-issue`, 백엔드 `workstatus/issues.py`. 스케줄과 비교해 크루·리더의 지각, 미출근, 퇴근 누락을 찾는다. 시간 보정을 했어도 보정 전에 실제로 찍은 시각으로 판단하고, 퇴근 누락은 다음 날 오전 6시가 지나야 표시한다. 몇 분 늦은 것부터 지각인지는 화면의 `지각 기준`에서 정하며 (`attendance_setting`, 기본 1분), 지난 달에도 똑같이 적용된다
 - 지점 소통(`지점 소통 > 개발의뢰·채팅`): `features/branch`, 백엔드 `modules/branch`. 내용은 두 지점이 함께 쓰는 공용 DB(`SHARED_DB_NAME`, `core/shared_database.py`)에 저장하고, 모델은 `SharedBase`를 쓴다. 직원 계정은 지점마다 따로라 지점과 직원 id를 함께 비교해야 한다. 의뢰의 댓글과 채팅은 같은 테이블이며 `thread_id`가 의뢰 id면 댓글, 0이면 전체 채팅, 음수면 1:1 채팅(`-branch_room.id`, 참여한 두 사람만 볼 수 있다)이다. 1:1 상대 목록은 지점 서버가 1분마다 올리는 관리자 명단(`branch_member`)에서 고른다. 상태는 안산중앙(`DEV_BRANCH`)만 바꾸고, 의뢰 내용은 접수 대기일 때 작성자만 고친다. 상대 지점에 보낼 알림은 `branch_notice`에 쌓고 받는 지점 서버가 5초마다 가져간다 (`worker.py`)
 - 발주 추천(`매점 > 발주`): 재고 + 입고 예정이 품목의 최소 수량(`min_quantity`, 낱개)보다 적으면 채울 박스 수를 보여준다. 최소 수량은 재고 메뉴의 품목 창이나 엑셀로 넣는다
+- 급여 기준(`CS > 운영 > 급여 기준`): `features/admin/ui/pay-standards`. 최저시급·4대보험 요율·급여 지급일·공휴일을 한 해 단위로 한 화면에서 관리한다. 비어 있는 항목은 `한 번에 채우기`로 가져오고, 가져올 곳이 없는 4대보험만 직접 입력한다. 급여 지급일은 공휴일을 피해 계산하므로 공휴일을 먼저 채운다
 - 변경 이력(`CS > 운영 > 변경 이력`): `features/audit-log`, 백엔드 `admin/routers/audit.py`. `write_audit_log`로 남긴 기록을 보여준다. 새 이벤트를 남기면 `EVENT_TYPES`와 화면의 `EVENT_LABELS`에도 추가한다. 개인정보는 값이 아니라 항목 이름만 남긴다
 - 라우트: `app/routes/adminRoutes.tsx` — 메뉴 키와 화면 컴포넌트 연결 (화면별 lazy loading)
 - 색상: `app/global/admin-theme.css` — `<html data-app="admin">`일 때 적용. 기본 색은 `App.css` 토큰(네이비)을 그대로 쓰고 사이드바·모서리만 덮어쓴다. 컴포넌트는 크루 화면과 같은 클래스(`bg-mega` 등)를 쓰되 색은 테마에 따라 달라진다

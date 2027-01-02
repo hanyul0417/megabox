@@ -26,7 +26,6 @@
   RejectUserRequestDTO,
   ShiftPresetDTO,
   SuspendUserRequestDTO,
-  SyncAllDefaultWagesResponseDTO,
   SyncHolidaysResponseDTO,
   UpdateAdminUserRequestDTO,
   UpdateDayoffSettingRequestDTO,
@@ -43,6 +42,9 @@
 
 import { apiClient, axiosInstance } from '@/shared/api/apiClients';
 
+// 외부 사이트에서 가져오는 요청은 오래 걸린다
+const SYNC_TIMEOUT = 30_000;
+
 // 공휴일
 export const getHolidays = (year: number) =>
   apiClient.get<HolidayDTO[]>({ url: '/api/admin/holidays', params: { year } });
@@ -57,7 +59,11 @@ export const deleteHoliday = (id: number) =>
   apiClient.delete<{ success: boolean }>({ url: `/api/admin/holidays/${id}` });
 
 export const syncHolidays = (year: number) =>
-  apiClient.post<SyncHolidaysResponseDTO>({ url: '/api/admin/holidays/all', params: { year } });
+  apiClient.post<SyncHolidaysResponseDTO>({
+    url: '/api/admin/holidays/all',
+    params: { year },
+    timeout: SYNC_TIMEOUT,
+  });
 
 // 직원 관리
 export const getAdminUsers = (params?: { q?: string; limit?: number; offset?: number }) =>
@@ -126,9 +132,6 @@ export const unsuspendUser = (memberId: number) =>
 export const getInsuranceRates = () =>
   apiClient.get<InsuranceRateResponseDTO[]>({ url: '/api/admin/insurance-rates' });
 
-export const getInsuranceRateByYear = (year: number) =>
-  apiClient.get<InsuranceRateResponseDTO>({ url: `/api/admin/insurance-rates/${year}` });
-
 export const createInsuranceRate = (data: InsuranceRateCreateDTO) =>
   apiClient.post<InsuranceRateResponseDTO>({ url: '/api/admin/insurance-rates', data });
 
@@ -146,10 +149,11 @@ export const getDefaultWages = () =>
   apiClient.get<DefaultWageResponseDTO[]>({ url: '/api/admin/default-wage/' });
 
 export const syncDefaultWage = (year: number) =>
-  apiClient.post<DefaultWageResponseDTO>({ url: '/api/admin/default-wage/', params: { year } });
-
-export const syncAllDefaultWages = () =>
-  apiClient.post<SyncAllDefaultWagesResponseDTO>({ url: '/api/admin/default-wage/all' });
+  apiClient.post<DefaultWageResponseDTO>({
+    url: '/api/admin/default-wage/',
+    params: { year },
+    timeout: SYNC_TIMEOUT,
+  });
 
 // 급여 지급일
 export const getPayDates = (year: number) =>

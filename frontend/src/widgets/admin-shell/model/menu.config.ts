@@ -256,41 +256,16 @@ const SECTIONS = [
         ],
       },
       {
-        key: 'pay-standards',
-        label: '급여 기준',
-        items: [
-          {
-            key: 'holidays',
-            label: '공휴일',
-            path: ADMIN_ROUTES.HOLIDAYS,
-            description: '공휴일을 등록하면 급여 계산 시 자동으로 반영됩니다.',
-          },
-          {
-            key: 'insurance',
-            label: '4대보험 요율',
-            path: ADMIN_ROUTES.INSURANCE,
-            description:
-              '건강보험, 장기요양보험, 고용보험, 국민연금 요율을 설정합니다. 급여 계산에 자동으로 반영됩니다.',
-          },
-          {
-            key: 'minimum-wage',
-            label: '최저시급',
-            path: ADMIN_ROUTES.MINIMUM_WAGE,
-            description: '최저임금위원회 기준으로 연도별 최저시급을 불러와 등록합니다.',
-          },
-          {
-            key: 'pay-dates',
-            label: '급여 지급일',
-            path: ADMIN_ROUTES.PAY_DATES,
-            description:
-              '월별 급여 지급일을 자동 계산하거나 직접 설정합니다. 주말·공휴일은 직전 평일로 자동 조정됩니다.',
-          },
-        ],
-      },
-      {
         key: 'operations',
         label: '운영',
         items: [
+          {
+            key: 'pay-standards',
+            label: '급여 기준',
+            path: ADMIN_ROUTES.PAY_STANDARDS,
+            description:
+              '급여 계산에 쓰는 최저시급, 4대보험 요율, 지급일, 공휴일을 해마다 정합니다.',
+          },
           {
             key: 'shift-presets',
             label: '시프트 프리셋',

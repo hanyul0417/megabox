@@ -176,12 +176,6 @@ export interface DefaultWageResponseDTO {
   wage: number;
 }
 
-export interface SyncAllDefaultWagesResponseDTO {
-  total: number;
-  inserted: number;
-  updated: number;
-}
-
 // 급여 지급일
 export interface PayDateResponseDTO {
   id: number;

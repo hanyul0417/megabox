@@ -53,11 +53,7 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
   uniforms: lazy(() => import('@/features/admin/ui/UniformManagement')),
   'fixed-dayoffs': lazy(() => import('@/features/admin/ui/FixedDayoffManagement')),
 
-  holidays: lazy(() => import('@/features/admin/ui/HolidayManagement')),
-  insurance: lazy(() => import('@/features/admin/ui/InsuranceRateManagement')),
-  'minimum-wage': lazy(() => import('@/features/admin/ui/DefaultWageManagement')),
-  'pay-dates': lazy(() => import('@/features/admin/ui/PayDateManagement')),
-
+  'pay-standards': lazy(() => import('@/features/admin/ui/pay-standards/PayStandards')),
   'shift-presets': lazy(() => import('@/features/admin/ui/ShiftPresetManagement')),
   'work-rules': lazy(() => import('@/features/admin/ui/DayoffLimitManagement')),
   broadcast: lazy(() => import('@/features/admin/ui/AdminBroadcast')),
@@ -99,6 +95,11 @@ export const adminRoute: RouteObject = {
     {
       path: `${ADMIN_ROUTES.PRINTOUTS}/*`,
       element: <Navigate to={ADMIN_ROUTES.PRINTOUTS} replace />,
+    },
+    // 급여 기준을 한 화면으로 합치기 전의 주소
+    {
+      path: `${ADMIN_ROUTES.PAY_STANDARDS}/*`,
+      element: <Navigate to={ADMIN_ROUTES.PAY_STANDARDS} replace />,
     },
     { path: '*', element: <Navigate to={ADMIN_ROUTES.DASHBOARD} replace /> },
   ],

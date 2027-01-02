@@ -1,5 +1,4 @@
 ﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
 import { toast } from 'sonner';
 
 import {
@@ -25,7 +24,6 @@ import {
   getDefaultWages,
   getPayDates,
   getHolidays,
-  getInsuranceRateByYear,
   getInsuranceRates,
   getPendingUsers,
   getShiftPresets,
@@ -36,7 +34,6 @@ import {
   getUserPayrollHistory,
   rejectUser,
   suspendUser,
-  syncAllDefaultWages,
   syncDefaultWage,
   updateDayoffSetting,
   updatePayDate,
@@ -54,7 +51,6 @@ import {
 } from './service';
 
 import type {
-  AutoPayDateRequestDTO,
   BulkUpdateWageRequestDTO,
   CreateAdminUserRequestDTO,
   CreateHolidayRequestDTO,
@@ -268,20 +264,6 @@ export function useInsuranceRatesQuery() {
   });
 }
 
-export function useInsuranceRateByYearQuery(year: number) {
-  return useQuery({
-    queryKey: ADMIN_QUERY_KEYS.insuranceRateByYear(year),
-    queryFn: async () => {
-      try {
-        return await getInsuranceRateByYear(year);
-      } catch (error) {
-        if (axios.isAxiosError(error) && error.response?.status === 404) return null;
-        throw error;
-      }
-    },
-  });
-}
-
 export function useCreateInsuranceRateMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -297,11 +279,8 @@ export function useUpdateInsuranceRateMutation() {
   return useMutation({
     mutationFn: ({ year, data }: { year: number; data: InsuranceRateCreateDTO }) =>
       updateInsuranceRate(year, data),
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.insuranceRates() });
-      void queryClient.invalidateQueries({
-        queryKey: ADMIN_QUERY_KEYS.insuranceRateByYear(variables.year),
-      });
     },
   });
 }
@@ -343,17 +322,6 @@ export function useSyncDefaultWageMutation() {
   });
 }
 
-export function useSyncAllDefaultWagesMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: syncAllDefaultWages,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.defaultWages() });
-      void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.currentDefaultWage() });
-    },
-  });
-}
-
 // 급여 지급일
 export function usePayDatesQuery(year: number) {
   return useQuery({
@@ -362,13 +330,73 @@ export function usePayDatesQuery(year: number) {
   });
 }
 
-export function useAutoCalculatePayDateMutation() {
+interface AutoPayDatesVariables {
+  year: number;
+  months: number[];
+  paymentDay?: number;
+}
+
+const calculatePayDates = async ({ year, months, paymentDay }: AutoPayDatesVariables) => {
+  for (const month of months) {
+    await autoCalculatePayDate({ year, month, payment_day: paymentDay });
+  }
+};
+
+export function useAutoPayDatesMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: AutoPayDateRequestDTO) => autoCalculatePayDate(data),
-    onSuccess: (_, vars) => {
-      void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.payDates(vars.year) });
-    },
+    mutationFn: calculatePayDates,
+    // 중간에 실패해도 그 앞까지는 저장된다
+    onSettled: (_data, _error, { year }) =>
+      queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.payDates(year) }),
+  });
+}
+
+interface FillVariables {
+  year: number;
+  holidays: boolean;
+  wage: boolean;
+  /** 지급일이 없는 달 */
+  months: number[];
+}
+
+/** 없는 항목만 채우고, 채우지 못한 항목의 이름을 돌려준다 */
+const fillPayStandards = async ({ year, holidays, wage, months }: FillVariables) => {
+  const failed: string[] = [];
+  const run = async (label: string, task: () => Promise<unknown>) => {
+    try {
+      await task();
+    } catch {
+      failed.push(label);
+    }
+  };
+
+  if (holidays) {
+    await run('공휴일', async () => {
+      const { saved } = await syncHolidays(year);
+      if (saved === 0) throw new Error('아직 발표되지 않은 해');
+    });
+  }
+  if (wage) await run('최저시급', () => syncDefaultWage(year));
+  // 공휴일을 피해 정하므로 공휴일이 없으면 계산하지 않는다
+  if (months.length > 0) {
+    if (failed.includes('공휴일')) failed.push('급여 지급일');
+    else await run('급여 지급일', () => calculatePayDates({ year, months }));
+  }
+  return failed;
+};
+
+export function useFillPayStandardsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fillPayStandards,
+    onSettled: (_data, _error, { year }) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.holidaysBase() }),
+        queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.defaultWages() }),
+        queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.currentDefaultWage() }),
+        queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.payDates(year) }),
+      ]),
   });
 }
 
@@ -453,11 +481,8 @@ export function useDeleteInsuranceRateMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (year: number) => deleteInsuranceRate(year),
-    onSuccess: (_, year) => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.insuranceRates() });
-      void queryClient.removeQueries({
-        queryKey: ADMIN_QUERY_KEYS.insuranceRateByYear(year),
-      });
     },
   });
 }
