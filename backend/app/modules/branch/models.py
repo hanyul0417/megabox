@@ -3,6 +3,7 @@
 직원 계정은 지점 DB 에 있어 외래 키로 이을 수 없다. 지점과 직원 id 를 함께 저장하고 이름은 글에 남긴다.
 """
 from sqlalchemy import (
+    Boolean,
     Column,
     Date,
     DateTime,
@@ -19,7 +20,7 @@ from sqlalchemy.orm import deferred, relationship
 from app.core.config import CreatedAtMixin
 from app.core.shared_database import SharedBase
 
-# 지점 채팅의 thread_id. 개발의뢰의 댓글은 의뢰 id 를 쓴다
+# 메시지의 thread_id: 0=전체 채팅, 양수=개발의뢰 id 의 댓글, 음수=1:1 채팅방 id (-branch_room.id)
 LOBBY = 0
 
 
@@ -48,7 +49,7 @@ class BranchMessage(CreatedAtMixin, SharedBase):
     __table_args__ = (Index("ix_branch_message_thread", "thread_id", "id"),)
 
     id = Column(Integer, primary_key=True)
-    thread_id = Column(Integer, nullable=False, comment="0=지점 채팅, 그 외 dev_request.id 의 댓글")
+    thread_id = Column(Integer, nullable=False, comment="0=전체 채팅, 양수=dev_request.id, 음수=-branch_room.id")
     kind = Column(String(10), nullable=False, default="text", comment="text / file / status")
     branch = Column(String(20), nullable=False)
     sender_id = Column(Integer, nullable=False)
@@ -57,6 +58,39 @@ class BranchMessage(CreatedAtMixin, SharedBase):
     deleted_at = Column(DateTime, nullable=True)
 
     file = relationship("BranchFile", uselist=False, viewonly=True)
+
+
+class BranchMember(SharedBase):
+    """지점 관리자 명단. 지점 서버가 자기 관리자를 올려 두고, 상대 지점에서 대화 상대를 고를 때 쓴다"""
+
+    __tablename__ = "branch_member"
+
+    branch = Column(String(20), primary_key=True)
+    user_id = Column(Integer, primary_key=True, autoincrement=False)
+    name = Column(String(20), nullable=False)
+    gender = Column(String(5), nullable=True, comment="남 / 여 (기본 프로필 아이콘)")
+    is_active = Column(Boolean, nullable=False, default=True)
+    # 프로필 사진은 그 지점 서버에만 있어 상대 지점에서도 볼 수 있게 복사해 둔다
+    photo = Column(String(255), nullable=True, index=True, comment="사진 파일명 (NULL=없음)")
+    photo_data = deferred(Column(LargeBinary().with_variant(MEDIUMBLOB, "mysql"), nullable=True))
+
+
+class BranchRoom(CreatedAtMixin, SharedBase):
+    """다른 지점 관리자와의 1:1 채팅방"""
+
+    __tablename__ = "branch_room"
+
+    id = Column(Integer, primary_key=True)
+    # 같은 두 사람의 방이 두 개 생기지 않게 한다 ('안산중앙:1|진천:2')
+    direct_key = Column(String(80), nullable=False, unique=True)
+
+
+class BranchRoomMember(SharedBase):
+    __tablename__ = "branch_room_member"
+
+    room_id = Column(Integer, ForeignKey("branch_room.id", ondelete="CASCADE"), primary_key=True)
+    branch = Column(String(20), primary_key=True)
+    user_id = Column(Integer, primary_key=True, autoincrement=False)
 
 
 class BranchFile(CreatedAtMixin, SharedBase):

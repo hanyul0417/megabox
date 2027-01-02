@@ -1,123 +1,160 @@
-import { useEffect, useRef, useState } from 'react';
+import { MessagesSquare, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 
-import { useDeleteMessageMutation } from '../api/queries';
-import { formatTime } from '../model/request';
-import { LOBBY, useThread } from '../model/useThread';
+import { useBranchRoomsQuery } from '../api/queries';
+import { LOBBY } from '../model/useThread';
 
-import FileView from './FileView';
-import MessageInput from './MessageInput';
+import { BranchRoomAvatar } from './BranchAvatar';
+import ChatRoomView from './ChatRoomView';
+import NewChatDialog from './NewChatDialog';
+
+import type { BranchRoomDTO } from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
-import ConfirmDialog from '@/shared/components/ui/confirm-dialog';
 import QueryState from '@/shared/components/ui/QueryState';
+import { formatRoomTime } from '@/shared/lib/chatFormat';
 import { cn } from '@/shared/lib/utils';
+import { useBodyScrollLock, useMediaQuery, useVisualViewport } from '@/shared/lib/viewport';
 
-/** 두 지점 관리자가 모두 함께 쓰는 채팅방 */
-const BranchChat = () => {
-  const { query, messages, lastId, loadOlder } = useThread(LOBBY);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-  const deleteMutation = useDeleteMessageMutation(LOBBY);
-  const listRef = useRef<HTMLDivElement>(null);
-  /** 위로 올려 지난 내용을 보고 있으면 새 메시지가 와도 내리지 않는다 */
-  const atBottom = useRef(true);
-  const lastIsMine = messages.at(-1)?.is_mine ?? false;
+interface RoomRowProps {
+  room: BranchRoomDTO;
+  active: boolean;
+  onClick: () => void;
+}
 
-  useEffect(() => {
-    const list = listRef.current;
-    if (list && (atBottom.current || lastIsMine)) list.scrollTop = list.scrollHeight;
-  }, [lastId, lastIsMine]);
+const RoomRow = ({ room, active, onClick }: RoomRowProps) => {
+  const { person, unread } = room;
+  const preview = room.last_content
+    ? person
+      ? room.last_content
+      : `${room.last_sender}: ${room.last_content}`
+    : '대화를 시작해보세요.';
 
   return (
-    <div className="flex h-[calc(100dvh-15rem)] min-h-96 flex-col gap-4">
-      <div
-        ref={listRef}
-        onScroll={({ currentTarget: el }) => {
-          atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-        }}
-        className="min-h-0 flex-1 overflow-y-auto"
-      >
-        <QueryState query={query}>
-          {loadOlder && (
-            <div className="mb-4 text-center">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  atBottom.current = false;
-                  loadOlder();
-                }}
-              >
-                이전 메시지 보기
-              </Button>
-            </div>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'true' : undefined}
+      className={cn(
+        'flex w-full cursor-pointer items-center gap-3 border-l-4 px-4 py-3 text-left transition-colors focus-visible:bg-gray-50 focus-visible:outline-none',
+        active ? 'border-l-mega bg-mega-soft' : 'border-l-transparent hover:bg-gray-50',
+      )}
+    >
+      <BranchRoomAvatar person={person} className="size-11" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <span
+            className={cn('truncate text-sm text-gray-900', unread ? 'font-bold' : 'font-semibold')}
+          >
+            {person?.name ?? '전체 채팅'}
+          </span>
+          {person && <span className="shrink-0 text-xs text-gray-500">{person.branch}</span>}
+          <span className="ml-auto shrink-0 pl-2 text-xs text-gray-400 tabular-nums">
+            {formatRoomTime(room.last_at)}
+          </span>
+        </span>
+        <span className="mt-0.5 flex items-center gap-2">
+          <span className="line-clamp-1 flex-1 text-xs break-all text-gray-500">{preview}</span>
+          {unread > 0 && (
+            <span
+              aria-label={`읽지 않은 메시지 ${unread}개`}
+              className="h-[18px] min-w-[18px] shrink-0 rounded-full bg-red-500 px-1 text-center text-[10px] leading-[18px] font-bold text-white tabular-nums"
+            >
+              {unread > 99 ? '99+' : unread}
+            </span>
           )}
-          {messages.length === 0 && (
-            <p className="py-16 text-center text-sm text-muted-foreground">
-              아직 메시지가 없습니다. 먼저 인사를 남겨 보세요.
-            </p>
-          )}
-          <ul className="space-y-3">
-            {messages.map((message) => (
-              <li
-                key={message.id}
-                className={cn('flex flex-col', message.is_mine ? 'items-end' : 'items-start')}
-              >
-                <div className="mb-1 flex items-center gap-2 text-xs text-gray-500">
-                  {!message.is_mine && (
-                    <span className="font-semibold text-gray-900">
-                      {message.branch} · {message.sender_name}
-                    </span>
-                  )}
-                  <span className="tabular-nums">{formatTime(message.created_at)}</span>
-                  {message.is_mine && !message.is_deleted && (
-                    <button
-                      type="button"
-                      onClick={() => setDeletingId(message.id)}
-                      className="cursor-pointer rounded px-1 hover:text-gray-900 hover:underline"
-                    >
-                      삭제
-                    </button>
-                  )}
-                </div>
-                {message.file ? (
-                  <div className="max-w-[80%]">
-                    <FileView file={message.file} />
-                  </div>
-                ) : (
-                  <p
-                    className={cn(
-                      'break-anywhere max-w-[80%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap',
-                      message.is_deleted
-                        ? 'bg-gray-50 text-gray-400'
-                        : message.is_mine
-                          ? 'bg-mega text-white'
-                          : 'bg-gray-100 text-gray-900',
-                    )}
-                  >
-                    {message.is_deleted ? '삭제된 메시지입니다.' : message.content}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </QueryState>
-      </div>
-      <MessageInput threadId={LOBBY} label="메시지" submitLabel="보내기" />
+        </span>
+      </span>
+    </button>
+  );
+};
 
-      <ConfirmDialog
-        open={deletingId !== null}
-        title="메시지를 삭제하시겠습니까?"
-        description="두 지점 모두에서 사라지며 되돌릴 수 없습니다."
-        confirmLabel="삭제"
-        variant="destructive"
-        isPending={deleteMutation.isPending}
-        onConfirm={() =>
-          deletingId !== null &&
-          deleteMutation.mutate(deletingId, { onSettled: () => setDeletingId(null) })
-        }
-        onCancel={() => setDeletingId(null)}
-      />
-    </div>
+/**
+ * 지점 채팅. 커뮤니티 채팅처럼 넓은 화면은 목록과 대화를 나란히, 휴대폰은 대화를 전체 화면으로 보여준다.
+ * 알림에서 바로 열 수 있도록 보고 있는 방을 주소(?room=)에 둔다. 0 은 전체 채팅, 나머지는 1:1 채팅방
+ */
+const BranchChat = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isCreating, setIsCreating] = useState(false);
+  const roomsQuery = useBranchRoomsQuery();
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+
+  const param = searchParams.get('room');
+  // 넓은 화면에서는 처음에 전체 채팅을 연다
+  const threadId = param === null ? (isDesktop ? LOBBY : null) : 0 - Number(param);
+  const rooms = roomsQuery.data ?? [];
+  const room = rooms.find(({ thread_id }) => thread_id === threadId);
+
+  const isFullScreen = !isDesktop && !!room;
+  const viewport = useVisualViewport(isFullScreen);
+  useBodyScrollLock(isFullScreen);
+
+  const open = (id: number) => setSearchParams({ room: String(Math.abs(id)) });
+
+  return (
+    <>
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white lg:grid lg:h-[calc(100dvh-12rem)] lg:min-h-[480px] lg:grid-cols-[320px_1fr]">
+        <section
+          aria-label="채팅방"
+          className="flex min-h-0 flex-col lg:border-r lg:border-gray-100"
+        >
+          <div className="border-b border-gray-100 p-3">
+            <Button className="w-full" onClick={() => setIsCreating(true)}>
+              <Plus className="size-4" />
+              1:1 채팅
+            </Button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <QueryState query={roomsQuery}>
+              <ul className="divide-y divide-gray-100">
+                {rooms.map((item) => (
+                  <li key={item.thread_id}>
+                    <RoomRow
+                      room={item}
+                      active={item.thread_id === threadId}
+                      onClick={() => open(item.thread_id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </QueryState>
+          </div>
+        </section>
+
+        {room ? (
+          <div
+            className={cn(isDesktop ? 'min-h-0 min-w-0' : 'fixed inset-x-0 top-0 z-40 h-dvh')}
+            style={
+              isFullScreen && viewport
+                ? { height: viewport.height, transform: `translateY(${viewport.top}px)` }
+                : undefined
+            }
+          >
+            <ChatRoomView
+              key={room.thread_id}
+              room={room}
+              onBack={isDesktop ? undefined : () => setSearchParams({})}
+            />
+          </div>
+        ) : (
+          <div className="hidden flex-col items-center justify-center gap-3 bg-app-bg text-sm text-gray-500 lg:flex">
+            <MessagesSquare aria-hidden className="size-8 text-gray-300" />
+            대화를 선택하세요.
+          </div>
+        )}
+      </div>
+
+      {isCreating && (
+        <NewChatDialog
+          onClose={() => setIsCreating(false)}
+          onOpened={(id) => {
+            setIsCreating(false);
+            open(id);
+          }}
+        />
+      )}
+    </>
   );
 };
 

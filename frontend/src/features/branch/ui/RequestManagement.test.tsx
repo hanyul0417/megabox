@@ -36,6 +36,8 @@ const COMMENT: BranchMessageDTO = {
   kind: 'text',
   branch: '진천',
   sender_name: '김진천',
+  sender_gender: null,
+  sender_photo: null,
   content: '확인 부탁드려요',
   file: null,
   is_mine: false,
@@ -47,7 +49,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(service.getDevRequests).mockResolvedValue([REQUEST]);
   vi.mocked(service.getDevRequest).mockResolvedValue(REQUEST);
-  vi.mocked(service.getBranchMessages).mockResolvedValue({ messages: [COMMENT], has_more: false });
+  vi.mocked(service.getBranchMessages).mockResolvedValue({
+    messages: [COMMENT],
+    has_more: false,
+    other_read_id: null,
+  });
   vi.mocked(service.sendBranchMessage).mockResolvedValue(undefined);
   vi.mocked(service.markBranchRead).mockResolvedValue(undefined);
   vi.mocked(service.createDevRequest).mockResolvedValue(REQUEST);

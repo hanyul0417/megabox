@@ -106,9 +106,12 @@
     requestLists: () => [...QUERY_KEYS.branch.base, 'requests'] as const,
     requests: (closed: boolean) => [...QUERY_KEYS.branch.requestLists(), closed] as const,
     request: (id: number) => [...QUERY_KEYS.branch.base, 'request', id] as const,
+    rooms: () => [...QUERY_KEYS.branch.base, 'rooms'] as const,
+    people: () => [...QUERY_KEYS.branch.base, 'people'] as const,
     messages: (threadId: number) => [...QUERY_KEYS.branch.base, 'messages', threadId] as const,
     // 파일은 바뀌지 않으므로 base 를 갱신할 때 다시 받지 않도록 따로 둔다
     file: (id: number) => ['branch-file', id] as const,
+    photo: (filename: string) => ['branch-photo', filename] as const,
   },
 
   contract: {

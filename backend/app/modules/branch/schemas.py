@@ -72,11 +72,38 @@ class DevRequestResponse(BaseModel):
     can_change_status: bool
 
 
+class PersonResponse(BaseModel):
+    user_id: int
+    branch: str
+    name: str
+    gender: str | None
+    photo: str | None = Field(description="프로필 사진 파일명")
+
+
+class RoomBody(BaseModel):
+    user_id: int = Field(ge=1, description="상대 지점 관리자")
+
+
+class RoomCreatedResponse(BaseModel):
+    thread_id: int
+
+
+class RoomResponse(BaseModel):
+    thread_id: int
+    person: PersonResponse | None = Field(description="1:1 상대. 전체 채팅이면 null")
+    unread: int
+    last_sender: str | None
+    last_content: str | None
+    last_at: datetime | None
+
+
 class MessageResponse(BaseModel):
     id: int
     kind: Literal["text", "file", "status"]
     branch: str
     sender_name: str
+    sender_gender: str | None
+    sender_photo: str | None
     content: str
     file: FileResponse | None
     is_mine: bool
@@ -87,8 +114,9 @@ class MessageResponse(BaseModel):
 class MessageListResponse(BaseModel):
     messages: list[MessageResponse]
     has_more: bool
+    other_read_id: int | None = Field(description="1:1 상대가 마지막으로 읽은 메시지")
 
 
 class UnreadResponse(BaseModel):
     requests: int = Field(description="확인할 의뢰 수")
-    chat: int = Field(description="지점 대화방의 읽지 않은 메시지 수")
+    chat: int = Field(description="전체 채팅과 내 1:1 채팅의 읽지 않은 메시지 수")

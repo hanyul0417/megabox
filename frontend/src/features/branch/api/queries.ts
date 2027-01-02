@@ -10,10 +10,14 @@ import {
   deleteDevRequestFile,
   getBranchFile,
   getBranchMessages,
+  getBranchPeople,
+  getBranchPhoto,
+  getBranchRooms,
   getBranchUnread,
   getDevRequest,
   getDevRequests,
   markBranchRead,
+  openBranchRoom,
   sendBranchFile,
   sendBranchMessage,
   updateDevRequest,
@@ -127,6 +131,37 @@ export const useDownloadBranchFileMutation = () =>
     onError: () => toast.error('다운로드에 실패했습니다.'),
   });
 
+// ── 채팅방 ────────────────────────────────────────────────────────────────
+export const useBranchRoomsQuery = () =>
+  useQuery({
+    queryKey: KEYS.rooms(),
+    queryFn: getBranchRooms,
+    refetchInterval: MESSAGE_INTERVAL,
+  });
+
+export const useBranchPeopleQuery = () =>
+  useQuery({ queryKey: KEYS.people(), queryFn: getBranchPeople });
+
+/** 사진을 바꾸면 파일명도 바뀌므로 한 번 받으면 다시 받지 않는다 */
+export const useBranchPhotoQuery = (filename: string | null) =>
+  useQuery({
+    queryKey: KEYS.photo(filename ?? ''),
+    queryFn: () => getBranchPhoto(filename ?? ''),
+    enabled: !!filename,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+export const useOpenRoomMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: openBranchRoom,
+    // 방을 열 때 상대 이름이 바로 보이도록 목록 갱신이 끝난 뒤 완료한다
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEYS.rooms() }),
+    onError: showError,
+  });
+};
+
 // ── 댓글과 채팅 ───────────────────────────────────────────────────────────
 export const useBranchMessagesQuery = (threadId: number, limit: number) =>
   useQuery({
@@ -165,6 +200,7 @@ export const useMarkReadMutation = (threadId: number) => {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: KEYS.unread() });
       void qc.invalidateQueries({ queryKey: KEYS.requestLists() });
+      void qc.invalidateQueries({ queryKey: KEYS.rooms() });
     },
   });
 };

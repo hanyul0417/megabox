@@ -1,3 +1,4 @@
+from mimetypes import guess_type
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
@@ -13,7 +14,11 @@ from app.modules.branch.schemas import (
     DevRequestResponse,
     MessageBody,
     MessageListResponse,
+    PersonResponse,
     ReadBody,
+    RoomBody,
+    RoomCreatedResponse,
+    RoomResponse,
     StatusBody,
     UnreadResponse,
 )
@@ -109,8 +114,10 @@ def delete_request_file(
 
 
 @router.get("/files/{file_id}", summary="첨부파일 내려받기")
-def download_file(file_id: int, sdb: Session = Depends(get_shared_db)):
-    file = services.get_file(sdb, file_id)
+def download_file(
+    file_id: int, sdb: Session = Depends(get_shared_db), user: User = Depends(require_admin)
+):
+    file = services.get_file(sdb, user, file_id)
     is_image = file.content_type in services.IMAGE_TYPES
     return Response(
         content=file.data,
@@ -122,7 +129,37 @@ def download_file(file_id: int, sdb: Session = Depends(get_shared_db)):
     )
 
 
-# 댓글과 채팅 (thread_id 0 = 지점 채팅, 그 외 = 의뢰 id 의 댓글) -----
+# 1:1 채팅 -----
+@router.get("/people", response_model=list[PersonResponse], summary="상대 지점 관리자")
+def list_people(sdb: Session = Depends(get_shared_db)):
+    return services.list_people(sdb)
+
+
+@router.get("/photos/{filename}", summary="관리자 프로필 사진")
+def get_photo(filename: str, sdb: Session = Depends(get_shared_db)):
+    media_type = guess_type(filename)[0]
+    return Response(
+        content=services.get_photo(sdb, filename),
+        media_type=(
+            media_type if media_type in services.IMAGE_TYPES else "application/octet-stream"
+        ),
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.get("/rooms", response_model=list[RoomResponse], summary="내 채팅방 목록")
+def list_rooms(sdb: Session = Depends(get_shared_db), user: User = Depends(require_admin)):
+    return services.list_rooms(sdb, user)
+
+
+@router.post("/rooms", response_model=RoomCreatedResponse, summary="1:1 채팅 시작")
+def open_room(
+    body: RoomBody, sdb: Session = Depends(get_shared_db), user: User = Depends(require_admin)
+):
+    return services.open_room(sdb, user, body.user_id)
+
+
+# 댓글과 채팅 (thread_id 0 = 전체 채팅, 양수 = 의뢰 id 의 댓글, 음수 = 1:1 채팅) -----
 @router.get(
     "/threads/{thread_id}/messages", response_model=MessageListResponse, summary="최근 메시지"
 )

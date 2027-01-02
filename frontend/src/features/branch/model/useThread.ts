@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useBranchMessagesQuery, useMarkReadMutation } from '../api/queries';
 
-/** 지점 채팅. 의뢰의 댓글은 의뢰 id 를 쓴다 */
+/** 전체 채팅. 의뢰의 댓글은 의뢰 id, 1:1 채팅은 음수를 쓴다 */
 export const LOBBY = 0;
 const PAGE = 50;
 const MAX = 1000;

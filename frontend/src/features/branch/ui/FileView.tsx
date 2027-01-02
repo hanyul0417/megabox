@@ -1,7 +1,8 @@
 import { Download } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { useBranchImageQuery, useDownloadBranchFileMutation } from '../api/queries';
+import { useBlobUrl } from '../model/useBlobUrl';
 
 import type { BranchFileDTO } from '../api/dto';
 
@@ -17,17 +18,10 @@ import { formatFileSize } from '@/shared/lib/file';
 /** 사진은 누르면 크게 보이고, 나머지 파일은 내려받는다 */
 const FileView = ({ file }: { file: BranchFileDTO }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [url, setUrl] = useState<string>();
   const { data: blob } = useBranchImageQuery(file);
+  const url = useBlobUrl(blob);
   const downloadMutation = useDownloadBranchFileMutation();
   const download = () => downloadMutation.mutate(file);
-
-  useEffect(() => {
-    if (!blob) return;
-    const next = URL.createObjectURL(blob);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [blob]);
 
   if (!file.is_image) {
     return (

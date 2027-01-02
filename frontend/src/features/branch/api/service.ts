@@ -1,5 +1,7 @@
 import type {
   BranchMessageListDTO,
+  BranchPersonDTO,
+  BranchRoomDTO,
   BranchUnreadDTO,
   ChangeStatusDTO,
   DevRequestDTO,
@@ -54,7 +56,18 @@ export const addDevRequestFile = (id: number, file: File) =>
 export const deleteDevRequestFile = (id: number, fileId: number) =>
   apiClient.delete<void>({ url: `${BASE}/requests/${id}/files/${fileId}` });
 
-// 댓글(의뢰 id)과 지점 채팅(0)
+// 1:1 채팅
+export const getBranchPeople = () => apiClient.get<BranchPersonDTO[]>({ url: `${BASE}/people` });
+
+export const getBranchPhoto = (filename: string) =>
+  apiClient.get<Blob>({ url: `${BASE}/photos/${filename}`, responseType: 'blob' });
+
+export const getBranchRooms = () => apiClient.get<BranchRoomDTO[]>({ url: `${BASE}/rooms` });
+
+export const openBranchRoom = (userId: number) =>
+  apiClient.post<{ thread_id: number }>({ url: `${BASE}/rooms`, data: { user_id: userId } });
+
+// 댓글(의뢰 id), 전체 채팅(0), 1:1 채팅(음수)
 export const getBranchMessages = (threadId: number, limit: number) =>
   apiClient.get<BranchMessageListDTO>({
     url: `${BASE}/threads/${threadId}/messages`,

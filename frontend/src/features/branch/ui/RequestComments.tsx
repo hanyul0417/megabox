@@ -4,6 +4,7 @@ import { useDeleteMessageMutation } from '../api/queries';
 import { formatTime } from '../model/request';
 import { useThread } from '../model/useThread';
 
+import { BranchAvatar } from './BranchAvatar';
 import FileView from './FileView';
 import MessageInput from './MessageInput';
 
@@ -38,6 +39,14 @@ const RequestComments = ({ requestId }: { requestId: number }) => {
           {messages.map((message) => (
             <li key={message.id} className="py-3 first:pt-0">
               <div className="flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
+                <BranchAvatar
+                  person={{
+                    name: message.sender_name,
+                    gender: message.sender_gender,
+                    photo: message.sender_photo,
+                  }}
+                  className="size-7"
+                />
                 <span className="text-[13px] font-semibold text-gray-900">
                   {message.branch} · {message.sender_name}
                 </span>
@@ -52,7 +61,7 @@ const RequestComments = ({ requestId }: { requestId: number }) => {
                   </button>
                 )}
               </div>
-              <div className="mt-1 text-sm leading-relaxed text-gray-700">
+              <div className="mt-1 pl-9 text-sm leading-relaxed text-gray-700">
                 {message.is_deleted ? (
                   <p className="text-gray-400">삭제된 댓글입니다.</p>
                 ) : message.file ? (

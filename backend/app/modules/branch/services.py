@@ -1,4 +1,5 @@
 from datetime import timedelta
+from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
 from sqlalchemy import and_, func, or_
@@ -10,9 +11,12 @@ from app.modules.auth.models import PositionEnum, StatusEnum, User
 from app.modules.branch.models import (
     LOBBY,
     BranchFile,
+    BranchMember,
     BranchMessage,
     BranchNotice,
     BranchRead,
+    BranchRoom,
+    BranchRoomMember,
     DevRequest,
 )
 from app.modules.branch.schemas import DevRequestBody, StatusBody
@@ -58,6 +62,8 @@ def _peer_of(branch: str) -> str:
 
 
 def _link(thread_id: int) -> str:
+    if thread_id < 0:
+        return f"{CHAT_LINK}?room={-thread_id}"
     return CHAT_LINK if thread_id == LOBBY else f"{REQUEST_LINK}?id={thread_id}"
 
 
@@ -103,19 +109,179 @@ def _request_out(request: DevRequest, user: User, unread: int = 0) -> dict:
     }
 
 
-def _message_out(message: BranchMessage, user: User) -> dict:
+def _message_out(message: BranchMessage, user: User, people: dict) -> dict:
     deleted = message.deleted_at is not None
+    sender = people.get((message.branch, message.sender_id))
     return {
         "id": message.id,
         "kind": message.kind,
         "branch": BRANCHES.get(message.branch, message.branch),
         "sender_name": message.sender_name,
+        "sender_gender": sender and sender.gender,
+        "sender_photo": sender and sender.photo,
         "content": "" if deleted else message.content,
         "file": None if deleted else _file_out(message.file),
         "is_mine": _is_mine(message, user),
         "is_deleted": deleted,
         "created_at": message.created_at,
     }
+
+
+# 대화방 -----
+def _my_thread_ids(sdb: Session, user: User) -> list[int]:
+    """내가 참여한 1:1 채팅의 thread_id"""
+    rows = sdb.query(BranchRoomMember.room_id).filter(
+        BranchRoomMember.branch == my_branch(), BranchRoomMember.user_id == user.id
+    )
+    return [-room_id for (room_id,) in rows]
+
+
+def _check_thread(sdb: Session, user: User, thread_id: int) -> None:
+    """볼 수 있는 대화인지 확인한다. 1:1 채팅은 참여한 두 사람만 볼 수 있다"""
+    if thread_id > 0:
+        _get_request(sdb, thread_id)
+    elif thread_id < 0 and sdb.get(BranchRoomMember, (-thread_id, my_branch(), user.id)) is None:
+        raise HTTPException(404, "채팅방을 찾을 수 없습니다.")
+
+
+def _person_out(member: BranchMember) -> dict:
+    return {
+        "user_id": member.user_id,
+        "branch": BRANCHES.get(member.branch, member.branch),
+        "name": member.name,
+        "gender": member.gender,
+        "photo": member.photo,
+    }
+
+
+def list_people(sdb: Session) -> list[dict]:
+    """1:1 채팅을 시작할 수 있는 상대 지점 관리자"""
+    members = (
+        sdb.query(BranchMember)
+        .filter(BranchMember.branch == _peer_of(my_branch()), BranchMember.is_active.is_(True))
+        .order_by(BranchMember.name)
+    )
+    return [_person_out(member) for member in members]
+
+
+def open_room(sdb: Session, user: User, peer_id: int) -> dict:
+    """상대와의 1:1 채팅방. 없으면 만든다"""
+    branch = my_branch()
+    peer = sdb.get(BranchMember, (_peer_of(branch), peer_id))
+    if peer is None or not peer.is_active:
+        raise HTTPException(404, "대화할 관리자를 찾을 수 없습니다.")
+
+    people = sorted([(branch, user.id), (peer.branch, peer.user_id)])
+    key = "|".join(f"{name}:{id_}" for name, id_ in people)
+    find = sdb.query(BranchRoom.id).filter(BranchRoom.direct_key == key)
+    room_id = find.scalar()
+    if room_id is None:
+        room = BranchRoom(direct_key=key)
+        sdb.add(room)
+        try:
+            sdb.flush()
+            room_id = room.id
+            sdb.add_all(
+                BranchRoomMember(room_id=room_id, branch=name, user_id=id_) for name, id_ in people
+            )
+            sdb.commit()
+        except IntegrityError:
+            sdb.rollback()  # 두 사람이 동시에 시작한 경우. 먼저 만들어진 방을 쓴다
+            room_id = find.scalar()
+    return {"thread_id": -room_id}
+
+
+def list_rooms(sdb: Session, user: User) -> list[dict]:
+    """전체 채팅을 맨 위에 두고, 1:1 채팅은 최근에 대화한 순서로"""
+    thread_ids = [LOBBY, *_my_thread_ids(sdb, user)]
+    people = {
+        -room_id: member
+        for room_id, member in sdb.query(BranchRoomMember.room_id, BranchMember)
+        .join(
+            BranchMember,
+            and_(
+                BranchMember.branch == BranchRoomMember.branch,
+                BranchMember.user_id == BranchRoomMember.user_id,
+            ),
+        )
+        .filter(
+            BranchRoomMember.room_id.in_([-id_ for id_ in thread_ids]),
+            BranchRoomMember.branch != my_branch(),
+        )
+    }
+    last_ids = (
+        sdb.query(func.max(BranchMessage.id))
+        .filter(BranchMessage.thread_id.in_(thread_ids))
+        .group_by(BranchMessage.thread_id)
+    )
+    last = {
+        message.thread_id: message
+        for message in sdb.query(BranchMessage)
+        .options(joinedload(BranchMessage.file))
+        .filter(BranchMessage.id.in_([id_ for (id_,) in last_ids]))
+    }
+    unread = _unread_counts(sdb, user)
+
+    def room_out(thread_id: int) -> dict:
+        message = last.get(thread_id)
+        person = people.get(thread_id)
+        content = None
+        if message:
+            content = message.file.filename if message.file else message.content
+            if message.deleted_at:
+                content = "삭제된 메시지입니다."
+        return {
+            "thread_id": thread_id,
+            "person": _person_out(person) if person else None,
+            "unread": unread.get(thread_id, 0),
+            "last_sender": message and message.sender_name,
+            "last_content": content and content[:100],
+            "last_at": message and message.created_at,
+        }
+
+    # 새로 만든 방은 대화가 없어도 위에 보이게 한다
+    def order(thread_id: int) -> tuple:
+        message = last.get(thread_id)
+        return (thread_id != LOBBY, message is not None, -message.id if message else thread_id)
+
+    return [room_out(thread_id) for thread_id in sorted(thread_ids, key=order)]
+
+
+def _read_photo(filename: str | None) -> bytes | None:
+    path = Path(settings.UPLOAD_DIR) / "profiles" / filename if filename else None
+    return path.read_bytes() if path and path.is_file() else None
+
+
+def get_photo(sdb: Session, filename: str) -> bytes:
+    member = sdb.query(BranchMember).filter(BranchMember.photo == filename).first()
+    if member is None:
+        raise HTTPException(404, "사진을 찾을 수 없습니다.")
+    return member.photo_data
+
+
+def sync_members(db: Session, sdb: Session) -> None:
+    """우리 지점의 관리자 명단을 공용 DB 에 맞춘다"""
+    branch = my_branch()
+    admins = {user.id: user for user in _active_admins(db)}
+    saved = {
+        member.user_id: member
+        for member in sdb.query(BranchMember).filter(BranchMember.branch == branch)
+    }
+    for user_id, member in saved.items():
+        member.is_active = user_id in admins
+        if not member.is_active:
+            member.photo = member.photo_data = None
+    for user_id, admin in admins.items():
+        member = saved.get(user_id)
+        if member is None:
+            member = BranchMember(branch=branch, user_id=user_id, is_active=True)
+            sdb.add(member)
+        member.name = admin.name
+        member.gender = admin.gender.value if admin.gender else None
+        if member.photo != admin.profile_image:
+            member.photo_data = _read_photo(admin.profile_image)
+            member.photo = admin.profile_image if member.photo_data else None
+    sdb.commit()
 
 
 # 읽음 -----
@@ -135,6 +301,10 @@ def _unread_counts(sdb: Session, user: User) -> dict[int, int]:
         .filter(
             BranchMessage.id > func.coalesce(BranchRead.last_message_id, 0),
             BranchMessage.deleted_at.is_(None),
+            or_(
+                BranchMessage.thread_id >= LOBBY,
+                BranchMessage.thread_id.in_(_my_thread_ids(sdb, user)),
+            ),
             or_(BranchMessage.branch != branch, BranchMessage.sender_id != user.id),
         )
         .group_by(BranchMessage.thread_id)
@@ -144,8 +314,8 @@ def _unread_counts(sdb: Session, user: User) -> dict[int, int]:
 
 def get_unread(sdb: Session, user: User) -> dict:
     counts = _unread_counts(sdb, user)
-    chat = counts.pop(LOBBY, 0)
-    request_ids = set(counts)
+    chat = sum(count for thread_id, count in counts.items() if thread_id <= LOBBY)
+    request_ids = {thread_id for thread_id in counts if thread_id > LOBBY}
     if my_branch() == DEV_BRANCH:
         # 개발하는 지점은 아직 접수하지 않은 의뢰도 확인해야 한다
         request_ids |= {
@@ -155,6 +325,7 @@ def get_unread(sdb: Session, user: User) -> dict:
 
 
 def mark_read(db: Session, sdb: Session, user: User, thread_id: int, message_id: int) -> None:
+    _check_thread(sdb, user, thread_id)
     key = (my_branch(), user.id, thread_id)
     read = sdb.get(BranchRead, key)
     if read is None:
@@ -320,21 +491,18 @@ def delete_request_file(sdb: Session, user: User, request_id: int, file_id: int)
     sdb.commit()
 
 
-def get_file(sdb: Session, file_id: int) -> BranchFile:
+def get_file(sdb: Session, user: User, file_id: int) -> BranchFile:
     file = sdb.get(BranchFile, file_id)
     if file is None:
         raise HTTPException(404, "파일을 찾을 수 없습니다.")
+    if file.message_id is not None:
+        _check_thread(sdb, user, sdb.get(BranchMessage, file.message_id).thread_id)
     return file
 
 
 # 댓글과 채팅 -----
-def _check_thread(sdb: Session, thread_id: int) -> None:
-    if thread_id != LOBBY:
-        _get_request(sdb, thread_id)
-
-
 def list_messages(sdb: Session, user: User, thread_id: int, limit: int) -> dict:
-    _check_thread(sdb, thread_id)
+    _check_thread(sdb, user, thread_id)
     rows = (
         sdb.query(BranchMessage)
         .options(joinedload(BranchMessage.file))
@@ -343,16 +511,26 @@ def list_messages(sdb: Session, user: User, thread_id: int, limit: int) -> dict:
         .limit(limit + 1)
         .all()
     )
+    people = {(member.branch, member.user_id): member for member in sdb.query(BranchMember)}
+    other_read_id = None
+    if thread_id < 0:
+        other_read_id = (
+            sdb.query(func.max(BranchRead.last_message_id))
+            .filter(BranchRead.thread_id == thread_id, BranchRead.branch != my_branch())
+            .scalar()
+            or 0
+        )
     return {
-        "messages": [_message_out(row, user) for row in reversed(rows[:limit])],
+        "messages": [_message_out(row, user, people) for row in reversed(rows[:limit])],
         "has_more": len(rows) > limit,
+        "other_read_id": other_read_id,
     }
 
 
 def send_message(
     sdb: Session, user: User, thread_id: int, content: str, upload: UploadFile | None = None
 ) -> None:
-    _check_thread(sdb, thread_id)
+    _check_thread(sdb, user, thread_id)
     branch = my_branch()
     file = _read_upload(upload) if upload else None
     message = BranchMessage(
@@ -371,7 +549,7 @@ def send_message(
     _notify(
         sdb,
         _peer_of(branch),
-        f"{BRANCHES[branch]} {'채팅' if thread_id == LOBBY else '개발의뢰 댓글'}",
+        f"{BRANCHES[branch]} {'개발의뢰 댓글' if thread_id > LOBBY else '채팅'}",
         f"{user.name}: {preview[:80]}",
         _link(thread_id),
         message.id,
@@ -393,6 +571,18 @@ def delete_message(sdb: Session, user: User, message_id: int) -> None:
 
 
 # 알림 전달 -----
+def _active_admins(db: Session) -> list[User]:
+    return (
+        db.query(User)
+        .filter(
+            User.position == PositionEnum.admin,
+            User.is_active.is_(True),
+            User.status == StatusEnum.approved,
+        )
+        .all()
+    )
+
+
 def deliver_notices(db: Session, sdb: Session) -> int:
     """우리 지점 앞으로 온 알림을 관리자에게 보낸다. 서버가 꺼져 있던 동안 온 것도 보낸다"""
     branch = my_branch()
@@ -414,18 +604,19 @@ def deliver_notices(db: Session, sdb: Session) -> int:
         sdb.rollback()
         return 0
 
-    admin_ids = [
-        id_
-        for (id_,) in db.query(User.id).filter(
-            User.position == PositionEnum.admin,
-            User.is_active.is_(True),
-            User.status == StatusEnum.approved,
-        )
-    ]
+    admin_ids = {admin.id for admin in _active_admins(db)}
     for notice in notices:
         recipients = set(admin_ids)
         if notice.message_id is not None:
             message = sdb.get(BranchMessage, notice.message_id)
+            if message and message.thread_id < 0:
+                recipients &= {
+                    id_
+                    for (id_,) in sdb.query(BranchRoomMember.user_id).filter(
+                        BranchRoomMember.room_id == -message.thread_id,
+                        BranchRoomMember.branch == branch,
+                    )
+                }
             recipients -= {
                 id_
                 for (id_,) in sdb.query(BranchRead.user_id).filter(
