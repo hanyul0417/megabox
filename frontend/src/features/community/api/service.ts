@@ -5,6 +5,7 @@ import type {
   CategoryCountsResponse,
   CommentDTO,
   CommentsResponseDTO,
+  CommunityCategoryDTO,
   CommunityPostDTO,
   CommunityPostListResponseDTO,
   CreateCommentRequestDTO,
@@ -40,6 +41,13 @@ export const updatePost = (id: number, data: Partial<CreatePostRequestDTO>) =>
   apiClient.patch<CommunityPostDTO>({
     url: `/api/community/posts/${id}`,
     data,
+  });
+
+// 게시판 이동 (관리자)
+export const movePost = (id: number, category: CommunityCategoryDTO) =>
+  apiClient.patch<CommunityPostDTO>({
+    url: `/api/community/posts/${id}/category`,
+    data: { category },
   });
 
 export const deletePost = (id: number) =>

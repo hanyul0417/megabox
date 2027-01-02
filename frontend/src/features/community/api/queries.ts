@@ -5,6 +5,7 @@ import {
   getCommunityPosts,
   getCommunityPostById,
   updatePost,
+  movePost,
   deletePost,
   getComments,
   createComment,
@@ -27,6 +28,7 @@ import type {
   GetCommunityPostsParams,
   GetPinnedPostsParams,
   CreatePostRequestDTO,
+  CommunityCategoryDTO,
   CommunityPostDTO,
   CommentsResponseDTO,
   CategoryCountsResponse,
@@ -90,6 +92,23 @@ export function useUpdatePostMutation() {
       void queryClient.invalidateQueries({
         queryKey: ['communityPosts'],
       });
+    },
+  });
+}
+
+// 게시판 이동 (관리자)
+export function useMovePostMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, category }: { id: number; category: CommunityCategoryDTO }) =>
+      movePost(id, category),
+    onSuccess: (post) => {
+      queryClient.setQueryData(communityKeys.post(post.id), post);
+      void queryClient.invalidateQueries({ queryKey: ['communityPosts'] });
+      void queryClient.invalidateQueries({ queryKey: ['communityPinned'] });
+      // 게시판별 글 수와 홈의 최근 글
+      void queryClient.invalidateQueries({ queryKey: ['community'] });
     },
   });
 }

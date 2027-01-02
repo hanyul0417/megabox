@@ -25,6 +25,7 @@ from app.modules.community.models import (
 from app.modules.community.permissions import (
     can_delete_comment,
     can_delete_post,
+    can_move_post,
     can_pin_post,
     can_update_comment,
     can_update_post,
@@ -41,6 +42,7 @@ from app.modules.community.schemas import (
     PinnedPostResponse,
     PostCreate,
     PostListResponse,
+    PostMove,
     PostResponse,
     PostUpdate,
     UserSearchResult,
@@ -433,6 +435,44 @@ def update_post(db: Session, user, post_id: int, data: PostUpdate) -> PostRespon
 
     db.commit()
     db.expire(post)
+
+    return _build_post_response(db, post, user)
+
+
+# 직접 글을 쓰는 게시판끼리만 옮길 수 있다 (휴무신청·근무교대는 자동 생성 글)
+MOVABLE_CATEGORIES = (
+    CategoryEnum.notice,
+    CategoryEnum.free_board,
+    CategoryEnum.manual,
+)
+
+
+def move_post(db: Session, user, post_id: int, data: PostMove) -> PostResponse:
+    """게시판 이동 (관리자 전용). 공지로 옮겨도 새 공지 알림은 보내지 않는다"""
+    if not can_move_post(user):
+        raise HTTPException(403, "게시판 이동은 관리자만 가능합니다.")
+
+    post = db.query(Post).filter(Post.id == post_id).first()
+    if not post:
+        raise HTTPException(404, "게시글이 존재하지 않습니다.")
+
+    if (
+        post.category not in MOVABLE_CATEGORIES
+        or data.category not in MOVABLE_CATEGORIES
+    ):
+        raise HTTPException(400, "휴무신청·근무교대 게시판은 이동할 수 없습니다.")
+
+    if post.poll is not None and data.category not in poll_services.POLL_CATEGORIES:
+        raise HTTPException(400, "투표가 있는 글은 공지와 자유게시판으로만 옮길 수 있습니다.")
+
+    if post.category != data.category:
+        # 내용을 고친 것이 아니므로 수정 시각은 그대로 둔다 ("수정됨" 표시 방지)
+        db.query(Post).filter(Post.id == post_id).update(
+            {Post.category: data.category, Post.updated_at: Post.updated_at},
+            synchronize_session=False,
+        )
+        db.commit()
+        db.refresh(post)
 
     return _build_post_response(db, post, user)
 

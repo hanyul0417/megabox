@@ -67,6 +67,15 @@ def can_pin_post(user) -> bool:
     return is_admin(user)
 
 
+def can_move_post(user) -> bool:
+    """
+    게시글 게시판 이동 권한 — 관리자만
+    """
+    if is_system(user):
+        return False
+    return is_admin(user)
+
+
 def can_write_comment(user):
     """
     댓글 작성 권한

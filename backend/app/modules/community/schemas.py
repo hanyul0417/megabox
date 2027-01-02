@@ -121,6 +121,14 @@ class PostUpdate(BaseModel):
     content: Optional[str] = Field(None, description="수정할 내용")
 
 
+class PostMove(BaseModel):
+    """
+    게시판 이동 (관리자)
+    """
+
+    category: CategoryEnum = Field(..., description="옮길 게시판")
+
+
 class CommentUpdate(BaseModel):
     """
     댓글 수정

@@ -22,6 +22,7 @@ from app.modules.community.schemas import (
     PollVoteRequest,
     PostCreate,
     PostListResponse,
+    PostMove,
     PostResponse,
     PostUpdate,
     SearchScope,
@@ -210,6 +211,20 @@ def update_post(
     user=Depends(get_community_user),
 ):
     return services.update_post(db, user, post_id, data)
+
+
+@router.patch(
+    "/posts/{post_id}/category",
+    response_model=PostResponse,
+    summary="게시판 이동 (관리자)",
+)
+def move_post(
+    post_id: int,
+    data: PostMove,
+    db: Session = Depends(get_db),
+    user=Depends(get_community_user),
+):
+    return services.move_post(db, user, post_id, data)
 
 
 @router.delete("/posts/{post_id}", summary="게시글 삭제")

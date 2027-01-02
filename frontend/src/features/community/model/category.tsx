@@ -11,6 +11,13 @@ export function isWritableCategory(category?: CommunityCategory): category is Wr
   return !!category && !isSystemGeneratedCategory(category);
 }
 
+/** 관리자가 글을 옮길 수 있는 게시판. 화면 경로는 /community/{path}/{글 번호} */
+export const MOVE_TARGETS: { category: WritableCategory; path: string; label: string }[] = [
+  { category: '공지', path: 'notice', label: '공지로 이동' },
+  { category: '자유게시판', path: 'freeboard', label: '자유게시판으로 이동' },
+  { category: '업무매뉴얼', path: 'manual', label: '매뉴얼로 이동' },
+];
+
 export interface CategoryHolder {
   category: string;
 }

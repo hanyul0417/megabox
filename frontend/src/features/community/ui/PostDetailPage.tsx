@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Download,
   FileText,
+  FolderInput,
   MoreHorizontal,
   Pencil,
   Trash2,
@@ -71,9 +72,10 @@ function ContentRenderer({ content, onOpenLightbox }: { content: string; onOpenL
 import {
   useCommunityPostDetailQuery,
   useDeletePostMutation,
+  useMovePostMutation,
   useTogglePinMutation,
 } from '../api/queries';
-import { isWritableCategory, type CommunityCategory } from '../model/category';
+import { isWritableCategory, MOVE_TARGETS, type CommunityCategory } from '../model/category';
 import { formatRelativeTime } from '../model/formatData';
 
 import CommentSection from './comment/CommentSection';
@@ -95,6 +97,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
+import { ROUTES } from '@/shared/constants/routes';
 import { cn } from '@/shared/lib/utils';
 
 function formatBytes(bytes: number): string {
@@ -141,6 +144,7 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
   const { data: post, isLoading } = useCommunityPostDetailQuery(postId);
   const deleteMutation = useDeletePostMutation();
   const togglePinMutation = useTogglePinMutation();
+  const moveMutation = useMovePostMutation();
 
   if (isLoading) {
     return (
@@ -178,7 +182,8 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
   const isMine = !!user && post.author_id === user.id;
   const isAdmin = !!user && hasAdminAccess(user.position);
   const profileImageUrl = getAvatarSrc(post.author_profile_image, post.author_gender);
-  const canDelete = isMine || isAdmin;
+  // 작성자는 자유게시판 글만 지울 수 있다 (공지로 옮겨진 글은 관리자만)
+  const canDelete = isAdmin || (isMine && post.category === '자유게시판');
   // 업무 매뉴얼은 관리자끼리 함께 고친다
   const canEdit = isMine || (isAdmin && post.category === '업무매뉴얼');
   const config = CATEGORY_CONFIG[post.category] ?? CATEGORY_CONFIG['자유게시판'];
@@ -206,6 +211,24 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
       void navigate(-1);
     } catch {
       toast.error('삭제에 실패했습니다.');
+    }
+  };
+
+  // 직접 쓴 글만 옮길 수 있고, 투표가 있는 글은 매뉴얼로 옮길 수 없다
+  const moveTargets =
+    isAdmin && writableCategory
+      ? MOVE_TARGETS.filter(
+          ({ category }) => category !== post.category && !(post.poll && category === '업무매뉴얼'),
+        )
+      : [];
+
+  const handleMove = async ({ category, path }: (typeof MOVE_TARGETS)[number]) => {
+    try {
+      await moveMutation.mutateAsync({ id: post.id, category });
+      toast.success('게시판을 이동했습니다.');
+      void navigate(`${ROUTES.COMMUNITY}/${path}/${post.id}`, { replace: true });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     }
   };
 
@@ -305,7 +328,7 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
             </div>
 
             {/* 내 게시글 메뉴 */}
-            {(isMine || canDelete) && (
+            {(canDelete || (canEdit && canWrite && writableCategory)) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
@@ -335,6 +358,17 @@ export function PostDetailPage({ postId, canWrite = true, fixedCategory }: PostD
                       {isPinned ? '고정 해제' : '상단 고정'}
                     </DropdownMenuItem>
                   )}
+                  {moveTargets.map((target) => (
+                    <DropdownMenuItem
+                      key={target.category}
+                      onClick={() => void handleMove(target)}
+                      disabled={moveMutation.isPending}
+                      className="gap-2 cursor-pointer"
+                    >
+                      <FolderInput className="size-3.5" />
+                      {target.label}
+                    </DropdownMenuItem>
+                  ))}
                   {canDelete && (
                     <DropdownMenuItem
                       onClick={() => void handleDelete()}
