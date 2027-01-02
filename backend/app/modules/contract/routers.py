@@ -3,11 +3,11 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_current_user, require_admin
 from app.modules.auth.models import User
 from app.modules.contract import services
+from app.modules.contract.document import COMPANY
 from app.modules.contract.schemas import (
     ContractRequest,
     ContractResponse,
@@ -24,12 +24,10 @@ from app.modules.contract.schemas import (
     SignaturesResponse,
 )
 
-# 계약서의 사업주 정보가 안산중앙 기준이라 다른 지점에서는 막는다
-AVAILABLE_STORE = "안산중앙"
-
 
 def require_available_store() -> None:
-    if settings.STORE_NAME != AVAILABLE_STORE:
+    """사업주 정보가 없는 지점에서는 막는다"""
+    if COMPANY is None:
         raise HTTPException(403, "사용할 수 없는 기능입니다.")
 
 

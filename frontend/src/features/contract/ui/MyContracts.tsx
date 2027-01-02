@@ -1,17 +1,11 @@
 import { useDownloadContractMutation, useMyContractsQuery } from '../api/queries';
-import {
-  formatDateTime,
-  formatPeriod,
-  getKindLabel,
-  getPdfName,
-  IS_CONTRACT_AVAILABLE,
-} from '../model/contract';
+import { formatDateTime, formatPeriod, getKindLabel, getPdfName } from '../model/contract';
 
 import { Button } from '@/shared/components/ui/button';
 
 /** 마이페이지 > 내가 서명한 근로계약서와 사직서 (없으면 표시하지 않는다) */
 const MyContracts = () => {
-  const { data: contracts = [] } = useMyContractsQuery(IS_CONTRACT_AVAILABLE);
+  const { data: contracts = [] } = useMyContractsQuery();
   const downloadMutation = useDownloadContractMutation();
 
   return contracts.map((contract) => (

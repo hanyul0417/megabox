@@ -1,9 +1,5 @@
 import type { ContractDTO, ContractStatus, WorkDayDTO } from '../api/dto';
 
-/** 계약서의 사업주 정보가 안산중앙 기준이라 진천에서는 쓰지 않는다 (서버에서도 막는다) */
-export const IS_CONTRACT_AVAILABLE =
-  (import.meta.env.VITE_STORE_NAME as string | undefined) !== '진천';
-
 export const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'] as const;
 
 export const STATUS: Record<

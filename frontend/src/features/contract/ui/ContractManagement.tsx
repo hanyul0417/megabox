@@ -10,14 +10,7 @@ import {
   useReissueLinkMutation,
   useSealQuery,
 } from '../api/queries';
-import {
-  formatDateTime,
-  formatPeriod,
-  getKindLabel,
-  getPdfName,
-  IS_CONTRACT_AVAILABLE,
-  STATUS,
-} from '../model/contract';
+import { formatDateTime, formatPeriod, getKindLabel, getPdfName, STATUS } from '../model/contract';
 
 import ContractDialog from './ContractDialog';
 import ContractViewDialog from './ContractViewDialog';
@@ -64,7 +57,7 @@ interface ContractManagementProps {
 const getLastWorkDate = ({ document }: ContractDTO) =>
   ('resignation' in document && document.resignation.last_work_date?.replaceAll('-', '.')) || '-';
 
-const Contracts = ({ isResignation = false }: ContractManagementProps) => {
+const ContractManagement = ({ isResignation = false }: ContractManagementProps) => {
   const [search, setSearch] = useState('');
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const contractsQuery = useContractsQuery();
@@ -300,12 +293,5 @@ const Contracts = ({ isResignation = false }: ContractManagementProps) => {
     </div>
   );
 };
-
-const ContractManagement = (props: ContractManagementProps) =>
-  IS_CONTRACT_AVAILABLE ? (
-    <Contracts {...props} />
-  ) : (
-    <p className="py-16 text-center text-sm text-gray-600">사용할 수 없는 기능입니다.</p>
-  );
 
 export default ContractManagement;

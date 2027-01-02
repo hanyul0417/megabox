@@ -2,12 +2,24 @@
 
 from datetime import date
 
-COMPANY = {
-    "name": "(주)유진텍코퍼레이션 안산지점(메가박스 안산중앙점)",
-    "ceo": "이준호",
-    "address": "경기도 안산시 단원구 고잔2길 41 9층",
-    "phone": "031-401-7700",
+from app.core.config import settings
+
+# 지점별 사업주 정보. 여기에 없는 지점은 계약서 기능을 쓸 수 없다
+COMPANIES = {
+    "안산중앙": {
+        "name": "(주)유진텍코퍼레이션 안산지점(메가박스 안산중앙점)",
+        "ceo": "이준호",
+        "address": "경기도 안산시 단원구 고잔2길 41 9층",
+        "phone": "031-401-7700",
+    },
+    "진천": {
+        "name": "(주)유진텍코퍼레이션 진천지점(메가박스 진천점)",
+        "ceo": "이준호",
+        "address": "충북 진천군 진천읍 중앙북로 9, 3층",
+        "phone": "043-536-3421",
+    },
 }
+COMPANY = COMPANIES.get(settings.STORE_NAME)
 DAY_NAMES = "월화수목금토일"
 
 

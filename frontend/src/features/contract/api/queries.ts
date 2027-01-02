@@ -36,8 +36,8 @@ export const useSealQuery = () =>
   useQuery({ queryKey: QUERY_KEYS.contract.seal(), queryFn: getSeal });
 export const useContractSignaturesQuery = (id: number) =>
   useQuery({ queryKey: QUERY_KEYS.contract.signatures(id), queryFn: () => getSignatures(id) });
-export const useMyContractsQuery = (enabled: boolean) =>
-  useQuery({ queryKey: QUERY_KEYS.contract.mine(), queryFn: getMyContracts, enabled });
+export const useMyContractsQuery = () =>
+  useQuery({ queryKey: QUERY_KEYS.contract.mine(), queryFn: getMyContracts });
 
 const useContractMutation = <T, R>(mutationFn: (variables: T) => Promise<R>, message?: string) => {
   const qc = useQueryClient();
