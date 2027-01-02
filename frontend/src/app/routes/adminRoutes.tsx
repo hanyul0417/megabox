@@ -24,6 +24,9 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
   films: lazy(() => import('@/features/film/ui/FilmManagement')),
   'lost-found': lazy(() => import('@/features/lost-found/ui/LostFoundManagement')),
 
+  'branch-requests': lazy(() => import('@/features/branch/ui/RequestManagement')),
+  'branch-chat': lazy(() => import('@/features/branch/ui/BranchChat')),
+
   'concession-stock': lazy(() => import('@/features/concession/ui/StockManagement')),
   'concession-orders': lazy(() => import('@/features/concession/ui/OrderManagement')),
   'concession-receipts': lazy(() => import('@/features/concession/ui/ReceiptManagement')),

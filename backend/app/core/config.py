@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     DB_HOST: str
     DB_PORT: int
     DB_NAME: str
+    # 두 지점이 함께 쓰는 DB (지점 간 개발의뢰·채팅). 없으면 시작할 때 만든다
+    SHARED_DB_NAME: str = "megabox_shared"
 
     # JWT (legacy keys — 하위 호환용)
     JWT_SECRET_KEY: str

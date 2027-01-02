@@ -1,11 +1,13 @@
-import { Calculator, FolderOpen, Headset, LayoutDashboard, Popcorn } from 'lucide-react';
+import { Building2, Calculator, FolderOpen, Headset, LayoutDashboard, Popcorn } from 'lucide-react';
+
+import { PEER_BRANCH } from './brand';
 
 import type { LucideIcon } from 'lucide-react';
 
 import { ADMIN_ROUTES } from '@/shared/constants/routes';
 
 /** 사이드바에 처리 대기 건수를 표시하는 메뉴 */
-export type AdminBadgeKey = 'signups' | 'requests';
+export type AdminBadgeKey = 'signups' | 'requests' | 'branchRequests' | 'branchChat';
 
 interface AdminMenuItemShape {
   key: string;
@@ -89,6 +91,30 @@ const SECTIONS = [
         label: '분실물',
         path: ADMIN_ROUTES.LOST_FOUND,
         description: '출퇴근 화면에서 등록한 습득물과 분실 접수를 조회하고 처리합니다.',
+      },
+    ],
+    folders: [],
+  },
+  {
+    // 내용은 두 지점이 함께 쓰고, 메뉴 이름만 상대 지점으로 보인다
+    key: 'branch',
+    label: PEER_BRANCH,
+    icon: Building2,
+    items: [
+      {
+        key: 'branch-requests',
+        label: '개발의뢰',
+        path: ADMIN_ROUTES.BRANCH_REQUESTS,
+        description:
+          '필요한 기능이나 오류를 의뢰하고 댓글로 소통합니다. 두 지점 관리자가 함께 봅니다.',
+        badge: 'branchRequests',
+      },
+      {
+        key: 'branch-chat',
+        label: '채팅',
+        path: ADMIN_ROUTES.BRANCH_CHAT,
+        description: `${PEER_BRANCH} 관리자와 대화합니다. 두 지점 관리자가 모두 참여합니다.`,
+        badge: 'branchChat',
       },
     ],
     folders: [],

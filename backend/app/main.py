@@ -27,6 +27,7 @@ from app.modules.auth.services import hash_password
 from app.modules.admin.services import purge_expired_users
 from app.modules.workstatus.models import AttendanceEvent, AttendanceRoundingHistory  # noqa: F401 — create_all 인식
 from app.modules.payroll.models import Payroll, PayrollBulkEmailLog, PayrollPayDate  # noqa: F401
+from app.modules.branch.worker import run_branch_worker
 from app.modules.notification.models import Notification, PushSubscription  # noqa: F401 — create_all 인식
 from app.modules.chat.models import ChatMessage, ChatMessageEdit, ChatRoom, ChatRoomMember  # noqa: F401 — create_all 인식
 from app.modules.chat.realtime import run_subscriber as run_chat_subscriber
@@ -102,6 +103,9 @@ async def on_startup():
 
     # 채팅 실시간 이벤트 구독 (워커마다 1개)
     asyncio.create_task(run_chat_subscriber())
+
+    # 상대 지점이 보낸 알림 전달 (공용 DB 준비 포함)
+    asyncio.create_task(run_branch_worker())
 
     # 보관 기간이 지난 회원 자동 정리 태스크 시작
     asyncio.create_task(_daily_purge_task())

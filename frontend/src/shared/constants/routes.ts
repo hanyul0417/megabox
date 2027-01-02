@@ -31,6 +31,8 @@ export const ADMIN_ROUTES = {
   CONCESSION_SALES: '/admin/concession/sales',
   CONCESSION_PRODUCTS: '/admin/concession/products',
   DISTRIBUTORS: '/admin/accounting/distributors',
+  BRANCH_REQUESTS: '/admin/branch/requests',
+  BRANCH_CHAT: '/admin/branch/chat',
   SIGNUPS: '/admin/cs/approvals/signups',
   REQUESTS: '/admin/cs/approvals/requests',
   USERS: '/admin/cs/staff/users',

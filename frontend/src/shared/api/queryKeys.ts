@@ -99,6 +99,18 @@
     list: () => [...QUERY_KEYS.film.base, 'list'] as const,
   },
 
+  /** 지점 간 개발의뢰와 채팅 */
+  branch: {
+    base: ['branch'] as const,
+    unread: () => [...QUERY_KEYS.branch.base, 'unread'] as const,
+    requestLists: () => [...QUERY_KEYS.branch.base, 'requests'] as const,
+    requests: (closed: boolean) => [...QUERY_KEYS.branch.requestLists(), closed] as const,
+    request: (id: number) => [...QUERY_KEYS.branch.base, 'request', id] as const,
+    messages: (threadId: number) => [...QUERY_KEYS.branch.base, 'messages', threadId] as const,
+    // 파일은 바뀌지 않으므로 base 를 갱신할 때 다시 받지 않도록 따로 둔다
+    file: (id: number) => ['branch-file', id] as const,
+  },
+
   contract: {
     base: ['contract'] as const,
     list: () => [...QUERY_KEYS.contract.base, 'list'] as const,
