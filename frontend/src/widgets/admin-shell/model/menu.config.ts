@@ -96,9 +96,9 @@ const SECTIONS = [
     folders: [],
   },
   {
-    // 내용은 두 지점이 함께 쓰고, 메뉴 이름만 상대 지점으로 보인다
+    // 내용은 두 지점이 함께 쓴다
     key: 'branch',
-    label: PEER_BRANCH,
+    label: '지점 소통',
     icon: Building2,
     items: [
       {
