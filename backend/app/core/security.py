@@ -15,11 +15,10 @@ from app.modules.auth.models import PositionEnum, StatusEnum, User
 security = HTTPBearer(auto_error=False)
 
 
-async def get_current_user(
-    cred:  HTTPAuthorizationCredentials = Depends(security),
-    db:    Session = Depends(get_db),
+async def _get_token_user_id(
+    cred: HTTPAuthorizationCredentials = Depends(security),
     redis=Depends(get_redis),
-) -> User:
+) -> int:
     if cred is None or not cred.credentials:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
@@ -43,7 +42,16 @@ async def get_current_user(
     if jti and await redis.exists(RedisKeys.blacklist(jti)):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked")
 
-    user = db.execute(select(User).where(User.id == int(sub))).scalar_one_or_none()
+    return int(sub)
+
+
+# DB 를 쓰므로 async 로 바꾸지 않는다. 이벤트 루프에서 빈 DB 연결을 기다리면
+# 연결을 돌려주는 일까지 멈춰서 서버 전체가 응답하지 않는다
+def get_current_user(
+    user_id: int = Depends(_get_token_user_id),
+    db: Session = Depends(get_db),
+) -> User:
+    user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
 
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
@@ -64,7 +72,7 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     return user
 
 
-async def get_current_admin(user: User = Depends(get_current_user)) -> User:
+def get_current_admin(user: User = Depends(get_current_user)) -> User:
     if user.position not in {PositionEnum.admin, PositionEnum.system}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin only")
     return user
