@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { Plus } from 'lucide-react';
+import { CalendarPlus, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -12,6 +12,7 @@ import {
 } from '../api/queries';
 import { formatDay, groupByDay, groupByEmployee, needsCheck } from '../model/record';
 
+import BulkDialog from './BulkDialog';
 import GroupList from './GroupList';
 import RecordDialog from './RecordDialog';
 import RecordTable from './RecordTable';
@@ -29,7 +30,7 @@ import { useMonthParam } from '@/shared/lib/useMonthParam';
 
 type View = 'employee' | 'day' | 'check';
 type OpenDialog =
-  | { type: 'create' }
+  | { type: 'create' | 'bulk' }
   | { type: 'edit'; record: AttendanceRecordDTO }
   | { type: 'delete'; records: AttendanceRecordDTO[] };
 
@@ -65,7 +66,11 @@ const AttendanceManagement = () => {
         ? groupByDay(records)
         : [];
   const group =
-    view === 'check' ? undefined : (groups.find(({ key }) => key === selected[view]) ?? groups[0]);
+    view === 'check'
+      ? undefined
+      : (groups.find(({ key }) => key === selected[view]) ??
+        groups.find(({ records: items }) => items.length > 0) ??
+        groups[0]);
 
   const today = format(now, 'yyyy-MM-dd');
   const tableActions = {
@@ -73,8 +78,16 @@ const AttendanceManagement = () => {
     onDelete: (targets: AttendanceRecordDTO[]) => setDialog({ type: 'delete', records: targets }),
   };
 
+  const defaultUserId = view === 'employee' && group ? Number(group.key) : undefined;
+  const bulkButton = (
+    <Button variant="outline" onClick={() => setDialog({ type: 'bulk' })}>
+      <CalendarPlus className="size-4" />
+      일괄 등록
+    </Button>
+  );
+
   const renderRecords = () => {
-    if (records.length === 0) {
+    if (records.length === 0 && (view !== 'employee' || !group)) {
       return (
         <p className="py-16 text-center text-sm text-muted-foreground">
           이 달의 출퇴근 기록이 없습니다.
@@ -112,19 +125,26 @@ const AttendanceManagement = () => {
           onSelect={(key) => setSelected((prev) => ({ ...prev, [view]: key }))}
         />
         <div className="min-w-0">
-          <RecordTable
-            key={`${view}-${month}-${group.key}`}
-            title={
-              <h3 className="hidden text-base font-bold text-gray-900 lg:block">
-                {group.title}{' '}
-                <span className="text-sm font-normal text-gray-500">{group.position}</span>
-              </h3>
-            }
-            records={group.records}
-            showDate={view === 'employee'}
-            showName={view === 'day'}
-            {...tableActions}
-          />
+          {group.records.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-gray-200 py-16 text-sm text-gray-600">
+              {group.title}님은 이 달의 출퇴근 기록이 없습니다.
+              {bulkButton}
+            </div>
+          ) : (
+            <RecordTable
+              key={`${view}-${month}-${group.key}`}
+              title={
+                <h3 className="hidden text-base font-bold text-gray-900 lg:block">
+                  {group.title}{' '}
+                  <span className="text-sm font-normal text-gray-500">{group.position}</span>
+                </h3>
+              }
+              records={group.records}
+              showDate={view === 'employee'}
+              showName={view === 'day'}
+              {...tableActions}
+            />
+          )}
         </div>
       </div>
     );
@@ -144,6 +164,7 @@ const AttendanceManagement = () => {
             onExport={() => exportMutation.mutate(month)}
             isExporting={exportMutation.isPending}
           />
+          {bulkButton}
           <Button onClick={() => setDialog({ type: 'create' })}>
             <Plus className="size-4" />
             기록 추가
@@ -187,13 +208,16 @@ const AttendanceManagement = () => {
         <RecordDialog
           key={dialog.type}
           record={dialog.type === 'edit' ? dialog.record : undefined}
-          defaultUserId={view === 'employee' && group ? Number(group.key) : undefined}
+          defaultUserId={defaultUserId}
           defaultDate={
             view === 'day' && group ? group.key : today.startsWith(month) ? today : `${month}-01`
           }
           onEditExisting={(record) => setDialog({ type: 'edit', record })}
           onClose={closeDialog}
         />
+      )}
+      {dialog?.type === 'bulk' && (
+        <BulkDialog month={month} defaultUserId={defaultUserId} onClose={closeDialog} />
       )}
       {dialog?.type === 'delete' && (
         <ConfirmDialog

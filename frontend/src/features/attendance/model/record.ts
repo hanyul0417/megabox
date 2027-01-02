@@ -1,4 +1,4 @@
-import { addHours, format, parseISO } from 'date-fns';
+import { addHours, eachDayOfInterval, endOfMonth, format, parseISO } from 'date-fns';
 import { ko } from 'date-fns/locale';
 
 import type {
@@ -15,6 +15,14 @@ export const getRecordKey = ({
   user_id,
   work_date,
 }: Pick<AttendanceRecordDTO, 'user_id' | 'work_date'>) => `${user_id}-${work_date}`;
+
+/** YYYY-MM → 그 달의 모든 날짜 */
+export const getMonthDates = (month: string) => {
+  const start = parseISO(`${month}-01`);
+  return eachDayOfInterval({ start, end: endOfMonth(start) }).map((date) =>
+    format(date, 'yyyy-MM-dd'),
+  );
+};
 
 // ── 표시 ───────────────────────────────────────────────────────────────────
 export const formatDay = (date: string) => format(parseISO(date), 'M.d (E)', { locale: ko });
@@ -69,25 +77,31 @@ const getPositionOrder = (position: string | null) => {
   return order === -1 ? POSITION_ORDER.length : order;
 };
 
-/** 직급, 입사일 순서. 안의 기록은 날짜순 */
+/** 직급, 입사일 순서. 안의 기록은 날짜순. 관리자를 뺀 재직자는 기록이 없어도 나온다 */
 export const groupByEmployee = (
   records: AttendanceRecordDTO[],
   employees: AttendanceEmployeeDTO[],
 ): AttendanceGroup[] => {
   const hireDates = new Map(employees.map(({ id, hire_date }) => [id, hire_date ?? '']));
-  return groupRecords(records, ({ user_id }) => String(user_id))
-    .map(([key, items]) => ({
+  const groups: AttendanceGroup[] = groupRecords(records, ({ user_id }) => String(user_id)).map(
+    ([key, items]) => ({
       key,
       title: items[0].user_name ?? '이름 없음',
       position: items[0].position,
       records: [...items].sort((a, b) => a.work_date.localeCompare(b.work_date)),
-    }))
-    .sort(
-      (a, b) =>
-        getPositionOrder(a.position) - getPositionOrder(b.position) ||
-        (hireDates.get(Number(a.key)) ?? '').localeCompare(hireDates.get(Number(b.key)) ?? '') ||
-        a.title.localeCompare(b.title, 'ko'),
-    );
+    }),
+  );
+  const recordedKeys = new Set(groups.map(({ key }) => key));
+  const unrecorded = employees
+    .filter(({ id, position }) => position !== '관리자' && !recordedKeys.has(String(id)))
+    .map(({ id, name, position }) => ({ key: String(id), title: name, position, records: [] }));
+
+  return [...groups, ...unrecorded].sort(
+    (a, b) =>
+      getPositionOrder(a.position) - getPositionOrder(b.position) ||
+      (hireDates.get(Number(a.key)) ?? '').localeCompare(hireDates.get(Number(b.key)) ?? '') ||
+      a.title.localeCompare(b.title, 'ko'),
+  );
 };
 
 /** 최근 날짜부터. 안의 기록은 출근한 순서 */

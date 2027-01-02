@@ -83,6 +83,34 @@ export const useSaveAttendanceMutation = () =>
     () => toast.success('근태 기록을 저장했습니다.'),
   );
 
+interface BulkCreateVariables {
+  userId: number;
+  dates: string[];
+  data: SaveAttendanceRequestDTO;
+}
+
+/** 한 건 저장할 때마다 그 달 급여를 다시 계산하므로 차례로 등록한다. 중간에 실패하면 멈춘다 */
+const createRecords = async ({ userId, dates, data }: BulkCreateVariables) => {
+  let created = 0;
+  for (const workDate of dates) {
+    try {
+      await createAttendance({ user_id: userId, work_date: workDate, ...data });
+      created += 1;
+    } catch (error) {
+      if (created === 0) throw error;
+      break;
+    }
+  }
+  return { created, failed: dates.length - created };
+};
+
+export const useBulkCreateAttendanceMutation = () =>
+  useAttendanceMutation(createRecords, ({ created, failed }) =>
+    failed === 0
+      ? toast.success(`근태 기록 ${created}일을 등록했습니다.`)
+      : toast.warning(`${created}일을 등록했고 ${failed}일은 등록하지 못했습니다.`),
+  );
+
 /** 한 건 지울 때마다 그 직원의 급여를 다시 계산하므로 차례로 지운다. 중간에 실패하면 멈춘다 */
 const deleteRecords = async (records: AttendanceRecordDTO[]) => {
   let deleted = 0;

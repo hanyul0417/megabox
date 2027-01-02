@@ -94,6 +94,68 @@ it('기록이 없는 날에는 새로 추가한다', async () => {
   );
 });
 
+it('고른 날짜에 같은 시각으로 등록하고, 이미 기록이 있는 날은 건너뛴다', async () => {
+  vi.mocked(service.createAttendance).mockResolvedValue(RECORD);
+  renderScreen();
+  await screen.findByLabelText('김크루 12.1 (화) 수정');
+  fireEvent.click(screen.getByText('일괄 등록'));
+  expect(screen.getByLabelText('12.1 (화) 기록 있음')).toBeDisabled();
+  for (const [label, value] of [
+    ['출근', '09:00'],
+    ['퇴근', '15:00'],
+    ['휴식 시작', '12:00'],
+    ['휴식 종료', '12:30'],
+  ]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByLabelText('화요일 모두 선택'));
+  fireEvent.click(screen.getByLabelText('12.3 (목)'));
+  fireEvent.click(screen.getByLabelText('12.29 (화)'));
+  await waitFor(() => expect(screen.getByText('4일 등록')).toBeEnabled());
+  fireEvent.click(screen.getByText('4일 등록'));
+
+  await waitFor(() => expect(screen.queryByText('2026년 12월 일괄 등록')).toBeNull());
+  const calls = vi.mocked(service.createAttendance).mock.calls.map(([data]) => data);
+  expect(calls.map(({ work_date }) => work_date)).toEqual([
+    '2026-12-03',
+    '2026-12-08',
+    '2026-12-15',
+    '2026-12-22',
+  ]);
+  expect(calls[3]).toEqual({
+    user_id: 1,
+    work_date: '2026-12-22',
+    check_in: '09:00',
+    check_out: '15:00',
+    break_start: '12:00',
+    break_end: '12:30',
+    note: null,
+  });
+});
+
+it('일괄 등록이 중간에 실패하면 멈추고 창을 열어 둔다', async () => {
+  vi.mocked(service.createAttendance)
+    .mockResolvedValueOnce(RECORD)
+    .mockRejectedValueOnce(new Error('실패'));
+  renderScreen();
+  await screen.findByLabelText('김크루 12.1 (화) 수정');
+  fireEvent.click(screen.getByText('일괄 등록'));
+  fireEvent.change(screen.getByLabelText('출근'), { target: { value: '09:00' } });
+  fireEvent.click(screen.getByLabelText('목요일 모두 선택'));
+  await waitFor(() => expect(screen.getByText('5일 등록')).toBeEnabled());
+  fireEvent.click(screen.getByText('5일 등록'));
+
+  await waitFor(() => expect(service.createAttendance).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.getByText('5일 등록')).toBeEnabled());
+  expect(service.createAttendance).toHaveBeenCalledTimes(2);
+});
+
+it('기록이 없는 직원도 골라서 등록할 수 있다', async () => {
+  vi.mocked(service.getAttendance).mockResolvedValue([]);
+  renderScreen();
+  expect(await screen.findByText(/김크루님은 이 달의 출퇴근 기록이 없습니다/)).toBeInTheDocument();
+});
+
 it('선택한 기록만 차례로 지우고, 중간에 실패하면 남은 것은 지우지 않는다', async () => {
   vi.mocked(service.getAttendance).mockResolvedValue(
     ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map((work_date) => ({
