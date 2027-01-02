@@ -225,8 +225,8 @@ const SECTIONS = [
             key: 'attendance',
             label: '근태 관리',
             path: ADMIN_ROUTES.ATTENDANCE,
-            description: '월별 출퇴근 기록을 확인하고 수정합니다.',
-            surface: 'plain',
+            description:
+              '출퇴근 기록을 직원별, 날짜별로 확인하고 고칩니다. 고치면 그 달 급여도 다시 계산됩니다.',
           },
           {
             key: 'attendance-issues',
