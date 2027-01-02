@@ -11,6 +11,20 @@ class Distributor(CreatedAtMixin, Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String(100), nullable=False, comment="업체명")
+    settlement = Column(
+        String(10),
+        nullable=False,
+        default="monthly",
+        server_default="monthly",
+        comment="정산 방식 monthly / weekly — 영화목록의 영화가 따른다",
+    )
+    settlement_day = Column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+        comment="주정산 시작 요일 0=월 ~ 6=일",
+    )
     bank = Column(String(100), nullable=False, default="", comment="은행")
     account_number = Column(String(100), nullable=False, default="", comment="계좌번호")
     manager = Column(String(200), nullable=False, default="", comment="부금담당자")

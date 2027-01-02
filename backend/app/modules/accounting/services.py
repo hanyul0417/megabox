@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core import excel
 from app.modules.accounting.models import Distributor
 from app.modules.accounting.schemas import DistributorRequest
+from app.modules.film.models import Film
 
 NAME_HEADERS = {"name": ("업체명", "업체", "배급사")}
 OPTIONAL_HEADERS = {
@@ -34,6 +35,10 @@ def _check_name(db: Session, name: str, exclude_id: int | None = None) -> None:
             raise HTTPException(409, "이미 등록된 배급사입니다.")
 
 
+def _films_of(db: Session, name: str) -> list[Film]:
+    return [film for film in db.query(Film) if film.distributor.lower() == name.lower()]
+
+
 def create_distributor(db: Session, body: DistributorRequest) -> Distributor:
     _check_name(db, body.name)
     distributor = Distributor(**body.model_dump())
@@ -45,14 +50,25 @@ def create_distributor(db: Session, body: DistributorRequest) -> Distributor:
 def update_distributor(db: Session, distributor_id: int, body: DistributorRequest) -> Distributor:
     distributor = _get(db, distributor_id)
     _check_name(db, body.name, distributor_id)
-    for field, value in body.model_dump().items():
+    if body.name != distributor.name:
+        for film in _films_of(db, distributor.name):
+            film.distributor = body.name
+    # 예전 화면은 정산 방식을 보내지 않으므로 보낸 것만 바꾼다
+    for field, value in body.model_dump(exclude_unset=True).items():
         setattr(distributor, field, value)
     db.commit()
     return distributor
 
 
 def delete_distributor(db: Session, distributor_id: int) -> None:
-    db.delete(_get(db, distributor_id))
+    distributor = _get(db, distributor_id)
+    if distributor.settlement == "weekly":
+        # 배급사를 지워도 영화는 계속 주정산으로 남긴다
+        for film in _films_of(db, distributor.name):
+            if film.settlement == "":
+                film.settlement = "weekly"
+                film.settlement_day = distributor.settlement_day
+    db.delete(distributor)
     db.commit()
 
 
@@ -89,7 +105,7 @@ def upload_distributors(db: Session, file: UploadFile) -> dict:
             continue
         changes = {
             field: value
-            for field, value in body.model_dump(exclude={"name"}).items()
+            for field, value in body.model_dump(exclude={"name"}, exclude_unset=True).items()
             if value and value != getattr(distributor, field)
         }
         for field, value in changes.items():

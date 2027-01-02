@@ -36,7 +36,7 @@ from app.modules.concession.models import OrderLine, Product, ProductRecipe, Pro
 from app.modules.contract.models import CompanySeal, LaborContract  # noqa: F401 — create_all 인식
 from app.modules.contract.services import purge_contracts
 from app.modules.files.models import SharedFile, SharedFolder  # noqa: F401 — create_all 인식
-from app.modules.film.models import Film  # noqa: F401 — create_all 인식
+from app.modules.film.models import Film, FilmSettlement  # noqa: F401 — create_all 인식
 from app.modules.handover.models import HandoverComment, HandoverNote, HandoverRead  # noqa: F401 — create_all 인식
 from app.modules.lostfound.models import FoundItem, LostReport  # noqa: F401 — create_all 인식
 from app.modules.printout.models import UsherMovie  # noqa: F401 — create_all 인식

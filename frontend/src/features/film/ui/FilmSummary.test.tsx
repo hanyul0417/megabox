@@ -6,7 +6,7 @@ import { getFilms, saveFilm } from '../api/service';
 
 import FilmSummary from './FilmSummary';
 
-vi.mock('../api/service', () => ({ getFilms: vi.fn(), saveFilm: vi.fn(), deleteFilm: vi.fn() }));
+vi.mock('../api/service');
 
 // jsdom 에 없어서 수정 창의 스위치가 그려지지 않는다
 vi.stubGlobal(
@@ -21,6 +21,7 @@ vi.stubGlobal(
 it('영화를 누르면 수정 창이 열리고 저장하면 닫힌다', async () => {
   vi.mocked(getFilms).mockResolvedValue({
     hall_count: 4,
+    distributors: [],
     films: [
       {
         id: 7,
@@ -40,6 +41,13 @@ it('영화를 누르면 수정 창이 열리고 저장하면 닫힌다', async (
         kdm_start: null,
         kdm_end: null,
         memo: '',
+        distributor: '',
+        settlement: '',
+        settlement_day: 0,
+        week_day: 0,
+        ended_on: null,
+        is_weekly: false,
+        weeks: [],
       },
     ],
   });

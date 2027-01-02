@@ -26,7 +26,12 @@ const useDistributorMutation = <TData, TVariables>(
     onSuccess: (data) => toast.success(getMessage(data)),
     onError: (error) => toast.error(getErrorMessage(error)),
     // 실패해도 갱신한다 — 다른 관리자가 먼저 바꾼 내용이 바로 보인다
-    onSettled: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.accounting.distributors() }),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: QUERY_KEYS.accounting.distributors() }),
+        // 영화목록에 배급사 정보와 정산 방식이 나온다
+        qc.invalidateQueries({ queryKey: QUERY_KEYS.film.base }),
+      ]),
   });
 };
 

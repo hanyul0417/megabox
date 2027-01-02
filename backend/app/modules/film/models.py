@@ -1,4 +1,14 @@
-from sqlalchemy import JSON, Boolean, Column, Date, DateTime, Integer, String
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 
 from app.core.config import CreatedAtMixin
 from app.core.database import Base
@@ -27,3 +37,33 @@ class Film(CreatedAtMixin, Base):
     kdm_start = Column(DateTime, nullable=True, comment="KDM 시작 (KST)")
     kdm_end = Column(DateTime, nullable=True, comment="KDM 만료 (KST)")
     memo = Column(String(1000), nullable=False, default="", comment="메모")
+    # 경리 > 배급사와 이름으로 연결한다. 등록되지 않은 이름도 적을 수 있다
+    distributor = Column(
+        String(100), nullable=False, default="", server_default="", comment="배급사 이름"
+    )
+    settlement = Column(
+        String(10),
+        nullable=False,
+        default="",
+        server_default="",
+        comment="monthly / weekly (빈 값=배급사 설정을 따름)",
+    )
+    settlement_day = Column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+        comment="주정산 시작 요일 0=월 ~ 6=일 (settlement 가 weekly 일 때만 사용)",
+    )
+    ended_on = Column(Date, nullable=True, comment="마지막 상영일 (NULL=상영 중·예정)")
+
+
+class FilmSettlement(CreatedAtMixin, Base):
+    """주정산을 마친 주. 줄이 있으면 완료"""
+
+    __tablename__ = "film_settlement"
+    __table_args__ = (UniqueConstraint("film_id", "week_start", name="uq_film_settlement_week"),)
+
+    id = Column(Integer, primary_key=True)
+    film_id = Column(Integer, ForeignKey("film.id", ondelete="CASCADE"), nullable=False)
+    week_start = Column(Date, nullable=False, comment="정산한 주의 첫날")

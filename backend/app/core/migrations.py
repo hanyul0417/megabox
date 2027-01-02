@@ -391,6 +391,38 @@ def run_migrations(engine):
                     "ALTER TABLE user_uniform ADD COLUMN issued_dates JSON NULL COMMENT '품목별 지급일'"
                 ))
 
+        # 영화목록 배급사·정산 방식·상영 종료 (주정산 완료 기록은 film_settlement 테이블)
+        if inspector.has_table("film"):
+            film_cols = [c["name"] for c in inspector.get_columns("film")]
+            if "distributor" not in film_cols:
+                conn.execute(text(
+                    "ALTER TABLE film "
+                    "ADD COLUMN distributor VARCHAR(100) NOT NULL DEFAULT '' COMMENT '배급사 이름', "
+                    "ADD COLUMN settlement VARCHAR(10) NOT NULL DEFAULT '' "
+                    "COMMENT 'monthly / weekly (빈 값=배급사 설정을 따름)', "
+                    "ADD COLUMN ended_on DATE NULL COMMENT '마지막 상영일 (NULL=상영 중·예정)'"
+                ))
+
+        # 배급사별 정산 방식
+        if inspector.has_table("accounting_distributor"):
+            distributor_cols = [c["name"] for c in inspector.get_columns("accounting_distributor")]
+            if "settlement" not in distributor_cols:
+                conn.execute(text(
+                    "ALTER TABLE accounting_distributor "
+                    "ADD COLUMN settlement VARCHAR(10) NOT NULL DEFAULT 'monthly' "
+                    "COMMENT '정산 방식 monthly / weekly'"
+                ))
+
+        # 주정산 시작 요일
+        for table in ("film", "accounting_distributor"):
+            if inspector.has_table(table):
+                settlement_cols = [c["name"] for c in inspector.get_columns(table)]
+                if "settlement_day" not in settlement_cols:
+                    conn.execute(text(
+                        f"ALTER TABLE {table} ADD COLUMN settlement_day INT NOT NULL DEFAULT 0 "
+                        "COMMENT '주정산 시작 요일 0=월 ~ 6=일'"
+                    ))
+
         # 쪽지(message) 기능 제거 — 채팅으로 대체. 테이블과 쪽지 알림을 삭제한다
         if inspector.has_table("messages"):
             conn.execute(text("DROP TABLE messages"))

@@ -2,10 +2,13 @@ import { useState } from 'react';
 
 import { useFilmsQuery } from '../api/queries';
 import { formatKdmTime, getKdmStatus } from '../model/film';
+import { isOnDashboard } from '../model/settlement';
 
 import FilmDialog from './FilmDialog';
 import HallChips from './HallChips';
 import KdmBadge from './KdmBadge';
+import SettlementDialog from './SettlementDialog';
+import WeeklyTag from './WeeklyTag';
 
 import type { FilmDTO } from '../api/dto';
 
@@ -14,8 +17,15 @@ import QueryState from '@/shared/components/ui/QueryState';
 /** 대시보드용 — 영화별 전송 현황과 KDM 만료를 한 줄씩 보여준다. 누르면 그 자리에서 수정한다 */
 const FilmSummary = () => {
   const [editing, setEditing] = useState<FilmDTO | null>(null);
+  const [settlingId, setSettlingId] = useState<number | null>(null);
   const filmsQuery = useFilmsQuery();
-  const { films = [], hall_count: hallCount = 0 } = filmsQuery.data ?? {};
+  const {
+    films: allFilms = [],
+    hall_count: hallCount = 0,
+    distributors = [],
+  } = filmsQuery.data ?? {};
+  const films = allFilms.filter(isOnDashboard);
+  const settling = allFilms.find(({ id }) => id === settlingId);
   const now = new Date();
 
   return (
@@ -32,15 +42,23 @@ const FilmSummary = () => {
               <span className="w-16 shrink-0 text-gray-500 tabular-nums">
                 {film.release_date?.slice(2).replaceAll('-', '.') ?? '미정'}
               </span>
-              {/* after: 줄 전체를 누를 수 있게 버튼 영역을 넓힌다 */}
-              <button
-                type="button"
-                aria-label={`${film.title} 수정`}
-                onClick={() => setEditing(film)}
-                className="min-w-0 grow basis-[calc(100%-11rem)] cursor-pointer text-left font-medium text-gray-900 outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-mega focus-visible:after:ring-inset sm:basis-0"
-              >
-                <span className="block truncate">{film.title}</span>
-              </button>
+              <div className="flex min-w-0 grow basis-[calc(100%-11rem)] items-center gap-2 sm:basis-0">
+                {/* after: 줄 전체를 누를 수 있게 버튼 영역을 넓힌다 */}
+                <button
+                  type="button"
+                  aria-label={`${film.title} 수정`}
+                  onClick={() => setEditing(film)}
+                  className="min-w-0 cursor-pointer text-left font-medium text-gray-900 outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-mega focus-visible:after:ring-inset"
+                >
+                  <span className="block truncate">{film.title}</span>
+                </button>
+                {film.ended_on && <span className="shrink-0 text-xs text-gray-600">상영 종료</span>}
+                <WeeklyTag
+                  film={film}
+                  className="relative"
+                  onClick={() => setSettlingId(film.id)}
+                />
+              </div>
               <span className="order-last sm:order-none">
                 <HallChips hallCount={hallCount} sent={film.halls} />
               </span>
@@ -60,8 +78,14 @@ const FilmSummary = () => {
         </ul>
       )}
       {editing && (
-        <FilmDialog film={editing} hallCount={hallCount} onClose={() => setEditing(null)} />
+        <FilmDialog
+          film={editing}
+          hallCount={hallCount}
+          distributors={distributors}
+          onClose={() => setEditing(null)}
+        />
       )}
+      {settling && <SettlementDialog film={settling} onClose={() => setSettlingId(null)} />}
     </QueryState>
   );
 };

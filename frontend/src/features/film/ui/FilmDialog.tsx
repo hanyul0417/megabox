@@ -2,8 +2,22 @@ import { useState, type ReactNode } from 'react';
 
 import { useSaveFilmMutation } from '../api/queries';
 import { formatDuration, parseDuration } from '../model/film';
+import {
+  findDistributor,
+  formatSettlement,
+  getSettlementValue,
+  SETTLEMENT_OPTIONS,
+} from '../model/settlement';
 
-import type { FilmDTO, SaveFilmRequestDTO, ScreenFormat } from '../api/dto';
+import DistributorInput from './DistributorInput';
+
+import type {
+  FilmDistributorDTO,
+  FilmDTO,
+  FilmSettlement,
+  SaveFilmRequestDTO,
+  ScreenFormat,
+} from '../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -82,11 +96,12 @@ interface FilmDialogProps {
   /** 있으면 수정 */
   film?: FilmDTO;
   hallCount: number;
+  distributors: FilmDistributorDTO[];
   onClose: () => void;
 }
 
 /** 열 때마다 새로 마운트해서 사용한다 */
-const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
+const FilmDialog = ({ film, hallCount, distributors, onClose }: FilmDialogProps) => {
   const [form, setForm] = useState({
     release_date: film?.release_date ?? '',
     title: film?.title ?? '',
@@ -104,11 +119,19 @@ const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
     kdm_start: film?.kdm_start?.slice(0, 16) ?? '',
     kdm_end: film?.kdm_end?.slice(0, 16) ?? '',
     memo: film?.memo ?? '',
+    distributor: film?.distributor ?? '',
+    settlement: film?.settlement ?? ('' as FilmSettlement),
+    settlement_day: film?.settlement_day ?? 0,
   });
   const saveMutation = useSaveFilmMutation();
 
   const set = (changes: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...changes }));
 
+  const registered = findDistributor(distributors, form.distributor);
+  const defaultSettlement = formatSettlement(
+    registered?.settlement ?? 'monthly',
+    registered?.settlement_day ?? 0,
+  );
   const running = parseDuration(form.running);
   const ending = parseDuration(form.ending);
   const isKdmReversed =
@@ -146,6 +169,9 @@ const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
       kdm_start: form.kdm_start || null,
       kdm_end: form.kdm_end || null,
       memo: form.memo,
+      distributor: form.distributor,
+      settlement: form.settlement,
+      settlement_day: form.settlement_day,
     };
     saveMutation.mutate({ id: film?.id, data }, { onSuccess: onClose });
   };
@@ -309,6 +335,41 @@ const FilmDialog = ({ film, hallCount, onClose }: FilmDialogProps) => {
                 ]}
                 onChange={(value) => set({ screen_format: value as ScreenFormat })}
               />
+            </Field>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="film-distributor" label="배급사" hint="목록에 없으면 직접 적어도 됩니다">
+              <DistributorInput
+                id="film-distributor"
+                value={form.distributor}
+                distributors={distributors}
+                onChange={(distributor) => set({ distributor })}
+              />
+            </Field>
+            <Field id="film-settlement" label="정산 방식" hint="이 영화만 다를 때 바꾸세요">
+              <Select
+                value={getSettlementValue(form) || NONE}
+                onValueChange={(value) =>
+                  set(
+                    SETTLEMENT_OPTIONS.find((option) => option.value === value)?.changes ?? {
+                      settlement: '',
+                    },
+                  )
+                }
+              >
+                <SelectTrigger id="film-settlement" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>배급사 설정대로 · {defaultSettlement}</SelectItem>
+                  {SETTLEMENT_OPTIONS.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
           </div>
 

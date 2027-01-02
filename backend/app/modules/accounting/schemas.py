@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -19,6 +19,9 @@ def _lines(max_length: int):
 
 class DistributorRequest(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    settlement: Literal["monthly", "weekly"] = "monthly"
+    # 주정산 시작 요일 0=월 ~ 6=일
+    settlement_day: Annotated[int, Field(ge=0, le=6)] = 0
     # '은행' 이 붙어 길어져도 DB 칸(100자)을 넘지 않게 한다
     bank: Annotated[str, Field(max_length=90)] = ""
     account_number: Annotated[str, Field(max_length=90)] = ""
@@ -45,6 +48,8 @@ class DistributorResponse(BaseModel):
 
     id: int
     name: str
+    settlement: str
+    settlement_day: int
     bank: str
     account_number: str
     manager: str

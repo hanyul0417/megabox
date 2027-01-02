@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/components/ui/table';
+import { formatWeekRange } from '@/shared/lib/weekday';
 
 type OpenDialog = { type: 'create' } | { type: 'edit' | 'delete'; distributor: DistributorDTO };
 
@@ -87,6 +88,11 @@ const DistributorManagement = () => {
                   <TableRow key={distributor.id}>
                     <TableCell className="min-w-40 py-1.5 font-semibold whitespace-normal text-gray-900">
                       {distributor.name}
+                      {distributor.settlement === 'weekly' && (
+                        <span className="ml-2 text-xs font-normal text-gray-600">
+                          주정산 ({formatWeekRange(distributor.settlement_day)})
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell className="py-1.5 text-gray-900">{distributor.bank}</TableCell>
                     <TableCell className="py-1.5 text-gray-900 tabular-nums">
