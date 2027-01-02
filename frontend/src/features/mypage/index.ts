@@ -2,6 +2,7 @@ export {
   useChangePasswordMutation,
   useMyMonthlyAttendanceQuery,
   useMyProfileQuery,
+  useMyUniformsQuery,
   useUpdateMyProfileMutation,
   useUploadAvatarMutation,
   useVisibilityMutation,

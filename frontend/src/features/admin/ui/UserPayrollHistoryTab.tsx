@@ -1,5 +1,5 @@
 import { ChevronDown, Download, Loader2, Search, Upload, User } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import type { AdminUserDTO, UserPayrollHistoryDTO } from '../api/dto';
 import { bulkUploadPayroll, downloadBulkTemplate } from '../api/service';
@@ -76,19 +76,11 @@ interface EmployeeSelectorProps {
 const EmployeeSelector = ({ selectedId, onSelect }: EmployeeSelectorProps) => {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const [debouncedQ, setDebouncedQ] = useState('');
   const [selectedUser, setSelectedUser] = useState<AdminUserDTO | null>(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQ(q), 300);
-    return () => clearTimeout(timer);
-  }, [q]);
-
-  const { data, isFetching } = useAdminUsersQuery(
-    debouncedQ ? { q: debouncedQ, limit: 100 } : { limit: 100 },
-  );
-  const users = (data?.items ?? []).filter(
-    (u) => !(u.position === '크루' && !u.is_active),
+  const { data = [], isFetching } = useAdminUsersQuery();
+  const users = data.filter(
+    (u) => u.name.includes(q.trim()) && !(u.position === '크루' && !u.is_active),
   );
 
   return (
@@ -160,7 +152,6 @@ const EmployeeSelector = ({ selectedId, onSelect }: EmployeeSelectorProps) => {
                     onSelect(u.id);
                     setOpen(false);
                     setQ('');
-                    setDebouncedQ('');
                   }}
                 >
                   <span

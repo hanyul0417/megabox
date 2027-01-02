@@ -104,6 +104,7 @@ backend/app/
 │   ├── community/      # 게시글, 댓글, 공지
 │   ├── admin/          # 유저 관리, 4대보험 요율
 │   ├── wage/           # 기본 시급 관리
+│   ├── uniform/        # 유니폼 지급·반납·재고
 │   ├── workstatus/     # 출퇴근 관리 (system 계정 전용)
 │   └── utils/          # response_utils, date_utils, permission_utils
 └── main.py             # FastAPI 앱 생성, 미들웨어 설정, startup 이벤트
@@ -186,6 +187,10 @@ src/
 - 근태 관리(`CS > 직원 > 근태 관리`): `features/attendance`, 백엔드 `workstatus/routers.py`의 `/admin/*`. 직원별·날짜별로 보고, 퇴근 누락과 휴식 부족은 `확인 필요`에 모은다. 서버의 추가 API는 같은 날 기록을 덮어쓰므로 화면에서 먼저 막는다. 고치지 않은 시각은 초까지 그대로 보내야 근무시간이 바뀌지 않는다. `일괄 등록`은 한 직원의 여러 날을 같은 시각으로 등록하며, 날짜마다 추가 API를 차례로 부른다
 - 근태 이상(`CS > 직원 > 근태 이상`): `features/attendance-issue`, 백엔드 `workstatus/issues.py`. 스케줄과 비교해 크루·리더의 지각, 미출근, 퇴근 누락을 찾는다. 시간 보정을 했어도 보정 전에 실제로 찍은 시각으로 판단하고, 퇴근 누락은 다음 날 오전 6시가 지나야 표시한다. 몇 분 늦은 것부터 지각인지는 화면의 `지각 기준`에서 정하며 (`attendance_setting`, 기본 1분), 지난 달에도 똑같이 적용된다
 - 지점 소통(`지점 소통 > 개발의뢰·채팅`): `features/branch`, 백엔드 `modules/branch`. 내용은 두 지점이 함께 쓰는 공용 DB(`SHARED_DB_NAME`, `core/shared_database.py`)에 저장하고, 모델은 `SharedBase`를 쓴다. 직원 계정은 지점마다 따로라 지점과 직원 id를 함께 비교해야 한다. 의뢰의 댓글과 채팅은 같은 테이블이며 `thread_id`가 의뢰 id면 댓글, 0이면 전체 채팅, 음수면 1:1 채팅(`-branch_room.id`, 참여한 두 사람만 볼 수 있다)이다. 1:1 상대 목록은 지점 서버가 1분마다 올리는 관리자 명단(`branch_member`)에서 고른다. 상태는 안산중앙(`DEV_BRANCH`)만 바꾸고, 의뢰 내용은 접수 대기일 때 작성자만 고친다. 상대 지점에 보낼 알림은 `branch_notice`에 쌓고 받는 지점 서버가 5초마다 가져간다 (`worker.py`)
+- 직원 관리(`CS > 직원 > 직원 관리`): `features/admin/ui/staff`. 왼쪽에서 직원을 고르면 오른쪽에서 인적사항, 연락처·계좌, 근무·급여, 고정 휴무를 카드마다 그 자리에서 고치고, 바뀐 항목만 보낸다. 항목을 추가할 때는 `model/staffField.ts`에 넣는다. 고정 휴무와 알림 발송은 따로 메뉴가 없고 여기에 있다
+- 승인(`CS > 직원 > 승인`): `widgets/approvals`. 가입, 휴무, 교대·대타, 고정 휴무 신청을 한 목록에서 처리한다. 신청 종류를 추가할 때는 `model/approval.ts`에서 합치고, 메뉴 배지(`useAdminBadges`)에도 더한다. 예전 주소는 `adminRoutes.tsx`의 `MERGED_SCREENS`가 새 화면으로 보낸다
+- 유니폼: `features/admin/ui/uniform`, 백엔드 `modules/uniform`. 재고 수량은 지급한 것까지 포함한 전체 수량이고, 남음은 지급 수를 빼서 계산한다 (실제 재고를 덜 입력했으면 마이너스가 될 수 있어 남음이 없어도 지급을 막지 않는다). 반납하면 `uniform_return`에 기록이 남는다. 퇴사해도 반납하지 않은 직원은 목록에 계속 나온다. 지급일을 기록하기 전에 지급한 것은 날짜가 비어 있다. 크루는 마이페이지에서 자기 것만 본다 (`/api/uniforms/me`)
+- 근무 설정(`CS > 운영 > 근무 설정`): `features/admin/ui/work-settings`. 시프트 프리셋, 휴무 한도, 기본 소정근로시간, 연차수당 지급 방식
 - 발주 추천(`매점 > 발주`): 재고 + 입고 예정이 품목의 최소 수량(`min_quantity`, 낱개)보다 적으면 채울 박스 수를 보여준다. 최소 수량은 재고 메뉴의 품목 창이나 엑셀로 넣는다
 - 급여 기준(`CS > 운영 > 급여 기준`): `features/admin/ui/pay-standards`. 최저시급·4대보험 요율·급여 지급일·공휴일을 한 해 단위로 한 화면에서 관리한다. 비어 있는 항목은 `한 번에 채우기`로 가져오고, 가져올 곳이 없는 4대보험만 직접 입력한다. 급여 지급일은 공휴일을 피해 계산하므로 공휴일을 먼저 채운다
 - 변경 이력(`CS > 운영 > 변경 이력`): `features/audit-log`, 백엔드 `admin/routers/audit.py`. `write_audit_log`로 남긴 기록을 보여준다. 새 이벤트를 남기면 `EVENT_TYPES`와 화면의 `EVENT_LABELS`에도 추가한다. 개인정보는 값이 아니라 항목 이름만 남긴다

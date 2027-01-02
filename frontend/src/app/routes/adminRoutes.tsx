@@ -35,30 +35,29 @@ const ADMIN_SCREENS: Record<AdminMenuKey, LazyExoticComponent<ComponentType>> = 
 
   distributors: lazy(() => import('@/features/accounting/ui/DistributorManagement')),
 
-  signups: lazy(() =>
-    import('@/features/admin/ui/PendingUsersTab').then((m) => ({ default: m.PendingUsersTab })),
-  ),
-  requests: lazy(() =>
-    import('@/features/admin/ui/LeaveShiftApprovalTab').then((m) => ({
-      default: m.LeaveShiftApprovalTab,
-    })),
-  ),
-
-  users: lazy(() => import('@/features/admin/ui/UserManagement')),
+  approvals: lazy(() => import('@/widgets/approvals/ui/Approvals')),
+  users: lazy(() => import('@/features/admin/ui/staff/StaffManagement')),
   contracts: lazy(() => import('@/features/contract/ui/ContractManagement')),
   resignations: lazy(() => import('@/features/contract/ui/ResignationManagement')),
   attendance: lazy(() => import('@/features/attendance/ui/AttendanceManagement')),
   'attendance-issues': lazy(() => import('@/features/attendance-issue/ui/AttendanceIssues')),
   payroll: lazy(() => import('@/features/admin/ui/UserPayrollHistoryTab')),
-  uniforms: lazy(() => import('@/features/admin/ui/UniformManagement')),
-  'fixed-dayoffs': lazy(() => import('@/features/admin/ui/FixedDayoffManagement')),
+  uniforms: lazy(() => import('@/features/admin/ui/uniform/UniformManagement')),
 
   'pay-standards': lazy(() => import('@/features/admin/ui/pay-standards/PayStandards')),
-  'shift-presets': lazy(() => import('@/features/admin/ui/ShiftPresetManagement')),
-  'work-rules': lazy(() => import('@/features/admin/ui/DayoffLimitManagement')),
-  broadcast: lazy(() => import('@/features/admin/ui/AdminBroadcast')),
+  'work-rules': lazy(() => import('@/features/admin/ui/work-settings/WorkSettings')),
   'audit-logs': lazy(() => import('@/features/audit-log/ui/AuditLogList')),
 };
+
+/** 여러 화면을 하나로 합치기 전의 주소 → 지금 주소 */
+const MERGED_SCREENS = [
+  [`${ADMIN_ROUTES.PRINTOUTS}/*`, ADMIN_ROUTES.PRINTOUTS],
+  [`${ADMIN_ROUTES.PAY_STANDARDS}/*`, ADMIN_ROUTES.PAY_STANDARDS],
+  [`${ADMIN_ROUTES.APPROVALS}/*`, ADMIN_ROUTES.APPROVALS],
+  ['/admin/cs/staff/fixed-dayoffs', ADMIN_ROUTES.USERS],
+  ['/admin/cs/operations/broadcast', ADMIN_ROUTES.USERS],
+  ['/admin/cs/operations/shift-presets', ADMIN_ROUTES.WORK_RULES],
+] as const;
 
 /** 예전 탭 주소(/admin?category=…&tab=…)로 들어오면 새 주소로 보낸다 */
 const LegacyAdminRedirect = ({ children }: { children: React.ReactNode }) => {
@@ -91,16 +90,10 @@ export const adminRoute: RouteObject = {
   ),
   children: [
     ...screenRoutes,
-    // 출력물을 한 화면으로 합치기 전의 주소
-    {
-      path: `${ADMIN_ROUTES.PRINTOUTS}/*`,
-      element: <Navigate to={ADMIN_ROUTES.PRINTOUTS} replace />,
-    },
-    // 급여 기준을 한 화면으로 합치기 전의 주소
-    {
-      path: `${ADMIN_ROUTES.PAY_STANDARDS}/*`,
-      element: <Navigate to={ADMIN_ROUTES.PAY_STANDARDS} replace />,
-    },
+    ...MERGED_SCREENS.map(([path, target]) => ({
+      path,
+      element: <Navigate to={target} replace />,
+    })),
     { path: '*', element: <Navigate to={ADMIN_ROUTES.DASHBOARD} replace /> },
   ],
 };

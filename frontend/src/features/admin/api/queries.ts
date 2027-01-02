@@ -17,7 +17,6 @@ import {
   deleteShiftPreset,
   createPayDate,
   deletePayDate,
-  getAdminUserDetail,
   getAdminUsers,
   getCurrentDefaultWage,
   getDayoffSetting,
@@ -28,7 +27,10 @@ import {
   getPendingUsers,
   getShiftPresets,
   getUniforms,
-  upsertUniform,
+  issueUniform,
+  removeUniform,
+  returnUniform,
+  cancelUniformReturn,
   getUniformStock,
   updateUniformStock,
   getUserPayrollHistory,
@@ -65,11 +67,11 @@ import type {
   DeleteAdminUserRequestDTO,
   UpdateHolidayRequestDTO,
   UpdateShiftPresetRequestDTO,
-  UpdateUniformRequestDTO,
-  UpdateUniformStockRequestDTO,
+  UniformWithUserDTO,
   AdminBroadcastRequestDTO,
 } from './dto';
 
+import { getErrorMessage } from '@/shared/api/error';
 import { QUERY_KEYS } from '@/shared/api/queryKeys';
 
 const ADMIN_QUERY_KEYS = QUERY_KEYS.admin;
@@ -124,18 +126,11 @@ export function useSyncHolidaysMutation() {
 }
 
 // 직원 관리
-export function useAdminUsersQuery(params?: { q?: string; limit?: number; offset?: number }) {
+/** 삭제되지 않은 전 직원 (가입 대기·거절 포함) */
+export function useAdminUsersQuery() {
   return useQuery({
-    queryKey: ADMIN_QUERY_KEYS.users(params),
-    queryFn: () => getAdminUsers(params),
-  });
-}
-
-export function useAdminUserDetailQuery(memberId: number) {
-  return useQuery({
-    queryKey: ADMIN_QUERY_KEYS.userDetail(memberId),
-    queryFn: () => getAdminUserDetail(memberId),
-    enabled: memberId > 0,
+    queryKey: ADMIN_QUERY_KEYS.usersBase(),
+    queryFn: getAdminUsers,
   });
 }
 
@@ -156,6 +151,8 @@ export function useUpdateAdminUserMutation() {
       updateAdminUser(memberId, data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.usersBase() });
+      // 근무표에서 고정 휴무를 확인한다
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.schedule.users() });
     },
   });
 }
@@ -447,18 +444,6 @@ export function useUniformsQuery() {
   });
 }
 
-export function useUpsertUniformMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ userId, data }: { userId: number; data: UpdateUniformRequestDTO }) =>
-      upsertUniform(userId, data),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.uniforms() });
-      toast.success('유니폼 정보가 저장되었습니다.');
-    },
-  });
-}
-
 export function useUniformStockQuery() {
   return useQuery({
     queryKey: ADMIN_QUERY_KEYS.uniformStock(),
@@ -466,14 +451,44 @@ export function useUniformStockQuery() {
   });
 }
 
+/** 지급·수정·반납. 남은 재고도 함께 바뀐다 */
+function useUniformMutation<T>(
+  mutationFn: (variables: T) => Promise<UniformWithUserDTO>,
+  message: string,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => toast.success(message),
+    onError: (error) => toast.error(getErrorMessage(error)),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.uniforms() }),
+        queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.uniformStock() }),
+      ]),
+  });
+}
+
+export const useIssueUniformMutation = () => useUniformMutation(issueUniform, '저장했습니다.');
+
+export const useRemoveUniformMutation = () =>
+  useUniformMutation(removeUniform, '지급 기록을 지웠습니다.');
+
+export const useReturnUniformMutation = () =>
+  useUniformMutation(returnUniform, '반납으로 기록했습니다.');
+
+export const useCancelUniformReturnMutation = () =>
+  useUniformMutation(cancelUniformReturn, '반납을 취소했습니다.');
+
 export function useUpdateUniformStockMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ itemKey, data }: { itemKey: string; data: UpdateUniformStockRequestDTO }) =>
-      updateUniformStock(itemKey, data),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.uniformStock() });
+    mutationFn: updateUniformStock,
+    onSuccess: (stock) => {
+      queryClient.setQueryData(ADMIN_QUERY_KEYS.uniformStock(), stock);
+      toast.success('재고를 저장했습니다.');
     },
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
 
@@ -541,15 +556,9 @@ export function useUpdateDayoffSettingMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: UpdateDayoffSettingRequestDTO) => updateDayoffSetting(data),
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEYS.dayoffSetting() });
-      if (variables.annual_leave_pay_method !== undefined) {
-        toast.success('연차수당 지급 방식이 저장되었습니다.');
-      } else if (variables.default_annual_leave_hours !== undefined) {
-        toast.success('기본 소정근로시간이 저장되었습니다.');
-      } else {
-        toast.success('휴무 한도가 저장되었습니다.');
-      }
+      toast.success('저장했습니다.');
     },
   });
 }

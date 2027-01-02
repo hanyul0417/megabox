@@ -383,6 +383,14 @@ def run_migrations(engine):
                     "COMMENT '관리자 전체가 확인 (FALSE=지정한 사람만)'"
                 ))
 
+        # 유니폼 품목별 지급일 (반납 기록은 uniform_return 테이블)
+        if inspector.has_table("user_uniform"):
+            uniform_cols = [c["name"] for c in inspector.get_columns("user_uniform")]
+            if "issued_dates" not in uniform_cols:
+                conn.execute(text(
+                    "ALTER TABLE user_uniform ADD COLUMN issued_dates JSON NULL COMMENT '품목별 지급일'"
+                ))
+
         # 쪽지(message) 기능 제거 — 채팅으로 대체. 테이블과 쪽지 알림을 삭제한다
         if inspector.has_table("messages"):
             conn.execute(text("DROP TABLE messages"))

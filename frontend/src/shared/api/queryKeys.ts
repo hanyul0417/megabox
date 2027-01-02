@@ -50,9 +50,7 @@
     holidaysBase: () => [...QUERY_KEYS.admin.base, 'holidays'] as const,
     holidays: (year: number) => [...QUERY_KEYS.admin.base, 'holidays', year] as const,
     usersBase: () => [...QUERY_KEYS.admin.base, 'users'] as const,
-    users: (params?: { q?: string; limit?: number; offset?: number }) =>
-      [...QUERY_KEYS.admin.base, 'users', params] as const,
-    userDetail: (memberId: number) => [...QUERY_KEYS.admin.base, 'users', memberId] as const,
+    users: (params?: { limit?: number }) => [...QUERY_KEYS.admin.base, 'users', params] as const,
     pendingUsers: () => [...QUERY_KEYS.admin.base, 'pending-users'] as const,
     insuranceRates: () => [...QUERY_KEYS.admin.base, 'insurance-rates'] as const,
     dashboard: (year: number, month: number) =>
@@ -160,6 +158,7 @@
   mypage: {
     base: ['mypage'] as const,
     profile: () => [...QUERY_KEYS.mypage.base, 'profile'] as const,
+    uniforms: () => [...QUERY_KEYS.mypage.base, 'uniforms'] as const,
     attendance: (year: number, month: number) =>
       [...QUERY_KEYS.mypage.base, 'attendance', year, month] as const,
   },

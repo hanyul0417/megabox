@@ -2,8 +2,7 @@ import { Download } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useSyncDefaultWageMutation } from '../../api/queries';
-
-import StandardCard from './StandardCard';
+import StandardCard from '../StandardCard';
 
 import type { DefaultWageResponseDTO } from '../../api/dto';
 

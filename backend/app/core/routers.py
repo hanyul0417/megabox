@@ -8,6 +8,7 @@ from app.modules.admin.routers.admin import (
 )
 from app.modules.admin.routers.audit import router as audit_router
 from app.modules.admin.routers.dashboard import router as dashboard_router
+from app.modules.uniform.routers import admin_router as uniform_admin_router
 from app.modules.wage.routers import admin_router as wage_admin_router
 
 api_router = APIRouter()
@@ -32,6 +33,7 @@ routers = [
     ("/lost-found", "분실물", "app.modules.lostfound.routers"),
     ("/contracts", "근로계약서", "app.modules.contract.routers"),
     ("/branch", "지점 소통", "app.modules.branch.routers"),
+    ("/uniforms", "유니폼", "app.modules.uniform.routers"),
 ]
 
 for prefix, tag, module_path in routers:
@@ -93,4 +95,11 @@ api_router.include_router(
     broadcast_router,
     prefix="/admin",
     tags=["관리자알림발송"],
+)
+
+# 관리자 - 유니폼
+api_router.include_router(
+    uniform_admin_router,
+    prefix="/admin",
+    tags=["유니폼"],
 )

@@ -3,13 +3,15 @@ import type {
   ChangePasswordDTO,
   MyMonthlyAttendanceDTO,
   MyProfileDTO,
+  MyUniformsDTO,
   UpdateMyProfileDTO,
 } from './dto';
 
 import { apiClient } from '@/shared/api/apiClients';
 
-export const getMyProfile = () =>
-  apiClient.get<MyProfileDTO>({ url: '/api/auth/me/profile' });
+export const getMyProfile = () => apiClient.get<MyProfileDTO>({ url: '/api/auth/me/profile' });
+
+export const getMyUniforms = () => apiClient.get<MyUniformsDTO>({ url: '/api/uniforms/me' });
 
 export const updateMyProfile = (data: UpdateMyProfileDTO) =>
   apiClient.patch<MyProfileDTO>({ url: '/api/auth/me/profile', data });

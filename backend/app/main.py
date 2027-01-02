@@ -22,7 +22,7 @@ from app.modules.auth.models import (
     User,
 )
 from app.modules.accounting.models import Distributor  # noqa: F401 — create_all 인식
-from app.modules.admin.models import DayoffSetting, MonthlyAudience, ShiftPreset, UserUniform, UniformStock  # noqa: F401 — create_all 인식
+from app.modules.admin.models import DayoffSetting, MonthlyAudience, ShiftPreset  # noqa: F401 — create_all 인식
 from app.modules.auth.services import hash_password
 from app.modules.admin.services import purge_expired_users
 from app.modules.workstatus.models import AttendanceEvent, AttendanceRoundingHistory  # noqa: F401 — create_all 인식
@@ -42,6 +42,7 @@ from app.modules.lostfound.models import FoundItem, LostReport  # noqa: F401 —
 from app.modules.printout.models import UsherMovie  # noqa: F401 — create_all 인식
 from app.modules.schedule.services.reminder_services import REMINDER_HOUR, REMINDER_UNTIL_HOUR, send_shift_reminders
 from app.modules.schedule.models.fixed_dayoff_models import FixedDayOffRequest  # noqa: F401
+from app.modules.uniform.models import UniformReturn, UniformStock, UserUniform  # noqa: F401 — create_all 인식
 from app.modules.community.models import Post, Comment, PostLike, CommentLike, CommentMention, NoticeConfirm, Poll, PollOption, PollVote, PostAttachment  # noqa: F401 — create_all 인식
 
 configure_mappers()

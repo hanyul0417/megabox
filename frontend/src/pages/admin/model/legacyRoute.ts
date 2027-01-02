@@ -1,24 +1,24 @@
 import { ADMIN_ROUTES } from '@/shared/constants/routes';
 
 const LEGACY_TABS: Record<string, string> = {
-  pending: ADMIN_ROUTES.SIGNUPS,
-  'leave-shift': ADMIN_ROUTES.REQUESTS,
+  pending: ADMIN_ROUTES.APPROVALS,
+  'leave-shift': ADMIN_ROUTES.APPROVALS,
   users: ADMIN_ROUTES.USERS,
   attendance: ADMIN_ROUTES.ATTENDANCE,
   'payroll-history': ADMIN_ROUTES.PAYROLL,
   uniform: ADMIN_ROUTES.UNIFORMS,
-  'fixed-dayoff': ADMIN_ROUTES.FIXED_DAYOFFS,
+  'fixed-dayoff': ADMIN_ROUTES.USERS,
   holiday: ADMIN_ROUTES.PAY_STANDARDS,
   insurance: ADMIN_ROUTES.PAY_STANDARDS,
   'default-wage': ADMIN_ROUTES.PAY_STANDARDS,
   'pay-date': ADMIN_ROUTES.PAY_STANDARDS,
-  'shift-presets': ADMIN_ROUTES.SHIFT_PRESETS,
+  'shift-presets': ADMIN_ROUTES.WORK_RULES,
   'dayoff-limit': ADMIN_ROUTES.WORK_RULES,
-  broadcast: ADMIN_ROUTES.BROADCAST,
+  broadcast: ADMIN_ROUTES.USERS,
 };
 
 const LEGACY_CATEGORIES: Record<string, string> = {
-  approval: ADMIN_ROUTES.SIGNUPS,
+  approval: ADMIN_ROUTES.APPROVALS,
   staff: ADMIN_ROUTES.USERS,
   settings: ADMIN_ROUTES.PAY_STANDARDS,
 };

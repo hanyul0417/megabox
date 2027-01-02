@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, Users } from 'lucide-react';
 import { useState } from 'react';
 
-import type { DefaultWageResponseDTO } from '../api/dto';
+import type { DefaultWageResponseDTO } from '../../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -116,9 +116,7 @@ const BulkWageModal = ({
                               : 'border-muted-foreground/40',
                         ].join(' ')}
                       >
-                        {isSelected && (
-                          <div className="size-1.5 rounded-full bg-white" />
-                        )}
+                        {isSelected && <div className="size-1.5 rounded-full bg-white" />}
                       </div>
 
                       {/* 텍스트 */}
@@ -142,9 +140,7 @@ const BulkWageModal = ({
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {option.description}
-                        </p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
                       </div>
                     </div>
                   </button>

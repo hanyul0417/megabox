@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -73,8 +73,8 @@ const PurgeUserDialog = ({
             <span className="text-muted-foreground ml-1">({username})</span> 직원을 영구 삭제합니다.
           </p>
           <p className="text-xs text-muted-foreground">
-            근로계약 관련 서류와 급여 기록은 퇴사 후 3년간 보관해야 합니다. 그 전이라면 따로 보관했는지
-            먼저 확인하세요.
+            근로계약 관련 서류와 급여 기록은 퇴사 후 3년간 보관해야 합니다. 그 전이라면 따로
+            보관했는지 먼저 확인하세요.
           </p>
 
           <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-1.5">
@@ -120,11 +120,7 @@ const PurgeUserDialog = ({
           <Button variant="outline" onClick={handleClose} disabled={isPending}>
             취소
           </Button>
-          <Button
-            variant="destructive"
-            onClick={handleConfirm}
-            disabled={!password || isPending}
-          >
+          <Button variant="destructive" onClick={handleConfirm} disabled={!password || isPending}>
             {isPending ? '삭제 중...' : '영구 삭제'}
           </Button>
         </DialogFooter>

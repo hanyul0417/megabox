@@ -5,6 +5,7 @@ import {
   changePassword,
   getMyMonthlyAttendance,
   getMyProfile,
+  getMyUniforms,
   updateMyProfile,
   uploadAvatar,
 } from './service';
@@ -17,6 +18,13 @@ export function useMyProfileQuery() {
   return useQuery({
     queryKey: QUERY_KEYS.mypage.profile(),
     queryFn: getMyProfile,
+  });
+}
+
+export function useMyUniformsQuery() {
+  return useQuery({
+    queryKey: QUERY_KEYS.mypage.uniforms(),
+    queryFn: getMyUniforms,
   });
 }
 

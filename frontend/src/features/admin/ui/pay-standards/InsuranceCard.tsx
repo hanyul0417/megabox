@@ -8,8 +8,7 @@ import {
   useUpdateInsuranceRateMutation,
 } from '../../api/queries';
 import { getDeduction, RATE_FIELDS, toRates } from '../../model/payStandard';
-
-import StandardCard from './StandardCard';
+import StandardCard from '../StandardCard';
 
 import type { InsuranceRateResponseDTO } from '../../api/dto';
 import type { RateKey, Rates } from '../../model/payStandard';

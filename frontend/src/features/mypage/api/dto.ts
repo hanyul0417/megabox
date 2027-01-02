@@ -18,6 +18,18 @@ export interface MyProfileDTO {
   unavailable_days?: number[] | null;
 }
 
+export interface MyUniformDTO {
+  label: string;
+  style: string;
+  size: string | null;
+  issued_on: string | null;
+}
+
+export interface MyUniformsDTO {
+  holdings: MyUniformDTO[];
+  returns: (MyUniformDTO & { id: number; returned_on: string })[];
+}
+
 export interface UpdateMyProfileDTO {
   phone?: string;
   email?: string;

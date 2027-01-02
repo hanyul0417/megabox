@@ -15,6 +15,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
+import MyUniforms from './MyUniforms';
+
 import TermsDialog from '@/entities/terms/ui/TermsDialog';
 import MyContracts from '@/features/contract/ui/MyContracts';
 import {
@@ -36,7 +38,6 @@ import { Switch } from '@/shared/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { ROUTES } from '@/shared/constants/routes';
 import { getAvatarSrc } from '@/shared/lib/avatar';
-
 
 function formatTime(t: string | null | undefined): string {
   if (!t) return '-';
@@ -84,11 +85,7 @@ function PushNotificationSection() {
         </div>
       </div>
       {permission === 'default' && (
-        <Button
-          size="sm"
-          onClick={() => void handleEnable()}
-          className="shrink-0"
-        >
+        <Button size="sm" onClick={() => void handleEnable()} className="shrink-0">
           <Bell className="size-3.5" />
           알림 켜기
         </Button>
@@ -184,7 +181,11 @@ function ProfileTab() {
         <div className="relative">
           <Avatar className="size-24 bg-mega-light">
             {avatarUrl && (
-              <AvatarImage src={avatarUrl} alt={profile?.name} className="object-cover bg-mega-soft" />
+              <AvatarImage
+                src={avatarUrl}
+                alt={profile?.name}
+                className="object-cover bg-mega-soft"
+              />
             )}
             <AvatarFallback className="text-2xl font-bold bg-mega text-white">
               {fallback}
@@ -228,6 +229,8 @@ function ProfileTab() {
         <TermsSection agreedAt={profile?.terms_agreed_at} />
         <MyContracts />
       </div>
+
+      <MyUniforms position={profile?.position} />
 
       {/* 기본 정보 */}
       <dl className="grid gap-x-10 sm:grid-cols-2">

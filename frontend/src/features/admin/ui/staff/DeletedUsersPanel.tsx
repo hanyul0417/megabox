@@ -1,12 +1,17 @@
-import { useState } from 'react';
 import { AlertTriangle, RotateCcw, Trash2, Users } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { useDeletedUsersQuery, usePurgeUserMutation, useRestoreUserMutation } from '../api/queries';
-import type { DeletedUserDTO } from '../api/dto';
-import type { PurgeUserResultDTO } from '../api/dto';
+import {
+  useDeletedUsersQuery,
+  usePurgeUserMutation,
+  useRestoreUserMutation,
+} from '../../api/queries';
 
 import PurgeUserDialog from './PurgeUserDialog';
+
+import type { DeletedUserDTO } from '../../api/dto';
+import type { PurgeUserResultDTO } from '../../api/dto';
 
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -24,7 +29,9 @@ const DeletedUsersPanel = () => {
     restoreMutation.mutate(userId, {
       onError: (err: unknown) => {
         const msg =
-          err instanceof Error ? err.message : '복구에 실패했습니다. 복구 기간이 만료되었을 수 있습니다.';
+          err instanceof Error
+            ? err.message
+            : '복구에 실패했습니다. 복구 기간이 만료되었을 수 있습니다.';
         toast.error(msg);
       },
     });
@@ -39,14 +46,15 @@ const DeletedUsersPanel = () => {
           setPurgeTarget(null);
           const c = result.deleted_counts;
           const parts: string[] = [];
-          if (c.schedules)         parts.push(`스케줄 ${c.schedules}건`);
+          if (c.schedules) parts.push(`스케줄 ${c.schedules}건`);
           if (c.attendance_events) parts.push(`출퇴근 ${c.attendance_events}건`);
-          if (c.payrolls)          parts.push(`급여 ${c.payrolls}건`);
-          if (c.posts)             parts.push(`게시글 ${c.posts}건`);
-          if (c.comments)          parts.push(`댓글 ${c.comments}건`);
-          if (c.day_off_requests)  parts.push(`휴무신청 ${c.day_off_requests}건`);
-          if (c.shift_requests)    parts.push(`시프트요청 ${c.shift_requests}건`);
-          const detail = parts.length > 0 ? `\n삭제 내역: ${parts.join(', ')}` : '\n관련 데이터 없음';
+          if (c.payrolls) parts.push(`급여 ${c.payrolls}건`);
+          if (c.posts) parts.push(`게시글 ${c.posts}건`);
+          if (c.comments) parts.push(`댓글 ${c.comments}건`);
+          if (c.day_off_requests) parts.push(`휴무신청 ${c.day_off_requests}건`);
+          if (c.shift_requests) parts.push(`시프트요청 ${c.shift_requests}건`);
+          const detail =
+            parts.length > 0 ? `\n삭제 내역: ${parts.join(', ')}` : '\n관련 데이터 없음';
           toast.success(`${result.name} 직원이 영구 삭제되었습니다.${detail}`, {
             duration: 6000,
           });

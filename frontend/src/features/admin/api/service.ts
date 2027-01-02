@@ -1,10 +1,10 @@
 ﻿import type {
   UniformWithUserDTO,
-  UpdateUniformRequestDTO,
+  UniformItem,
   UniformStockDTO,
-  UpdateUniformStockRequestDTO,
+  UpdateUniformStockDTO,
+  IssueUniformDTO,
   AdminUserDTO,
-  AdminUserDetailDTO,
   DeleteAdminUserRequestDTO,
   DeletedUsersResponseDTO,
   AdminUsersResponseDTO,
@@ -66,11 +66,21 @@ export const syncHolidays = (year: number) =>
   });
 
 // 직원 관리
-export const getAdminUsers = (params?: { q?: string; limit?: number; offset?: number }) =>
-  apiClient.get<AdminUsersResponseDTO>({ url: '/api/admin/users', params });
-
-export const getAdminUserDetail = (memberId: number) =>
-  apiClient.get<AdminUserDetailDTO>({ url: `/api/admin/users/${memberId}` });
+/** 한 번에 100명까지만 내려오므로 끝까지 이어서 받는다 */
+export const getAdminUsers = async () => {
+  const users: AdminUserDTO[] = [];
+  let total = 0;
+  do {
+    const page = await apiClient.get<AdminUsersResponseDTO>({
+      url: '/api/admin/users',
+      params: { limit: 100, offset: users.length },
+    });
+    if (page.items.length === 0) break;
+    users.push(...page.items);
+    total = page.total;
+  } while (users.length < total);
+  return users;
+};
 
 export const createAdminUser = (data: CreateAdminUserRequestDTO) =>
   apiClient.post<AdminUserDTO>({ url: '/api/admin/users/create', data });
@@ -177,16 +187,39 @@ export const bulkUpdateWage = (data: BulkUpdateWageRequestDTO) =>
 
 // 유니폼
 export const getUniforms = () =>
-  apiClient.get<UniformWithUserDTO[]>({ url: '/api/admin/uniforms' });
+  apiClient.get<UniformWithUserDTO[]>({
+    url: '/api/admin/uniforms',
+    params: { include_left: true },
+  });
 
-export const upsertUniform = (userId: number, data: UpdateUniformRequestDTO) =>
-  apiClient.put<UniformWithUserDTO>({ url: `/api/admin/uniforms/${userId}`, data });
+export const issueUniform = ({ userId, data }: { userId: number; data: IssueUniformDTO }) =>
+  apiClient.put<UniformWithUserDTO>({ url: `/api/admin/uniforms/${userId}/items`, data });
+
+export const removeUniform = ({ userId, item }: { userId: number; item: UniformItem }) =>
+  apiClient.delete<UniformWithUserDTO>({ url: `/api/admin/uniforms/${userId}/items/${item}` });
+
+export const returnUniform = ({
+  userId,
+  item,
+  returnedOn,
+}: {
+  userId: number;
+  item: UniformItem;
+  returnedOn: string;
+}) =>
+  apiClient.post<UniformWithUserDTO>({
+    url: `/api/admin/uniforms/${userId}/items/${item}/return`,
+    data: { returned_on: returnedOn },
+  });
+
+export const cancelUniformReturn = (returnId: number) =>
+  apiClient.delete<UniformWithUserDTO>({ url: `/api/admin/uniforms/returns/${returnId}` });
 
 export const getUniformStock = () =>
   apiClient.get<UniformStockDTO[]>({ url: '/api/admin/uniform-stock' });
 
-export const updateUniformStock = (itemKey: string, data: UpdateUniformStockRequestDTO) =>
-  apiClient.put<UniformStockDTO>({ url: `/api/admin/uniform-stock/${itemKey}`, data });
+export const updateUniformStock = (data: UpdateUniformStockDTO[]) =>
+  apiClient.put<UniformStockDTO[]>({ url: '/api/admin/uniform-stock', data });
 
 // 시프트 프리셋
 export const getShiftPresets = () =>

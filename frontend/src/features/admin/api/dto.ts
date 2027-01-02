@@ -56,12 +56,6 @@ export interface AdminUserDTO {
   insure_hire_month?: boolean;
 }
 
-export type AdminUserDetailDTO = AdminUserDTO & {
-  login_failed_count?: number;
-  last_login_at?: string;
-  last_login_failed_at?: string;
-};
-
 export interface AdminUsersResponseDTO {
   items: AdminUserDTO[];
   total: number;
@@ -240,47 +234,52 @@ export interface UpdateShiftPresetRequestDTO {
 }
 
 // 유니폼
+export type UniformItem = 'hat' | 'belt' | 'top' | 'short_sleeve' | 'bottom' | 'necktie';
+
+export interface UniformHoldingDTO {
+  item: UniformItem;
+  /** 모자, 멜빵, 긴팔, 반팔, 하의, 넥타이 */
+  label: string;
+  style: string;
+  size: string | null;
+  /** 지급일을 기록하기 전에 받은 것은 null */
+  issued_on: string | null;
+}
+
+export interface UniformReturnDTO extends UniformHoldingDTO {
+  id: number;
+  returned_on: string;
+}
+
 export interface UniformWithUserDTO {
   user_id: number;
   name: string;
   position: string;
   gender?: string | null;
+  /** false: 유니폼을 반납하지 않은 퇴사자 */
   is_active: boolean;
-  hat?: string | null;
-  belt?: string | null;
-  top_style?: string | null;
-  top_size?: string | null;
-  short_sleeve_style?: string | null;
-  short_sleeve_size?: string | null;
-  bottom_style?: string | null;
-  bottom_size?: string | null;
-  necktie?: string | null;
+  holdings: UniformHoldingDTO[];
+  returns: UniformReturnDTO[];
 }
 
-export interface UpdateUniformRequestDTO {
-  hat?: string | null;
-  belt?: string | null;
-  top_style?: string | null;
-  top_size?: string | null;
-  short_sleeve_style?: string | null;
-  short_sleeve_size?: string | null;
-  bottom_style?: string | null;
-  bottom_size?: string | null;
-  necktie?: string | null;
+export interface IssueUniformDTO {
+  item_key: string;
+  issued_on: string | null;
 }
 
 export interface UniformStockDTO {
   item_key: string;
+  item: UniformItem;
   category: string;
   variant: string;
+  style: string;
+  size: string | null;
   quantity: number;
   issued: number;
   remaining: number;
 }
 
-export interface UpdateUniformStockRequestDTO {
-  quantity: number;
-}
+export type UpdateUniformStockDTO = Pick<UniformStockDTO, 'item_key' | 'quantity'>;
 
 // 휴무 한도 설정
 export type AnnualLeavePayMethod = 'scheduled' | 'daily_avg' | 'daily_avg_min_scheduled';

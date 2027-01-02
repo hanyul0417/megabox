@@ -1,7 +1,7 @@
 import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import type { AdminUserDTO } from '../api/dto';
+import type { AdminUserDTO } from '../../api/dto';
 
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -50,7 +50,12 @@ const DeleteWithPasswordDialog = ({ open, user, isPending, onConfirm, onCancel }
   };
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onCancel(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onCancel();
+      }}
+    >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
@@ -105,8 +110,7 @@ const DeleteWithPasswordDialog = ({ open, user, isPending, onConfirm, onCancel }
           {/* 삭제 사유 (선택) */}
           <div className="space-y-1.5">
             <Label htmlFor="delete-reason" className="text-sm font-medium">
-              삭제 사유{' '}
-              <span className="text-xs text-muted-foreground font-normal">(선택)</span>
+              삭제 사유 <span className="text-xs text-muted-foreground font-normal">(선택)</span>
             </Label>
             <Textarea
               id="delete-reason"

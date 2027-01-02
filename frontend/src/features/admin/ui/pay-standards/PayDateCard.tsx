@@ -9,8 +9,7 @@ import {
   useUpdatePayDateMutation,
 } from '../../api/queries';
 import { formatDay, MONTHS } from '../../model/payStandard';
-
-import StandardCard from './StandardCard';
+import StandardCard from '../StandardCard';
 
 import type { PayDateResponseDTO } from '../../api/dto';
 

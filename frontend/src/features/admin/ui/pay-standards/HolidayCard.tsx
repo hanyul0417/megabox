@@ -10,8 +10,7 @@ import {
 } from '../../api/queries';
 import { formatDay } from '../../model/payStandard';
 import HolidayFormDialog from '../HolidayFormDialog';
-
-import StandardCard from './StandardCard';
+import StandardCard from '../StandardCard';
 
 import type { HolidayDTO } from '../../api/dto';
 import type { HolidayFormValues } from '../../model/holiday.schema';

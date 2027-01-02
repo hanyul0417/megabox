@@ -7,7 +7,7 @@ import type { LucideIcon } from 'lucide-react';
 import { ADMIN_ROUTES } from '@/shared/constants/routes';
 
 /** 사이드바에 처리 대기 건수를 표시하는 메뉴 */
-export type AdminBadgeKey = 'signups' | 'requests' | 'branchRequests' | 'branchChat';
+export type AdminBadgeKey = 'approvals' | 'branchRequests' | 'branchChat';
 
 interface AdminMenuItemShape {
   key: string;
@@ -180,34 +180,22 @@ const SECTIONS = [
     items: [],
     folders: [
       {
-        key: 'approvals',
-        label: '승인',
-        items: [
-          {
-            key: 'signups',
-            label: '가입 승인',
-            path: ADMIN_ROUTES.SIGNUPS,
-            description: '승인 전까지 신청자는 서비스를 이용할 수 없습니다.',
-            badge: 'signups',
-          },
-          {
-            key: 'requests',
-            label: '휴무·교대 승인',
-            path: ADMIN_ROUTES.REQUESTS,
-            description: '휴무, 근무교대, 고정휴무 신청을 처리합니다.',
-            badge: 'requests',
-          },
-        ],
-      },
-      {
         key: 'staff',
         label: '직원',
         items: [
           {
+            key: 'approvals',
+            label: '승인',
+            path: ADMIN_ROUTES.APPROVALS,
+            description: '가입, 휴무, 근무교대, 고정 휴무 신청을 한곳에서 처리합니다.',
+            badge: 'approvals',
+          },
+          {
             key: 'users',
             label: '직원 관리',
             path: ADMIN_ROUTES.USERS,
-            description: '직원 계정을 생성하고 정보를 관리합니다.',
+            description:
+              '직원을 고르면 인적사항, 계좌, 급여, 고정 휴무를 바로 보고 고칠 수 있습니다.',
           },
           {
             key: 'contracts',
@@ -245,13 +233,7 @@ const SECTIONS = [
             key: 'uniforms',
             label: '유니폼 관리',
             path: ADMIN_ROUTES.UNIFORMS,
-            description: '유니폼 지급 현황과 재고를 관리합니다.',
-          },
-          {
-            key: 'fixed-dayoffs',
-            label: '고정 휴무',
-            path: ADMIN_ROUTES.FIXED_DAYOFFS,
-            description: '직원별 고정 휴무 요일을 관리합니다.',
+            description: '직원별 지급과 반납을 기록하고 재고를 관리합니다.',
           },
         ],
       },
@@ -267,22 +249,10 @@ const SECTIONS = [
               '급여 계산에 쓰는 최저시급, 4대보험 요율, 지급일, 공휴일을 해마다 정합니다.',
           },
           {
-            key: 'shift-presets',
-            label: '시프트 프리셋',
-            path: ADMIN_ROUTES.SHIFT_PRESETS,
-            description: '스케줄 생성 시 표시되는 빠른 선택 버튼을 관리합니다.',
-          },
-          {
             key: 'work-rules',
-            label: '기본 설정',
+            label: '근무 설정',
             path: ADMIN_ROUTES.WORK_RULES,
-            description: '휴무 한도, 소정근로시간, 연차수당 지급 방식을 설정합니다.',
-          },
-          {
-            key: 'broadcast',
-            label: '알림 발송',
-            path: ADMIN_ROUTES.BROADCAST,
-            description: '전체 직원 또는 특정 직원에게 알림을 보냅니다.',
+            description: '시프트 프리셋, 휴무 한도, 소정근로시간, 연차수당 지급 방식을 정합니다.',
           },
           {
             key: 'audit-logs',
